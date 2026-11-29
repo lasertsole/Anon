@@ -34,6 +34,11 @@ export interface ScoreNote {
   midi: number;
   /** 时值。 */
   duration: NoteDuration;
+  /**
+   * 连音标记：与紧随其后的同音高音符连成一条连音线。
+   * 播放时第二个音符不再击弦，而是把本音符时值延长到覆盖两者。
+   */
+  tieToNext?: boolean;
 }
 
 /** C4..C5 的半音音阶（13 个键），覆盖全部音级（含升降号）。 */

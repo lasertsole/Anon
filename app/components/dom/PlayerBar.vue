@@ -7,7 +7,7 @@
             速度
             <input
                 type="range" min="60" max="180" step="10"
-                v-model.number="bpm"
+                v-model.number="bpmProxy"
                 :disabled="isPlaying"
             />
             <span>{{ bpm }} BPM</span>
@@ -22,6 +22,13 @@
         </label>
         <button class="player-bar__mini" @click="addNote(60)" title="添加一个 C4 音符">＋</button>
         <button class="player-bar__mini" :disabled="!selectedId" @click="removeNote(selectedId!)" title="删除选中音符">－</button>
+        <button
+            class="player-bar__mini"
+            :class="{ 'player-bar__mini--on': isTied }"
+            :disabled="!canTie"
+            :title="isTied ? '取消与后一音符的连音' : '与后一同音高音符连音'"
+            @click="onToggleTie"
+        >⌒</button>
         <button class="player-bar__mini" @click="reset" title="重置示例旋律">↺</button>
         <span class="player-bar__note">
             {{ currentLabel }}
@@ -35,8 +42,30 @@ import { useScore } from '@/composables/useScore';
 import { usePianoPlayer } from '@/composables/usePianoPlayer';
 
 const { isPlaying, currentNoteId, lastPlayedMidi, play, stop } = usePianoPlayer();
-const { notes, selectedId, selectedDuration, addNote, removeNote, reset } = useScore();
-const bpm = ref<number>(120);
+const {
+    notes, bpm, selectedId, selectedDuration,
+    setBpm, addNote, removeNote, canToggleTie, toggleTie, reset,
+} = useScore();
+
+/** 双向绑定：滑块写回乐谱状态（自动持久化）。 */
+const bpmProxy = computed<number>({
+    get: () => bpm.value,
+    set: (value) => setBpm(value),
+});
+
+/** 只有相邻同音高音符才能连音。 */
+const canTie = computed<boolean>(() =>
+    selectedId.value !== null && canToggleTie(selectedId.value),
+);
+/** 当前选中音符是否已带连音标记。 */
+const isTied = computed<boolean>(() =>
+    selectedId.value !== null &&
+    notes.value.find((n) => n.id === selectedId.value)?.tieToNext === true,
+);
+
+function onToggleTie(): void {
+    if (selectedId.value !== null) toggleTie(selectedId.value);
+}
 
 function toggle(): void {
     if (isPlaying.value) {
@@ -106,6 +135,11 @@ const currentLabel = computed<string>(() => {
         line-height: 1;
         &:hover:not(:disabled) { background: #e9ecef; }
         &:disabled { opacity: 0.4; cursor: not-allowed; }
+        &--on {
+            background: #d0ebff;
+            border-color: #1971c2;
+            color: #1971c2;
+        }
     }
 
     &__note {

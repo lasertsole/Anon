@@ -7,6 +7,17 @@
             ></SvgStaff>
         </template>
 
+        <!-- 连音线：画在音符下方，连接相邻同音高音符 -->
+        <path
+            v-for="arc in tieArcs"
+            :key="arc.id"
+            :d="arc.d"
+            fill="none"
+            stroke="#1971c2"
+            stroke-width="0.25"
+            stroke-linecap="round"
+        ></path>
+
         <!-- 谱面音符：共享 store，支持拖动改音高/换序、点击选中 -->
         <SvgNote
             v-for="(note, index) in notes"
@@ -58,6 +69,24 @@ function noteY(midi: number): number {
 function onMove(id: string, index: number, direction: -1 | 1): void {
     moveNote(id, index + direction);
 }
+
+/** 连音线弧线：从起点符头右侧画到终点符头左侧，向下弯。 */
+const tieArcs = computed<Array<{ id: string; d: string }>>(() => {
+    const result: Array<{ id: string; d: string }> = [];
+    notes.value.forEach((note, index) => {
+        const next = notes.value[index + 1];
+        if (!note.tieToNext || !next || next.midi !== note.midi) return;
+        const x1 = noteX(index);
+        const x2 = noteX(index + 1);
+        const y = noteY(note.midi) + 1.1;
+        const lift = 1.6;
+        result.push({
+            id: note.id,
+            d: `M ${x1} ${y} Q ${(x1 + x2) / 2} ${y + lift} ${x2} ${y}`,
+        });
+    });
+    return result;
+});
 </script>
 
 <style lang="scss" scoped>

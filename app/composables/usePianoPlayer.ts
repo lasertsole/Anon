@@ -132,14 +132,25 @@ export function play(notes: ScoreNote[], bpm = 120): void {
       return;
     }
     const note = notes[index]!;
-    const durationSec = DURATION_BEATS[note.duration] * beatSec;
+    const nextNote = notes[index + 1];
+    /**
+     * 连音：当前音符带 tieToNext 且下一个同音高时，把两者时值相加，
+     * 只击弦一次并跳过下一个音符（连音的第二个音符不重新击弦）。
+     */
+    const tied =
+      Boolean(note.tieToNext) && Boolean(nextNote) && nextNote!.midi === note.midi;
+    let durationSec = DURATION_BEATS[note.duration] * beatSec;
+    if (tied) {
+      durationSec += DURATION_BEATS[nextNote!.duration] * beatSec;
+    }
 
     currentNoteId.value = note.id;
     lastPlayedMidi.value = note.midi;
     emit(PLAYER_NOTE_EVENT, note.id);
-    playTone(ctx, note.midi, durationSec * 0.92); // 留一点音与音之间的间隙
+    const gap = durationSec * 0.08; // 连音不额外留缝，普通音留一点间隙
+    playTone(ctx, note.midi, durationSec - gap);
 
-    timer = setTimeout(() => step(index + 1), durationSec * 1000);
+    timer = setTimeout(() => step(tied ? index + 2 : index + 1), durationSec * 1000);
   };
 
   step(0);
