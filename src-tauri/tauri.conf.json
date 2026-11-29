@@ -1,20 +1,19 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "anon",
+  "productName": "Anon Score",
   "version": "0.1.0",
-  "identifier": "com.tauri.dev",
+  "identifier": "com.anon.score",
   "build": {
-    "frontendDist": "../dist",
-    "devUrl": "http://localhost:3000",
+    "frontendDist": "../.output/public",
     "beforeDevCommand": "pnpm dev",
-    "beforeBuildCommand": "pnpm build"
+    "beforeBuildCommand": "pnpm exec nuxt generate"
   },
   "app": {
     "windows": [
       {
-        "title": "anon",
-        "width": 800,
-        "height": 600,
+        "title": "Anon Score - 五线谱编辑器",
+        "width": 1280,
+        "height": 800,
         "resizable": true,
         "fullscreen": false
       }
@@ -25,7 +24,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["deb", "appimage"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
