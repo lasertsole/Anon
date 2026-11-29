@@ -32,4 +32,9 @@ tauri2 + nuxt4
 - `AudioContext` 前瞻调度播放（多声部和弦、逐 tick 对齐，末端误差 0）、55 个力度记号驱动的 velocity 曲线、击弦衰减/断奏/延音/延长记号的合成钢琴音色；
 - 双谱表 SVG 渲染页 `/score`（小节线、调号、拍号、和弦、休止、附点、三连音数字、加线）与 216 BPM 播放。
 
-验收：`pnpm test` 80 用例全绿、`pnpm build` 成功、真实浏览器渲染无控制台错误。诚实边界：速度与音符时间轴与参考 MIDI 逐 tick 对齐，力度/触键为按谱面记号重建的风格还原；SoundFont 采样、符杠、中途换谱号显示、踏板尚未实现（详见 `scores/pathetique-op13-m3/IMPLEMENTATION_REPORT.md`）。助手侧仍只做验收与 Sherry 后端 bug 判断，没有代替 Sherry 编写上述功能代码。
+验收：`pnpm test` 80 用例全绿、`pnpm build` 成功、真实浏览器渲染无控制台错误。助手另做了实听与逐音核对：
+
+- **实听**：用真实音色代码在浏览器中离线渲染前 8 小节为波形——470 个振荡器实际发声、RMS 0.043（非静音）、峰值 0.25、削波/NaN/爆音均为 0；Goertzel 检测各音主频均落在正确基频（误差 <2 Hz）。试听文件：`scores/pathetique-op13-m3/preview-first8bars.wav`。
+- **乐谱对原谱**：导入旋律前 8 音 G4–C5–D5–E♭5–F5–D5–E♭5–C5 与 LilyPond 源谱 `\relative` 真值逐音一致；全曲 2391 个符头「音高→谱面拼写→音高」往返 0 失败，界面符头的五线谱位置由同一音高单调映射得到，保证所见即所听；并已把原谱 PDF 第 1 页与 `/score` 界面截图目视对照。
+
+诚实边界：速度与音符时间轴与参考 MIDI 逐 tick 对齐，力度/触键为按谱面记号重建的风格还原；SoundFont 采样、符杠、中途换谱号显示、踏板尚未实现（详见 `scores/pathetique-op13-m3/IMPLEMENTATION_REPORT.md`）。助手侧仍只做验收与 Sherry 后端 bug 判断，没有代替 Sherry 编写上述功能代码。
