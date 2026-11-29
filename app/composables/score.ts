@@ -41,6 +41,85 @@ export interface ScoreNote {
   tieToNext?: boolean;
 }
 
+/**
+ * 反复记号（导航路标）类型。
+ *
+ * 全部记号都是「小节线式」锚点：`RepeatMark.index` 表示记号落在第 index 个音符
+ * **之前**（0..notes.length）。这样反复区间、房子、Fine、To Coda 的含义都统一成
+ * 「从某个位置到某个位置」。
+ */
+export type RepeatMarkType =
+  /** ‖: 反复开始。 */
+  | 'repeatStart'
+  /** :‖ 反复结束（回到最近的 ‖:，没有就回到开头）。 */
+  | 'repeatEnd'
+  /** 1. / 2. 反复跳跃房子（value 为房号，默认 1）。 */
+  | 'volta'
+  /** 𝄋 Segno 记号（D.S. 的跳回目标）。 */
+  | 'segno'
+  /** 𝄌 Coda 记号（尾声起点）。 */
+  | 'coda'
+  /** To Coda：反复到这里时跳到 𝄌。 */
+  | 'toCoda'
+  /** Fine：反复到此处停止。 */
+  | 'fine'
+  /** D.C. Da Capo：跳回乐曲开头。 */
+  | 'dc'
+  /** D.S. Dal Segno：跳回 𝄋。 */
+  | 'ds';
+
+/** D.C. / D.S. 的收尾方式。 */
+export type RepeatEnding = 'fine' | 'coda';
+
+/** 一个反复记号。 */
+export interface RepeatMark {
+  /** 稳定唯一 id。 */
+  id: string;
+  /** 记号类型。 */
+  type: RepeatMarkType;
+  /** 锚点：位于第 index 个音符之前（0..notes.length）。 */
+  index: number;
+  /** 房子房号（仅 volta 使用，默认 1）。 */
+  value?: number;
+  /** 收尾方式（仅 dc / ds 使用；空表示直接回到结尾）。 */
+  ending?: RepeatEnding;
+  /** 总演奏遍数（仅 repeatEnd 使用，默认 2）。 */
+  times?: number;
+}
+
+/** 记号在 UI / 谱面上的展示元数据。 */
+export const REPEAT_MARK_META: Record<RepeatMarkType, { label: string; glyph: string; hint: string }> = {
+  repeatStart: { label: '反复开始', glyph: '‖:', hint: '从此处开始反复段落' },
+  repeatEnd: { label: '反复结束', glyph: ':‖', hint: '回到最近的反复开始（没有则回到开头）' },
+  volta: { label: '房子', glyph: '1.', hint: '反复跳跃记号：第 N 遍才演奏这一段' },
+  segno: { label: 'Segno', glyph: '𝄋', hint: 'D.S. 的跳回目标' },
+  coda: { label: 'Coda', glyph: '𝄌', hint: '尾声段落起点' },
+  toCoda: { label: 'To Coda', glyph: 'To Coda', hint: '反复到这里跳到 𝄌' },
+  fine: { label: 'Fine', glyph: 'Fine', hint: '反复到这里停止' },
+  dc: { label: 'D.C.', glyph: 'D.C.', hint: '跳回乐曲第一小节' },
+  ds: { label: 'D.S.', glyph: 'D.S.', hint: '跳回 𝄋' },
+};
+
+/** 可添加到谱面的记号顺序（供工具栏渲染）。 */
+export const REPEAT_MARK_ORDER: RepeatMarkType[] = [
+  'repeatStart',
+  'repeatEnd',
+  'volta',
+  'segno',
+  'toCoda',
+  'coda',
+  'fine',
+  'dc',
+  'ds',
+];
+
+/** 生成唯一记号 id。 */
+let markIdCounter = 0;
+export function nextMarkId(): string {
+  markIdCounter += 1;
+  return `mark-${markIdCounter}-${Date.now().toString(36)}`;
+}
+
 /** C4..C5 的半音音阶（13 个键），覆盖全部音级（含升降号）。 */
 export const SCALE: number[] = Array.from({ length: 13 }, (_, i) => 60 + i);
 

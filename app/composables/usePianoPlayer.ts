@@ -4,7 +4,8 @@
  * 用振荡器叠加 + ADSR 包络合成近似钢琴音色，按 BPM/时值调度一段谱面音符。
  * 播放时通过 currentNoteId 暴露当前音符，供谱面高亮。
  */
-import { DURATION_BEATS, midiToFrequency, type NoteDuration, type ScoreNote } from '@/composables/score';
+import { DURATION_BEATS, midiToFrequency, type NoteDuration, type RepeatMark, type ScoreNote } from '@/composables/score';
+import { buildPlaybackOrder } from '@/composables/repeatNavigation';
 import { emit } from '@/composables/mitt';
 
 /** 播放时触发的事件名（mitt）。payload 为当前音符 id。 */
@@ -112,12 +113,21 @@ export function stop(): void {
 
 /**
  * 播放一段谱面音符。
+ *
+ * 反复记号会先被展开成一条「实际演奏顺序」（见 repeatNavigation.ts），
+ * 本函数只负责按该顺序调度发声，因此段落反复、房子、D.C./D.S./Fine/Coda
+ * 全部由数据模型决定，播放引擎不需要理解乐理。
+ *
  * @param notes 音符序列
  * @param bpm 速度（每分钟拍数），默认 120
+ * @param marks 谱面上的反复记号，默认没有
  */
-export function play(notes: ScoreNote[], bpm = 120): void {
+export function play(notes: ScoreNote[], bpm = 120, marks: RepeatMark[] = []): void {
   stop();
   if (notes.length === 0) return;
+
+  const order = buildPlaybackOrder(notes.length, marks);
+  if (order.length === 0) return;
 
   const ctx = getContext();
   void ctx.resume();
@@ -126,19 +136,32 @@ export function play(notes: ScoreNote[], bpm = 120): void {
 
   const beatSec = 60 / bpm;
 
-  const step = (index: number): void => {
-    if (!isPlaying.value || index >= notes.length) {
+  /** cursor 是播放顺序里的下标，noteIndex 才是谱面里的下标。 */
+  const step = (cursor: number): void => {
+    if (!isPlaying.value || cursor >= order.length) {
       stop();
       return;
     }
-    const note = notes[index]!;
-    const nextNote = notes[index + 1];
+    const noteIndex = order[cursor]!;
+    const note = notes[noteIndex];
+    if (!note) {
+      stop();
+      return;
+    }
+
+    const nextCursor = cursor + 1;
+    const nextIndex = order[nextCursor];
+    const nextNote = nextIndex === undefined ? undefined : notes[nextIndex];
     /**
-     * 连音：当前音符带 tieToNext 且下一个同音高时，把两者时值相加，
-     * 只击弦一次并跳过下一个音符（连音的第二个音符不重新击弦）。
+     * 连音：当前音符带 tieToNext，且播放顺序里的下一个音符就是谱面上的下一个
+     * 同音高音符时，把两者时值相加，只击弦一次并跳过下一个音符。
+     * （跨反复跳转的两个音不合并，避免跳回时产生错误的延长音。）
      */
     const tied =
-      Boolean(note.tieToNext) && Boolean(nextNote) && nextNote!.midi === note.midi;
+      Boolean(note.tieToNext) &&
+      nextIndex === noteIndex + 1 &&
+      Boolean(nextNote) &&
+      nextNote!.midi === note.midi;
     let durationSec = DURATION_BEATS[note.duration] * beatSec;
     if (tied) {
       durationSec += DURATION_BEATS[nextNote!.duration] * beatSec;
@@ -150,7 +173,7 @@ export function play(notes: ScoreNote[], bpm = 120): void {
     const gap = durationSec * 0.08; // 连音不额外留缝，普通音留一点间隙
     playTone(ctx, note.midi, durationSec - gap);
 
-    timer = setTimeout(() => step(tied ? index + 2 : index + 1), durationSec * 1000);
+    timer = setTimeout(() => step(tied ? cursor + 2 : cursor + 1), durationSec * 1000);
   };
 
   step(0);

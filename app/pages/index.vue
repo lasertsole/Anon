@@ -3,12 +3,13 @@
         <LazySvgStaffPaper/>
         <DomDrawer/>
         <DomPlayerBar/>
+        <DomRepeatBar/>
         <DomKeyboardPiano/>
     </div>
 </template>
 
 <script lang="ts" setup>
-import { DomDrawer, DomPlayerBar, DomKeyboardPiano } from '#components';
+import { DomDrawer, DomPlayerBar, DomKeyboardPiano, DomRepeatBar } from '#components';
 
 
 </script>

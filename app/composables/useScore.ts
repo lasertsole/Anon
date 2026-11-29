@@ -6,8 +6,12 @@
 import {
   SCALE,
   createSampleMelody,
+  nextMarkId,
   nextNoteId,
   type NoteDuration,
+  type RepeatEnding,
+  type RepeatMark,
+  type RepeatMarkType,
   type ScoreNote,
 } from '@/composables/score';
 import { playNote } from '@/composables/usePianoPlayer';
@@ -16,6 +20,8 @@ const DEFAULT_BPM = 120;
 const BPM_STORAGE_KEY = 'anon-score-bpm';
 /** 与示例旋律一同保存的音符快照 key，用于刷新后恢复谱面。 */
 const SCORE_STORAGE_KEY = 'anon-score-notes';
+/** 反复记号的快照 key。 */
+const MARKS_STORAGE_KEY = 'anon-score-marks';
 
 /** localStorage 在 SSR / generate 阶段不可用，读写都要判环境。 */
 function storageGet(key: string): string | null {
@@ -59,7 +65,30 @@ function loadNotes(): ScoreNote[] {
   }
 }
 
+const VALID_MARK_TYPES: RepeatMarkType[] = [
+  'repeatStart', 'repeatEnd', 'volta', 'segno', 'coda', 'toCoda', 'fine', 'dc', 'ds',
+];
+
+/** 读取持久化的反复记号，过滤掉字段缺失/类型非法的脏数据。 */
+function loadMarks(): RepeatMark[] {
+  try {
+    const parsed: unknown = JSON.parse(storageGet(MARKS_STORAGE_KEY) ?? 'null');
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((m): m is RepeatMark =>
+      typeof m === 'object' &&
+      m !== null &&
+      typeof (m as RepeatMark).id === 'string' &&
+      typeof (m as RepeatMark).index === 'number' &&
+      VALID_MARK_TYPES.includes((m as RepeatMark).type),
+    );
+  } catch {
+    return [];
+  }
+}
+
 const notes = ref<ScoreNote[]>(loadNotes());
+/** 谱面上的反复记号（导航路标）。 */
+const marks = ref<RepeatMark[]>(loadMarks());
 /** 当前乐谱的速度（每分钟拍数），与谱面一起持久化。 */
 const bpm = ref<number>(loadBpm());
 const selectedId = ref<string | null>(null);
@@ -71,6 +100,7 @@ const selectedDuration = ref<NoteDuration>('quarter');
 function persist(): void {
   storageSet(SCORE_STORAGE_KEY, JSON.stringify(notes.value));
   storageSet(BPM_STORAGE_KEY, String(bpm.value));
+  storageSet(MARKS_STORAGE_KEY, JSON.stringify(marks.value));
 }
 
 function clampMidi(midi: number): number {
@@ -111,6 +141,10 @@ function removeNote(id: string): void {
   notes.value.splice(index, 1);
   // 若删除的是连音起点/终点，清掉上游残留的连音标记
   if (index > 0) delete notes.value[index - 1]!.tieToNext;
+  // 反复记号是位置锚点：被删音符之后的记号整体左移一格
+  marks.value.forEach((mark) => {
+    if (mark.index > index) mark.index = Math.max(0, mark.index - 1);
+  });
   if (selectedId.value === id) selectedId.value = null;
   persist();
 }
@@ -176,9 +210,87 @@ function toggleTie(id: string): boolean {
   return true;
 }
 
+/**
+ * 单实例记号：整份乐谱里只保留一个（重复添加会替换旧位置）。
+ * ‖: / :‖ 与房子则可以有多组。
+ */
+const SINGLETON_MARKS: RepeatMarkType[] = ['segno', 'coda', 'toCoda', 'fine', 'dc', 'ds'];
+
+/** 把位置夹到合法区间（0..音符数）。 */
+function clampMarkIndex(index: number): number {
+  const value = Math.round(index);
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(notes.value.length, value));
+}
+
+/** 添加一个反复记号，返回新记号。 */
+function addMark(input: {
+  type: RepeatMarkType;
+  index: number;
+  value?: number;
+  ending?: RepeatEnding;
+  times?: number;
+}): RepeatMark {
+  const mark: RepeatMark = {
+    id: nextMarkId(),
+    type: input.type,
+    index: clampMarkIndex(input.index),
+  };
+  if (input.type === 'volta') mark.value = Math.max(1, Math.round(input.value ?? 1));
+  if (input.type === 'dc' || input.type === 'ds') {
+    if (input.ending) mark.ending = input.ending;
+  }
+  if (input.type === 'repeatEnd') mark.times = Math.max(2, Math.round(input.times ?? 2));
+  marks.value.push(mark);
+  persist();
+  return mark;
+}
+
+/** 删除指定 id 的记号。 */
+function removeMark(id: string): void {
+  const index = marks.value.findIndex((m) => m.id === id);
+  if (index < 0) return;
+  marks.value.splice(index, 1);
+  persist();
+}
+
+/** 清除全部反复记号。 */
+function clearMarks(): void {
+  if (marks.value.length === 0) return;
+  marks.value = [];
+  persist();
+}
+
+/**
+ * 在指定位置切换一个记号：已有同类型（房子还要求同房号）就删除，否则添加。
+ * 单实例记号会先清掉同类型的旧记号，保证「一个 Segno / 一个 Coda」。
+ */
+function toggleMark(
+  type: RepeatMarkType,
+  index: number,
+  extra: { value?: number; ending?: RepeatEnding; times?: number } = {},
+): RepeatMark | null {
+  const target = clampMarkIndex(index);
+  const sameKind = marks.value.filter(
+    (m) =>
+      m.type === type &&
+      (type !== 'volta' || (m.value ?? 1) === Math.max(1, extra.value ?? 1)),
+  );
+  const hit = sameKind.find((m) => m.index === target);
+  if (hit) {
+    removeMark(hit.id);
+    return null;
+  }
+  if (SINGLETON_MARKS.includes(type)) {
+    for (const old of sameKind) removeMark(old.id);
+  }
+  return addMark({ type, index: target, ...extra });
+}
+
 /** 重置为示例旋律，BPM 跟随该谱恢复默认。 */
 function reset(): void {
   notes.value = createSampleMelody();
+  marks.value = [];
   selectedId.value = null;
   bpm.value = DEFAULT_BPM;
   persist();
@@ -187,6 +299,7 @@ function reset(): void {
 export function useScore() {
   return {
     notes: readonly(notes) as Ref<ScoreNote[]>,
+    marks: readonly(marks) as Ref<RepeatMark[]>,
     bpm: readonly(bpm) as Ref<number>,
     selectedId: readonly(selectedId),
     keyboardAddsNote,
@@ -200,6 +313,10 @@ export function useScore() {
     moveNote,
     canToggleTie,
     toggleTie,
+    addMark,
+    removeMark,
+    toggleMark,
+    clearMarks,
     reset,
   };
 }

@@ -43,7 +43,7 @@ import { usePianoPlayer } from '@/composables/usePianoPlayer';
 
 const { isPlaying, currentNoteId, lastPlayedMidi, play, stop } = usePianoPlayer();
 const {
-    notes, bpm, selectedId, selectedDuration,
+    notes, marks, bpm, selectedId, selectedDuration,
     setBpm, addNote, removeNote, canToggleTie, toggleTie, reset,
 } = useScore();
 
@@ -71,7 +71,8 @@ function toggle(): void {
     if (isPlaying.value) {
         stop();
     } else {
-        play(notes.value, bpm.value);
+        // 反复记号参与播放：由播放引擎展开演奏顺序（段落反复 / 房子 / D.C. / D.S.）
+        play(notes.value, bpm.value, marks.value);
     }
 }
 
