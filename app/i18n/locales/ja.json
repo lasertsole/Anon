@@ -1,0 +1,101 @@
+{
+  "app": {
+    "title": "Anon - ピアノ五線譜エディタ"
+  },
+  "player": {
+    "play": "▶ 再生",
+    "stop": "■ 停止",
+    "tempo": "テンポ",
+    "duration": "音価",
+    "addNote": "C4 の音符を追加",
+    "removeNote": "選択中の音符を削除",
+    "tieOn": "次の音符とのタイを解除",
+    "tieOff": "同じ音高の次の音符とタイで結ぶ",
+    "reset": "サンプル旋律に戻す",
+    "ready": "準備完了",
+    "nowPlaying": "♪ {note}"
+  },
+  "duration": {
+    "whole": "全音符",
+    "half": "2分音符",
+    "quarter": "4分音符",
+    "eighth": "8分音符",
+    "sixteenth": "16分音符"
+  },
+  "keyboard": {
+    "hint": "キーボード演奏：",
+    "range": "→ C4..C5 半音階",
+    "addToScore": "キー入力で譜面に追加"
+  },
+  "repeat": {
+    "title": "反復記号",
+    "count": "{count} 個",
+    "position": "位置",
+    "positionEmpty": "譜面は空です",
+    "positionStart": "曲の先頭",
+    "positionEnd": "曲の末尾",
+    "positionBefore": "{index} 番目の音（{note}）の前",
+    "volta": "括弧番号",
+    "times": "回数",
+    "none": "なし",
+    "clearAll": "反復記号をすべて消す",
+    "applyDemo": "サンプルを適用：‖: 1. 2. :‖",
+    "plan": "再生プラン：{count} 音（譜面は {total} 音）",
+    "chip": "{glyph} {label}{extra} · {where}",
+    "chipDelete": "クリックで削除：{mark}",
+    "whereStart": "先頭",
+    "whereEnd": "末尾",
+    "whereBefore": "{index} 番目の音の前"
+  },
+  "mark": {
+    "repeatStart": {
+      "label": "反復開始",
+      "hint": "ここから反復区間が始まる"
+    },
+    "repeatEnd": {
+      "label": "反復終了",
+      "hint": "直近の反復開始へ戻る（なければ先頭へ）"
+    },
+    "volta": {
+      "label": "ヴォルタ",
+      "hint": "反復ジャンプ記号：その回だけ演奏する区間"
+    },
+    "segno": {
+      "label": "セーニョ",
+      "hint": "D.S. の戻り先"
+    },
+    "coda": {
+      "label": "コーダ",
+      "hint": "コーダ（終結部）の開始点"
+    },
+    "toCoda": {
+      "label": "コーダへ",
+      "hint": "反復がここに来たらコーダへ跳ぶ"
+    },
+    "fine": {
+      "label": "フィーネ",
+      "hint": "反復がここに来たら終了"
+    },
+    "dc": {
+      "label": "D.C.",
+      "hint": "曲の最初の小節へ戻る"
+    },
+    "ds": {
+      "label": "D.S.",
+      "hint": "セーニョ記号へ戻る"
+    }
+  },
+  "score": {
+    "fine": "Fine",
+    "toCoda": "To Coda",
+    "dc": "D.C.",
+    "ds": "D.S.",
+    "alFine": "al Fine",
+    "alCoda": "al Coda",
+    "voltaNumber": "{number}."
+  },
+  "i18n": {
+    "language": "表示言語",
+    "hint": "クリックで即時反映。再読み込み後も保持されます。"
+  }
+}

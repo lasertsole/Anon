@@ -1,0 +1,101 @@
+{
+  "app": {
+    "title": "Anon - Piano Staff Editor"
+  },
+  "player": {
+    "play": "▶ Play",
+    "stop": "■ Stop",
+    "tempo": "Tempo",
+    "duration": "Note value",
+    "addNote": "Add a C4 note",
+    "removeNote": "Delete the selected note",
+    "tieOn": "Remove the tie with the next note",
+    "tieOff": "Tie with the next note of the same pitch",
+    "reset": "Reset to the sample melody",
+    "ready": "Ready",
+    "nowPlaying": "♪ {note}"
+  },
+  "duration": {
+    "whole": "Whole note",
+    "half": "Half note",
+    "quarter": "Quarter note",
+    "eighth": "Eighth note",
+    "sixteenth": "Sixteenth note"
+  },
+  "keyboard": {
+    "hint": "Keyboard playing:",
+    "range": "→ C4..C5 chromatic",
+    "addToScore": "Keys add notes to the staff"
+  },
+  "repeat": {
+    "title": "Repeat signs",
+    "count": "{count} marks",
+    "position": "Position",
+    "positionEmpty": "The staff is empty",
+    "positionStart": "Start of the piece",
+    "positionEnd": "End of the piece",
+    "positionBefore": "Before note {index} ({note})",
+    "volta": "Volta",
+    "times": "Passes",
+    "none": "None",
+    "clearAll": "Clear all repeat signs",
+    "applyDemo": "Apply example: ‖: 1. 2. :‖",
+    "plan": "Playback plan: {count} notes (score has {total})",
+    "chip": "{glyph} {label}{extra} · {where}",
+    "chipDelete": "Click to delete: {mark}",
+    "whereStart": "at the start",
+    "whereEnd": "at the end",
+    "whereBefore": "before note {index}"
+  },
+  "mark": {
+    "repeatStart": {
+      "label": "Repeat start",
+      "hint": "Start repeating this passage here"
+    },
+    "repeatEnd": {
+      "label": "Repeat end",
+      "hint": "Go back to the nearest repeat start, or to the beginning"
+    },
+    "volta": {
+      "label": "Volta",
+      "hint": "Volta bracket: this passage plays only on the given pass"
+    },
+    "segno": {
+      "label": "Segno",
+      "hint": "Jump target for D.S."
+    },
+    "coda": {
+      "label": "Coda",
+      "hint": "Where the coda section starts"
+    },
+    "toCoda": {
+      "label": "To Coda",
+      "hint": "Jump to the coda when the repeat reaches here"
+    },
+    "fine": {
+      "label": "Fine",
+      "hint": "Stop when the repeat reaches here"
+    },
+    "dc": {
+      "label": "D.C.",
+      "hint": "Jump back to the first bar of the piece"
+    },
+    "ds": {
+      "label": "D.S.",
+      "hint": "Jump back to the segno"
+    }
+  },
+  "score": {
+    "fine": "Fine",
+    "toCoda": "To Coda",
+    "dc": "D.C.",
+    "ds": "D.S.",
+    "alFine": "al Fine",
+    "alCoda": "al Coda",
+    "voltaNumber": "{number}."
+  },
+  "i18n": {
+    "language": "Language",
+    "hint": "Takes effect immediately and is remembered after a reload."
+  }
+}

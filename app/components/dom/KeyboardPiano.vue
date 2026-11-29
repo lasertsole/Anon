@@ -1,10 +1,10 @@
 <template>
     <div class="kb-piano">
         <div class="kb-piano__hint">
-            键盘弹奏：<b>A W S E D F T G Y H U J K</b> → C4..C5 半音阶
+            {{ t('keyboard.hint') }}<b>A W S E D F T G Y H U J K</b> {{ t('keyboard.range') }}
             <label class="kb-piano__toggle">
                 <input type="checkbox" v-model="keyboardAddsNote" />
-                按键加入谱面
+                {{ t('keyboard.addToScore') }}
             </label>
         </div>
         <div class="kb-piano__keys">
@@ -33,6 +33,9 @@ import { useScore } from '@/composables/useScore';
 import { playNote } from '@/composables/usePianoPlayer';
 
 const { keyboardAddsNote, selectedDuration, addNote } = useScore();
+
+// 键盘提示文案走四语字典（键位字符 A W S E D… 本身不翻译）。
+const { t } = useI18n();
 
 /** 按键按下时记录键盘 midi，松开时清除（屏幕按键的按下态也复用）。 */
 const pressedMidi = ref<number | null>(null);

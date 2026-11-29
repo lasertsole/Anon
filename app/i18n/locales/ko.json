@@ -1,0 +1,101 @@
+{
+  "app": {
+    "title": "Anon - 피아노 오선지 편집기"
+  },
+  "player": {
+    "play": "▶ 재생",
+    "stop": "■ 정지",
+    "tempo": "템포",
+    "duration": "음표 길이",
+    "addNote": "C4 음표 추가",
+    "removeNote": "선택한 음표 삭제",
+    "tieOn": "다음 음표와의 타이 해제",
+    "tieOff": "같은 음높이의 다음 음표와 타이로 잇기",
+    "reset": "예제 선율로 초기화",
+    "ready": "준비 완료",
+    "nowPlaying": "♪ {note}"
+  },
+  "duration": {
+    "whole": "온음표",
+    "half": "2분음표",
+    "quarter": "4분음표",
+    "eighth": "8분음표",
+    "sixteenth": "16분음표"
+  },
+  "keyboard": {
+    "hint": "키보드 연주:",
+    "range": "→ C4..C5 반음계",
+    "addToScore": "키 입력으로 악보에 추가"
+  },
+  "repeat": {
+    "title": "반복 기호",
+    "count": "{count} 개",
+    "position": "위치",
+    "positionEmpty": "악보가 비어 있습니다",
+    "positionStart": "곡의 시작",
+    "positionEnd": "곡의 끝",
+    "positionBefore": "{index}번째 음표({note}) 앞",
+    "volta": "볼타 번호",
+    "times": "반복 횟수",
+    "none": "없음",
+    "clearAll": "모든 반복 기호 지우기",
+    "applyDemo": "예제 적용: ‖: 1. 2. :‖",
+    "plan": "재생 계획: {count}개 음 (악보 {total}개)",
+    "chip": "{glyph} {label}{extra} · {where}",
+    "chipDelete": "클릭하여 삭제: {mark}",
+    "whereStart": "처음",
+    "whereEnd": "끝",
+    "whereBefore": "{index}번째 음표 앞"
+  },
+  "mark": {
+    "repeatStart": {
+      "label": "반복 시작",
+      "hint": "여기서부터 반복 구간 시작"
+    },
+    "repeatEnd": {
+      "label": "반복 끝",
+      "hint": "가장 가까운 반복 시작으로 돌아감 (없으면 처음으로)"
+    },
+    "volta": {
+      "label": "볼타",
+      "hint": "볼타: 해당 회차에만 연주하는 구간"
+    },
+    "segno": {
+      "label": "세뇨",
+      "hint": "D.S. 의 돌아갈 지점"
+    },
+    "coda": {
+      "label": "코다",
+      "hint": "코다(종결부)의 시작점"
+    },
+    "toCoda": {
+      "label": "코다로",
+      "hint": "반복 중 여기에 오면 코다로 이동"
+    },
+    "fine": {
+      "label": "피네",
+      "hint": "반복 중 여기에 오면 종료"
+    },
+    "dc": {
+      "label": "D.C.",
+      "hint": "곡의 첫 마디로 돌아감"
+    },
+    "ds": {
+      "label": "D.S.",
+      "hint": "세뇨 기호로 돌아감"
+    }
+  },
+  "score": {
+    "fine": "Fine",
+    "toCoda": "To Coda",
+    "dc": "D.C.",
+    "ds": "D.S.",
+    "alFine": "al Fine",
+    "alCoda": "al Coda",
+    "voltaNumber": "{number}."
+  },
+  "i18n": {
+    "language": "표시 언어",
+    "hint": "클릭하면 즉시 적용되고 새로고침 후에도 유지됩니다."
+  }
+}

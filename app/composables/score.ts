@@ -17,13 +17,17 @@ export const DURATION_BEATS: Record<NoteDuration, number> = {
   sixteenth: 0.25,
 };
 
-/** 五种时值的展示名，供 UI 选择。 */
-export const DURATIONS: Array<{ value: NoteDuration; label: string }> = [
-  { value: 'whole', label: '全音符' },
-  { value: 'half', label: '二分音符' },
-  { value: 'quarter', label: '四分音符' },
-  { value: 'eighth', label: '八分音符' },
-  { value: 'sixteenth', label: '十六分音符' },
+/**
+ * 五种时值，供 UI 选择。
+ * 展示名不写死在这里（数据模型与展示解耦）：`labelKey` 是中央四语字典里的词条 key，
+ * 由组件用 `t(labelKey)` 解析，语言切换时随之更新。
+ */
+export const DURATIONS: Array<{ value: NoteDuration; labelKey: string }> = [
+  { value: 'whole', labelKey: 'duration.whole' },
+  { value: 'half', labelKey: 'duration.half' },
+  { value: 'quarter', labelKey: 'duration.quarter' },
+  { value: 'eighth', labelKey: 'duration.eighth' },
+  { value: 'sixteenth', labelKey: 'duration.sixteenth' },
 ];
 
 /** 一个谱面音符。 */
@@ -87,17 +91,23 @@ export interface RepeatMark {
   times?: number;
 }
 
-/** 记号在 UI / 谱面上的展示元数据。 */
-export const REPEAT_MARK_META: Record<RepeatMarkType, { label: string; glyph: string; hint: string }> = {
-  repeatStart: { label: '反复开始', glyph: '‖:', hint: '从此处开始反复段落' },
-  repeatEnd: { label: '反复结束', glyph: ':‖', hint: '回到最近的反复开始（没有则回到开头）' },
-  volta: { label: '房子', glyph: '1.', hint: '反复跳跃记号：第 N 遍才演奏这一段' },
-  segno: { label: 'Segno', glyph: '𝄋', hint: 'D.S. 的跳回目标' },
-  coda: { label: 'Coda', glyph: '𝄌', hint: '尾声段落起点' },
-  toCoda: { label: 'To Coda', glyph: 'To Coda', hint: '反复到这里跳到 𝄌' },
-  fine: { label: 'Fine', glyph: 'Fine', hint: '反复到这里停止' },
-  dc: { label: 'D.C.', glyph: 'D.C.', hint: '跳回乐曲第一小节' },
-  ds: { label: 'D.S.', glyph: 'D.S.', hint: '跳回 𝄋' },
+/**
+ * 记号在 UI / 谱面上的展示元数据。
+ *
+ * 这里只留语言无关的东西（`glyph` 是乐谱符号本身，任何语言下都一样），文案变成中央四语
+ * 字典的词条 key（`labelKey` / `hintKey`），由组件用 `t()` 解析——模块级常量里没有
+ * setup 上下文，不能裸调 vue-i18n。
+ */
+export const REPEAT_MARK_META: Record<RepeatMarkType, { labelKey: string; glyph: string; hintKey: string }> = {
+  repeatStart: { labelKey: 'mark.repeatStart.label', glyph: '‖:', hintKey: 'mark.repeatStart.hint' },
+  repeatEnd: { labelKey: 'mark.repeatEnd.label', glyph: ':‖', hintKey: 'mark.repeatEnd.hint' },
+  volta: { labelKey: 'mark.volta.label', glyph: '1.', hintKey: 'mark.volta.hint' },
+  segno: { labelKey: 'mark.segno.label', glyph: '𝄋', hintKey: 'mark.segno.hint' },
+  coda: { labelKey: 'mark.coda.label', glyph: '𝄌', hintKey: 'mark.coda.hint' },
+  toCoda: { labelKey: 'mark.toCoda.label', glyph: 'To Coda', hintKey: 'mark.toCoda.hint' },
+  fine: { labelKey: 'mark.fine.label', glyph: 'Fine', hintKey: 'mark.fine.hint' },
+  dc: { labelKey: 'mark.dc.label', glyph: 'D.C.', hintKey: 'mark.dc.hint' },
+  ds: { labelKey: 'mark.ds.label', glyph: 'D.S.', hintKey: 'mark.ds.hint' },
 };
 
 /** 可添加到谱面的记号顺序（供工具栏渲染）。 */

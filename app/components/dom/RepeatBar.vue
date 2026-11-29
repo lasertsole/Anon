@@ -1,8 +1,8 @@
 <template>
     <div class="repeat-bar" :class="{ 'repeat-bar--collapsed': collapsed }">
         <div class="repeat-bar__title" @click="collapsed = !collapsed">
-            反复记号
-            <span class="repeat-bar__count" v-if="marks.length">{{ marks.length }} 个</span>
+            {{ t('repeat.title') }}
+            <span class="repeat-bar__count" v-if="marks.length">{{ t('repeat.count', { count: marks.length }) }}</span>
             <span class="repeat-bar__fold">{{ collapsed ? '▸' : '▾' }}</span>
         </div>
 
@@ -10,7 +10,7 @@
 
         <!-- 记号插入位置：小节线锚点，等价于「第 N 个音符之前」 -->
         <label class="repeat-bar__position">
-            <span>位置</span>
+            <span>{{ t('repeat.position') }}</span>
             <input
                 type="range" min="0" :max="notes.length" step="1"
                 v-model.number="position"
@@ -24,23 +24,23 @@
                 :key="type"
                 class="repeat-bar__btn"
                 :class="{ 'repeat-bar__btn--on': isActive(type) }"
-                :title="REPEAT_MARK_META[type].hint"
+                :title="t(REPEAT_MARK_META[type].hintKey)"
                 @click="onToggle(type)"
             >
                 <span class="repeat-bar__glyph">{{ REPEAT_MARK_META[type].glyph }}</span>
-                <span class="repeat-bar__label">{{ REPEAT_MARK_META[type].label }}</span>
+                <span class="repeat-bar__label">{{ t(REPEAT_MARK_META[type].labelKey) }}</span>
             </button>
         </div>
 
         <div class="repeat-bar__options">
             <label>
-                房号
+                {{ t('repeat.volta') }}
                 <select v-model.number="voltaValue">
-                    <option v-for="n in 3" :key="n" :value="n">{{ n }}.</option>
+                    <option v-for="n in 3" :key="n" :value="n">{{ t('score.voltaNumber', { number: n }) }}</option>
                 </select>
             </label>
             <label>
-                遍数
+                {{ t('repeat.times') }}
                 <select v-model.number="repeatTimes">
                     <option v-for="n in [2, 3, 4]" :key="n" :value="n">{{ n }}</option>
                 </select>
@@ -48,9 +48,9 @@
             <label>
                 D.C./D.S.
                 <select v-model="jumpEnding">
-                    <option value="">无</option>
-                    <option value="fine">al Fine</option>
-                    <option value="coda">al Coda</option>
+                    <option value="">{{ t('repeat.none') }}</option>
+                    <option value="fine">{{ t('score.alFine') }}</option>
+                    <option value="coda">{{ t('score.alCoda') }}</option>
                 </select>
             </label>
         </div>
@@ -61,21 +61,21 @@
                 v-for="mark in sortedMarks"
                 :key="mark.id"
                 class="repeat-bar__chip"
-                :title="`点击删除：${describe(mark)}`"
+                :title="t('repeat.chipDelete', { mark: describe(mark) })"
                 @click="removeMark(mark.id)"
             >
                 {{ describe(mark) }} ✕
             </button>
         </div>
         <button class="repeat-bar__clear" :disabled="!marks.length" @click="clearMarks">
-            清除全部反复记号
+            {{ t('repeat.clearAll') }}
         </button>
         <button class="repeat-bar__clear" @click="applyDemo">
-            套用示例：‖: 1. 2. :‖
+            {{ t('repeat.applyDemo') }}
         </button>
 
         <div class="repeat-bar__plan">
-            播放计划：{{ planLength }} 个音（原谱 {{ notes.length }} 个）
+            {{ t('repeat.plan', { count: planLength, total: notes.length }) }}
         </div>
         </div>
     </div>
@@ -93,6 +93,12 @@ import { buildPlaybackOrder } from '@/composables/repeatNavigation';
 import { useScore } from '@/composables/useScore';
 
 const { notes, marks, selectedId, addMark, toggleMark, removeMark, clearMarks } = useScore();
+
+/**
+ * 所有展示文案都从中央四语字典取：`t` 在 setup 里拿到，模板与 computed 都随 locale 重算。
+ * （模块级常量里没有 setup 上下文，所以 REPEAT_MARK_META 只存词条 key。）
+ */
+const { t } = useI18n();
 
 /** 面板折叠状态（谱面是整屏画布，面板会挡住第一行谱，可收起）。 */
 const collapsed = ref<boolean>(false);
@@ -122,11 +128,14 @@ watch(
 );
 
 const positionText = computed<string>(() => {
-    if (notes.value.length === 0) return '谱面为空';
-    if (position.value <= 0) return '乐曲开头';
-    if (position.value >= notes.value.length) return '乐曲末尾';
+    if (notes.value.length === 0) return t('repeat.positionEmpty');
+    if (position.value <= 0) return t('repeat.positionStart');
+    if (position.value >= notes.value.length) return t('repeat.positionEnd');
     const note = notes.value[position.value];
-    return `第 ${position.value + 1} 音（${note ? midiToName(note.midi) : '?'}）之前`;
+    return t('repeat.positionBefore', {
+        index: position.value + 1,
+        note: note ? midiToName(note.midi) : '?',
+    });
 });
 
 /** 当前位置是否已经有该类型记号（按钮高亮）。 */
@@ -180,24 +189,33 @@ const sortedMarks = computed<RepeatMark[]>(() =>
     [...marks.value].sort((a, b) => a.index - b.index || a.type.localeCompare(b.type)),
 );
 
-/** 记号的可读描述，例如「反复结束 @ 第 3 音之前」。 */
+/**
+ * 记号的可读描述，例如「:‖ 反复结束 · 第 3 音前」。
+ * 整句走 repeat.chip 的命名插值，只有乐理符号（房号「1.」、遍数「×3」、al Fine/al Coda）
+ * 作为片段拼进去——这些片段本身也是从字典取的多语词条。
+ */
 function describe(mark: RepeatMark): string {
     const meta = REPEAT_MARK_META[mark.type];
     const where =
         mark.index <= 0
-            ? '开头'
+            ? t('repeat.whereStart')
             : mark.index >= notes.value.length
-                ? '末尾'
-                : `第 ${mark.index + 1} 音前`;
+                ? t('repeat.whereEnd')
+                : t('repeat.whereBefore', { index: mark.index + 1 });
     const extra =
         mark.type === 'volta'
-            ? ` ${mark.value ?? 1}.`
+            ? ` ${t('score.voltaNumber', { number: mark.value ?? 1 })}`
             : mark.type === 'repeatEnd' && (mark.times ?? 2) > 2
                 ? ` ×${mark.times}`
                 : (mark.type === 'dc' || mark.type === 'ds') && mark.ending
-                    ? mark.ending === 'fine' ? ' al Fine' : ' al Coda'
+                    ? ` ${mark.ending === 'fine' ? t('score.alFine') : t('score.alCoda')}`
                     : '';
-    return `${meta.glyph}${meta.label}${extra} @${where}`;
+    return t('repeat.chip', {
+        glyph: meta.glyph,
+        label: t(meta.labelKey),
+        extra,
+        where,
+    });
 }
 
 /** 播放计划长度，直观反映反复记号是否生效。 */

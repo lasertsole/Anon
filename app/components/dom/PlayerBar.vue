@@ -1,10 +1,10 @@
 <template>
     <div class="player-bar">
-        <button class="player-bar__btn" @click="toggle">
-            {{ isPlaying ? '■ 停止' : '▶ 播放' }}
+        <button class="player-bar__btn" data-test="player-toggle" @click="toggle">
+            {{ isPlaying ? t('player.stop') : t('player.play') }}
         </button>
         <label class="player-bar__bpm">
-            速度
+            {{ t('player.tempo') }}
             <input
                 type="range" min="60" max="180" step="10"
                 v-model.number="bpmProxy"
@@ -13,23 +13,23 @@
             <span>{{ bpm }} BPM</span>
         </label>
         <label class="player-bar__duration">
-            时值
+            {{ t('player.duration') }}
             <select v-model="selectedDuration">
                 <option v-for="d in DURATIONS" :key="d.value" :value="d.value">
-                    {{ d.label }}
+                    {{ t(d.labelKey) }}
                 </option>
             </select>
         </label>
-        <button class="player-bar__mini" @click="addNote(60)" title="添加一个 C4 音符">＋</button>
-        <button class="player-bar__mini" :disabled="!selectedId" @click="removeNote(selectedId!)" title="删除选中音符">－</button>
+        <button class="player-bar__mini" :title="t('player.addNote')" @click="addNote(60)">＋</button>
+        <button class="player-bar__mini" :disabled="!selectedId" :title="t('player.removeNote')" @click="removeNote(selectedId!)">－</button>
         <button
             class="player-bar__mini"
             :class="{ 'player-bar__mini--on': isTied }"
             :disabled="!canTie"
-            :title="isTied ? '取消与后一音符的连音' : '与后一同音高音符连音'"
+            :title="isTied ? t('player.tieOn') : t('player.tieOff')"
             @click="onToggleTie"
         >⌒</button>
-        <button class="player-bar__mini" @click="reset" title="重置示例旋律">↺</button>
+        <button class="player-bar__mini" :title="t('player.reset')" @click="reset">↺</button>
         <span class="player-bar__note">
             {{ currentLabel }}
         </span>
@@ -40,6 +40,9 @@
 import { DURATIONS, midiToName } from '@/composables/score';
 import { useScore } from '@/composables/useScore';
 import { usePianoPlayer } from '@/composables/usePianoPlayer';
+
+// 组件内文案统一走 useI18n 的 t()：语言切换时模板/computed 会随 locale 一起重算。
+const { t } = useI18n();
 
 const { isPlaying, currentNoteId, lastPlayedMidi, play, stop } = usePianoPlayer();
 const {
@@ -79,10 +82,10 @@ function toggle(): void {
 const currentLabel = computed<string>(() => {
     if (currentNoteId.value) {
         const note = notes.value.find((n) => n.id === currentNoteId.value);
-        return note ? `♪ ${midiToName(note.midi)}` : '准备就绪';
+        return note ? t('player.nowPlaying', { note: midiToName(note.midi) }) : t('player.ready');
     }
-    if (lastPlayedMidi.value !== null) return `♪ ${midiToName(lastPlayedMidi.value)}`;
-    return '准备就绪';
+    if (lastPlayedMidi.value !== null) return t('player.nowPlaying', { note: midiToName(lastPlayedMidi.value) });
+    return t('player.ready');
 });
 </script>
 

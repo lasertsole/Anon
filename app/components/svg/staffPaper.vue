@@ -121,6 +121,12 @@ const staffPaper: Ref<SVGSVGElement | undefined> = ref<SVGSVGElement | undefined
 const { notes, marks, selectedId, select, setNoteMidi, moveNote } = useScore();
 const { currentNoteId } = usePianoPlayer();
 
+/**
+ * 谱面上的文字记号（Fine / To Coda / D.C. / D.S. / al Fine / al Coda / 房号）也走四语字典：
+ * 这些是乐理术语，多数语言里写法相同，但词条化之后切换语言即可整体替换，不必改代码。
+ */
+const { t } = useI18n();
+
 /** 音符横向分布的左右边界（viewBox 单位）。 */
 const STAFF_LEFT = 12;
 const STAFF_RIGHT = 96;
@@ -230,17 +236,17 @@ const textLabels = computed<Array<{
     const raw: Array<{ id: string; index: number; text: string; tone: LabelTone; above: number }> = [];
 
     const endingText = (mark: RepeatMark): string => {
-        if (mark.ending === 'fine') return ' al Fine';
-        if (mark.ending === 'coda') return ' al Coda';
+        if (mark.ending === 'fine') return ` ${t('score.alFine')}`;
+        if (mark.ending === 'coda') return ` ${t('score.alCoda')}`;
         return '';
     };
 
     for (const mark of marks.value) {
-        if (mark.type === 'fine') raw.push({ id: mark.id, index: mark.index, text: 'Fine', tone: 'stop', above: 0 });
-        if (mark.type === 'toCoda') raw.push({ id: mark.id, index: mark.index, text: 'To Coda', tone: 'jump', above: 0 });
-        if (mark.type === 'dc') raw.push({ id: mark.id, index: mark.index, text: `D.C.${endingText(mark)}`, tone: 'jump', above: 0 });
-        if (mark.type === 'ds') raw.push({ id: mark.id, index: mark.index, text: `D.S.${endingText(mark)}`, tone: 'jump', above: 0 });
-        if (mark.type === 'volta') raw.push({ id: mark.id, index: mark.index, text: `${mark.value ?? 1}.`, tone: 'volta', above: 1 });
+        if (mark.type === 'fine') raw.push({ id: mark.id, index: mark.index, text: t('score.fine'), tone: 'stop', above: 0 });
+        if (mark.type === 'toCoda') raw.push({ id: mark.id, index: mark.index, text: t('score.toCoda'), tone: 'jump', above: 0 });
+        if (mark.type === 'dc') raw.push({ id: mark.id, index: mark.index, text: `${t('score.dc')}${endingText(mark)}`, tone: 'jump', above: 0 });
+        if (mark.type === 'ds') raw.push({ id: mark.id, index: mark.index, text: `${t('score.ds')}${endingText(mark)}`, tone: 'jump', above: 0 });
+        if (mark.type === 'volta') raw.push({ id: mark.id, index: mark.index, text: t('score.voltaNumber', { number: mark.value ?? 1 }), tone: 'volta', above: 1 });
     }
 
     // 同一位置有多个记号时向上错行，避免叠字
