@@ -2,11 +2,13 @@
     <div class="root">
         <LazySvgStaffPaper/>
         <DomDrawer/>
+        <DomPlayerBar/>
+        <DomKeyboardPiano/>
     </div>
 </template>
 
 <script lang="ts" setup>
-import { DomDrawer } from '#components';
+import { DomDrawer, DomPlayerBar, DomKeyboardPiano } from '#components';
 
 
 </script>
