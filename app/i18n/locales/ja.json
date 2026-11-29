@@ -94,6 +94,16 @@
     "alCoda": "al Coda",
     "voltaNumber": "{number}."
   },
+  "scorePage": {
+    "aria": "{from} 番目のシステムから始まる大譜表の楽譜",
+    "bars": "{count} 小節",
+    "dynamics": "強弱記号：{count}",
+    "page": "ページ {current} / {total}",
+    "loading": "楽譜を読み込んでいます…",
+    "failed": "楽譜を読み込めませんでした",
+    "navEditor": "エディタ",
+    "navScore": "楽譜"
+  },
   "i18n": {
     "language": "表示言語",
     "hint": "クリックで即時反映。再読み込み後も保持されます。"

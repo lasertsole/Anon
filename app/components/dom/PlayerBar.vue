@@ -6,7 +6,7 @@
         <label class="player-bar__bpm">
             {{ t('player.tempo') }}
             <input
-                type="range" min="60" max="180" step="10"
+                type="range" min="40" max="300" step="1"
                 v-model.number="bpmProxy"
                 :disabled="isPlaying"
             />

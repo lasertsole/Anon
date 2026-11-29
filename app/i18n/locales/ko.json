@@ -94,6 +94,16 @@
     "alCoda": "al Coda",
     "voltaNumber": "{number}."
   },
+  "scorePage": {
+    "aria": "{from}번째 시스템부터 시작하는 큰보표 악보",
+    "bars": "{count} 마디",
+    "dynamics": "셈여림표: {count}",
+    "page": "페이지 {current} / {total}",
+    "loading": "악보를 불러오는 중…",
+    "failed": "악보를 불러올 수 없습니다",
+    "navEditor": "편집기",
+    "navScore": "악보"
+  },
   "i18n": {
     "language": "표시 언어",
     "hint": "클릭하면 즉시 적용되고 새로고침 후에도 유지됩니다."

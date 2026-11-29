@@ -94,6 +94,16 @@
     "alCoda": "al Coda",
     "voltaNumber": "{number}."
   },
+  "scorePage": {
+    "aria": "Grand staff score starting at system {from}",
+    "bars": "{count} bars",
+    "dynamics": "Dynamics: {count}",
+    "page": "Page {current} / {total}",
+    "loading": "Loading the score…",
+    "failed": "Could not load the score",
+    "navEditor": "Editor",
+    "navScore": "Score"
+  },
   "i18n": {
     "language": "Language",
     "hint": "Takes effect immediately and is remembered after a reload."

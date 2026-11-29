@@ -23,3 +23,13 @@ tauri2 + nuxt4
 - 中央四语词条、key parity / 语言正确性 / 静态 key 可解析测试。
 
 助手侧依旧只做验收、构建回归与 Sherry 后端 bug 判断，没有代替 Sherry 编写上述 i18n 功能代码。
+
+本项目的**高保真乐谱显示与演奏（贝多芬《悲怆》Op.13 第三乐章，210 小节完整版）同样由桌面 Sherry 自主实现**（session `734bc412-f273-41d2-b3ee-efca5c54be3b`，2026-11-30），资料拉与分析见另一次会话（session `814d4474-9e6b-42d7-a391-38c49a201f95`）。包括：
+
+- 公开领域乐谱/MIDI 资料与逐项缺口分析：`scores/pathetique-op13-m3/`（`SOURCES.md`、`GAP_ANALYSIS.md`）；
+- 新结构化乐谱模型 `Score/Part/Measure/NoteEvent`（有理数时值、和弦、休止、附点、连音、临时记号、双谱表、谱号、tempo map），与旧编辑器模型并存；
+- 零依赖 MIDI 导入器（210 小节 / 2375 音 / 最多 5 音和弦 / F1–F6 / ♩=216，并修补 LilyPond 1.6 的 4 类输出伪影）；
+- `AudioContext` 前瞻调度播放（多声部和弦、逐 tick 对齐，末端误差 0）、55 个力度记号驱动的 velocity 曲线、击弦衰减/断奏/延音/延长记号的合成钢琴音色；
+- 双谱表 SVG 渲染页 `/score`（小节线、调号、拍号、和弦、休止、附点、三连音数字、加线）与 216 BPM 播放。
+
+验收：`pnpm test` 80 用例全绿、`pnpm build` 成功、真实浏览器渲染无控制台错误。诚实边界：速度与音符时间轴与参考 MIDI 逐 tick 对齐，力度/触键为按谱面记号重建的风格还原；SoundFont 采样、符杠、中途换谱号显示、踏板尚未实现（详见 `scores/pathetique-op13-m3/IMPLEMENTATION_REPORT.md`）。助手侧仍只做验收与 Sherry 后端 bug 判断，没有代替 Sherry 编写上述功能代码。

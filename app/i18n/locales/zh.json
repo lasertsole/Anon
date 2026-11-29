@@ -94,6 +94,16 @@
     "alCoda": "al Coda",
     "voltaNumber": "{number}."
   },
+  "scorePage": {
+    "aria": "从第 {from} 个系统开始的大谱表乐谱",
+    "bars": "{count} 小节",
+    "dynamics": "力度记号：{count} 个",
+    "page": "第 {current} / {total} 页",
+    "loading": "正在载入乐谱…",
+    "failed": "无法载入乐谱",
+    "navEditor": "编辑器",
+    "navScore": "乐谱"
+  },
   "i18n": {
     "language": "界面语言",
     "hint": "点击立即生效，刷新后保持选择。"
