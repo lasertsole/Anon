@@ -10,7 +10,9 @@
             P1 exit criterion: record which Tone worklet effects cannot run inside the Tauri webview (for P5).
             Open this page once in the target webview (Windows: WebView2 / Linux: WebKitGTK / macOS: WKWebView)
             and copy the JSON back into the report. The probe only constructs, connects and triggers; it does
-            not judge audio quality.
+            not judge audio quality. Optional modes: <code>?full=1</code> = real-time full 210-bar playback
+            (~234 s), <code>?fast=1</code> = 20x time-compressed coverage (debug only; headless Chromium may
+            stall under that synthetic density).
         </p>
 
         <table v-if="report?.items.length" class="probe__table">

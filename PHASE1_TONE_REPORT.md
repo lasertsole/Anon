@@ -193,7 +193,7 @@ Tone.Volume(-4) → Tone.Destination
 
 - 结论：**Tone 的 worklet 效果在这两个引擎上都能构造/接线/触发，且 `unhandledrejection` / `error` 均为 0**。虽然 `SharedArrayBuffer` 不可用（无 COOP/COEP），Tone 的 worklet 处理器不依赖 SAB（用 port 通信），所以不影响 P5 的常规效果器。
 - **未测引擎**：Windows WebView2、macOS WKWebView（本机是 Linux aarch64，无法启动那两个 webview）。`/tone-probe` 已随包发布，在目标机打开一次即可得到同样的 JSON；`?full=1` 可复跑原速整曲。
-- 20× 压缩压力测试作为补充：WebKitGTK 2358/2358；headless Chromium 在约 9.6 s 处时钟停滞（1901–1932/2358）——这是 20 倍密度（≈200 音/秒）下的合成压力伪影，原速 1× 整曲在 Chromium 同样 2358/2358 通过。
+- 20× 压缩压力测试只作为**手动调试模式**（`?fast=1`），默认探针不跑它——避免把合成压力场景当成产品回归。历史测量：WebKitGTK 2358/2358；headless Chromium 在约 9.6–11.2 s 处时钟停滞（1901–2304/2358），属 200 音/秒合成密度下的伪影；**原速 1× 整曲在 Chromium 同样 2358/2358 通过**。
 
 ---
 
@@ -220,8 +220,9 @@ env -u PYTHONPATH CODEBUDDY_SAFE_DELETE_ENABLED=0 SAFE_DELETE_ENABLED=0 pnpm bui
 
 # 起生产服务器，打开探针页
 PORT=3800 node .output/server/index.mjs
-#   浏览器打开 http://127.0.0.1:3800/tone-probe          → 能力 + 效果器 + 8 小节 + 20× 整曲覆盖
+#   浏览器打开 http://127.0.0.1:3800/tone-probe          → 能力 + 效果器 + 8 小节（默认，不跑整曲）
 #   浏览器打开 http://127.0.0.1:3800/tone-probe?full=1   → 原速完整 210 小节（约 234 s）
+#   浏览器打开 http://127.0.0.1:3800/tone-probe?fast=1   → 20× 压缩覆盖（仅调试，不作为回归）
 #   WebKitGTK 无 DevTools 时：http://127.0.0.1:3800/tone-probe?post=http://127.0.0.1:8899/report
 #   配合一个收 POST 的本地小服务，把 JSON 落到文件
 ```
