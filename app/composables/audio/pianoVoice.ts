@@ -7,8 +7,11 @@
  *  3) 泛音带轻微非谐性（钢琴弦的固有特性），高音区衰减更快；
  *  4) 断奏（staccato）在时值一半处落制音器，延音线（tied）不受制音影响。
  *
- * 纯函数 + 标准 Web Audio API，Node 侧只需 `pianoEnvelopePeak` 即可测试。
+ * 纯函数 + 标准 Web Audio API，Node 侧只需 `pianoEnvelopePeak` / `pianoDamperTime` 即可测试。
+ * 传入 `PianoSampler`（Salamander 采样）时优先用采样发声，加载失败自动退回本合成器。
  */
+
+import type { PianoSampler } from './pianoSamples';
 
 /** 一个待发声的钢琴音。 */
 export interface PianoNoteSpec {
@@ -26,6 +29,11 @@ export interface PianoNoteSpec {
   fermata?: boolean;
   /** 已被延音线合并的音（不再击弦，只延长）。 */
   tied?: boolean;
+  /**
+   * 延音踏板：制音器被抬起的额外时长（秒）。
+   * 0 / 省略 = 不踩踏板。见 `pianoDamperTime()`。
+   */
+  sustainSec?: number;
 }
 
 /** 力度 -> 包络峰值（0..0.5）。 */
@@ -46,6 +54,27 @@ function decayConstant(midi: number): number {
   return Math.min(4.5, Math.max(0.45, seconds));
 }
 
+/**
+ * 制音（mute）时刻。
+ *
+ * - 普通音：时值末尾落制音器；
+ * - 断奏：时值一半处落（更早、更干）；
+ * - 踏板（sustainSec）：制音器被抬起，音延续到踏板释放点 = 时值末尾 + sustainSec；
+ * - 延长记号：本来就不落制音器（自然衰减），踏板不改变它。
+ */
+export function pianoDamperTime(spec: PianoNoteSpec): number {
+  const end = spec.staccato ? spec.startTime + spec.durationSec * 0.5 : spec.startTime + spec.durationSec;
+  const sustain = Math.max(0, spec.sustainSec ?? 0);
+  if (spec.fermata || sustain === 0) return end;
+  return end + sustain;
+}
+
+/** 踏板音的释放时间常数（比干音长，制音器落下是渐进的）。 */
+export function pianoReleaseSec(spec: PianoNoteSpec): number {
+  if ((spec.sustainSec ?? 0) > 0) return 0.32;
+  return spec.staccato ? 0.09 : 0.22;
+}
+
 /** 生成一段白噪声缓冲（击弦噪声用）。 */
 function noiseBuffer(ctx: AudioContext, seconds = 0.02): AudioBuffer {
   const length = Math.max(1, Math.floor(ctx.sampleRate * seconds));
@@ -64,15 +93,25 @@ export function playPianoNote(
   ctx: AudioContext,
   spec: PianoNoteSpec,
   destination: AudioNode = ctx.destination,
+  sampler?: PianoSampler,
 ): AudioNode[] {
   const { midi, velocity, startTime, durationSec } = spec;
   const peak = pianoEnvelopePeak(velocity);
   if (peak <= 0) return [];
 
+  // 采样优先：真实钢琴录音（AudioBuffer），加载失败则继续走下面的合成器
+  if (sampler && sampler.ready) {
+    const played = sampler.play(midi, startTime, durationSec, velocity, destination, {
+      sustainSec: spec.sustainSec,
+      staccato: spec.staccato,
+    });
+    if (played) return [];
+  }
+
   const frequency = 440 * Math.pow(2, (midi - 69) / 12);
-  /** 制音时刻：断奏提前落制音，普通音在时值末尾，延长记号不制音。 */
-  const damperAt = spec.staccato ? startTime + durationSec * 0.5 : startTime + durationSec;
-  const releaseSec = spec.staccato ? 0.09 : 0.22;
+  /** 制音时刻：断奏提前落制音，普通音在时值末尾，踩踏板则延后到踏板释放点。 */
+  const damperAt = pianoDamperTime(spec);
+  const releaseSec = pianoReleaseSec(spec);
 
   const master = ctx.createGain();
   master.connect(destination);

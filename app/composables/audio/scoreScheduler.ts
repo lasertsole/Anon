@@ -39,6 +39,10 @@ export interface PlaybackNote {
   fermata?: boolean;
   /** 该音是被延音线延续出来的（不再击弦）。 */
   tied?: boolean;
+  /** 连奏乐句（与后一个音首尾相接且不是断奏）。 */
+  legato?: boolean;
+  /** 延音踏板时长（秒）：制音器抬起，音延续到时值末尾之后再这么久。 */
+  sustainSec?: number;
 }
 
 /** 播放计划。 */
@@ -68,11 +72,32 @@ export interface PlaybackPlanOptions {
   fermataRatio?: number;
   /** 装饰音占用的时间（秒/个，默认 0.07）。 */
   graceSec?: number;
+  /**
+   * 延音踏板。默认开启：连奏乐句（下一音正好接在本音末尾、且本音不是断奏）
+   * 的音在时值末尾之后继续延音 `min(maxSustainSec, durationSec × sustainRatio)`。
+   * 传 `{ enabled: false }` 得到完全干的声音（用于对比测试）。
+   */
+  pedal?: { enabled?: boolean; sustainRatio?: number; maxSustainSec?: number };
 }
 
 /** 把事件上的演奏法转成查询用的集合。 */
 function hasArticulation(articulations: Articulation[] | undefined, name: Articulation): boolean {
   return articulations?.includes(name) ?? false;
+}
+
+/**
+ * 连奏踏板的延音量（秒）。
+ *
+ * 不是「踏板全程踩下」（那会让整首曲子糊成一片），而是只给连奏乐句一点尾音：
+ * 取 `durationSec × sustainRatio`，上限 `maxSustainSec`（默认 0.5 / 0.3s）。
+ */
+export function pedalSustainSec(
+  durationSec: number,
+  pedal: { sustainRatio?: number; maxSustainSec?: number } = {},
+): number {
+  const ratio = pedal.sustainRatio ?? 0.5;
+  const cap = pedal.maxSustainSec ?? 0.3;
+  return Math.max(0, Math.min(cap, durationSec * ratio));
 }
 
 /**
@@ -87,6 +112,8 @@ export function buildPlaybackPlan(score: Score, options: PlaybackPlanOptions = {
   const staccatoRatio = options.staccatoRatio ?? 0.5;
   const fermataRatio = options.fermataRatio ?? 1.5;
   const graceSec = options.graceSec ?? 0.07;
+  const pedal = options.pedal ?? {};
+  const pedalEnabled = pedal.enabled ?? true;
 
   /** tick -> 秒：有 bpm 覆盖时按恒定速度，否则走 tempo map。 */
   const timeOf = (tick: number): number =>
@@ -149,6 +176,9 @@ export function buildPlaybackPlan(score: Score, options: PlaybackPlanOptions = {
 
     raw.sort((a, b) => a.startTick - b.startTick || a.midi - b.midi);
 
+    // 起音点集合：判断「下一个音是否正好接在本音末尾」（连奏）
+    const startTicks = new Set(raw.map((item) => Math.round(item.startTick)));
+
     // 合并延音线：同音高、下一段起点等于当前段终点、且当前段带 tie 标记
     const merged: RawVoiceNote[] = [];
     for (const item of raw) {
@@ -169,6 +199,10 @@ export function buildPlaybackPlan(score: Score, options: PlaybackPlanOptions = {
       if (staccato) durationSec = Math.max(0.06, durationSec * staccatoRatio);
       if (fermata) durationSec *= fermataRatio;
 
+      // 连奏：同声部下一个音正好接在本音末尾（且本音不是断奏）→ 踩踏板
+      const legato = !staccato && startTicks.has(Math.round(item.endTick));
+      const sustainSec = pedalEnabled && legato ? pedalSustainSec(durationSec, pedal) : 0;
+
       notes.push({
         id: `${item.eventId}-${item.midi}`,
         eventId: item.eventId,
@@ -180,6 +214,8 @@ export function buildPlaybackPlan(score: Score, options: PlaybackPlanOptions = {
         measureIndex: item.measureIndex,
         staccato,
         fermata,
+        legato,
+        sustainSec,
       });
 
       // 装饰音：抢占主音之前的时间，逐个提前，不改变主音时值
@@ -341,6 +377,7 @@ export function toPianoSpec(note: PlaybackNote, whenSec: number): PianoNoteSpec 
     staccato: note.staccato,
     fermata: note.fermata,
     tied: note.tied,
+    sustainSec: note.sustainSec,
   };
 }
 

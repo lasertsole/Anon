@@ -12,11 +12,49 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { DEFAULT_LAYOUT, layoutPart } from '../app/composables/render/scoreLayout.ts';
 import { importMidi } from '../app/composables/import/midiImporter.ts';
+import { applyClefMarks } from '../app/composables/import/lyNotation.ts';
 
-const SOURCE = readFileSync(
-  new URL('../app/components/svg/ScorePage.vue', import.meta.url),
-  'utf8',
-);
+const SFC_URL = new URL('../app/components/svg/ScorePage.vue', import.meta.url);
+
+/** 同步等待（Node 测试里没有 await 的场合用；只用于读文件重试）。 */
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/**
+ * 读取 ScorePage.vue 全文（含 <script setup>）。
+ *
+ * 两点说明：
+ * 1. 谱号资源是在 <script setup> 的 import 里引进来的（`treble_clef.svg?url`），
+ *    资源映射 `clefUrl()` 也在 script 里；只看 <template> 会漏掉，所以这里读整份 SFC。
+ * 2. **完整性校验 + 有限重试**：这个文件可能被编辑器/构建进程以「先截断再写入」
+ *    的方式保存，`readFileSync` 有极小概率读到半截内容，表现成
+ *    「没有引用高音谱号资源」这种误导性失败。读到半截是瞬时状态，重试即可；
+ *    连续 5 次都不完整才判定失败，并把实际读到的字节数打出来（而不是谎报成缺资源）。
+ */
+function readSfc() {
+  // 这个 SFC 的顺序是 template → script setup → style，所以不能假设文件以
+  // </template> 结尾（实际以 </style> 结尾）。这里只要求「模板块 + 脚本块都完整」，
+  // 因为测试只读这两块；读到 style 中途被截断也不影响断言。
+  // 注意 `<script lang="ts" setup>` 里 setup 不在第二个词的位置上。
+  const isComplete = (text) =>
+    text.includes('<template>') &&
+    text.includes('</template>') &&
+    /<script[^>]*\bsetup\b/.test(text) &&
+    text.includes('</script>');
+  let text = '';
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    text = readFileSync(SFC_URL, 'utf8');
+    if (isComplete(text)) return text;
+    sleepSync(20 * (attempt + 1));
+  }
+  assert.fail(
+    `ScorePage.vue 读取不完整：${text.length} 字节，末尾 ${JSON.stringify(text.slice(-40))}`,
+  );
+  return text;
+}
+
+const SOURCE = readSfc();
 
 /** 取出 <template> ... </template> 之间的内容。 */
 function templateBlock(source) {
@@ -76,6 +114,12 @@ const PITCH_FIELDS = new Set(['midi', 'step', 'ledgers', 'accidental', 'tieToNex
 const DATA = new Uint8Array(
   readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)),
 );
+const NOTATION = JSON.parse(
+  readFileSync(
+    new URL('../app/assets/data/pathetique-notation.json', import.meta.url),
+    'utf8',
+  ),
+);
 const { score } = importMidi(DATA);
 const systems = layoutPart(score.parts[0].measures.slice(0, 4), 'treble', -3, DEFAULT_LAYOUT);
 const sampleSystem = systems[0];
@@ -117,8 +161,27 @@ describe('ScorePage.vue 模板契约', () => {
   });
 
   it('谱号 / 调号 / 拍号 / 小节线都真的画了', () => {
-    assert.match(template, /treble_clef|trebleClef/, '没有画高音谱号');
-    assert.match(template, /bass_clef|bassClef/, '没有画低音谱号');
+    // 谱号现在按「本系统实际谱号」取资源（换谱号后上谱表可能是低音谱号）。
+    // 断言分三层：①两个 SVG 资源都 import 了 ②clefUrl 真的把两种谱号映射到两个资源
+    // ③模板调用了 clefUrl / 画了小节内 glyph。只查字符串是否出现过太松，
+    // 一旦 clefUrl 被改成永远返回高音谱号也照样过。
+    for (const [label, file] of [
+      ['高音', 'treble_clef'],
+      ['低音', 'bass_clef'],
+    ]) {
+      assert.match(
+        SOURCE,
+        new RegExp(`@/assets/images/${file}\\.svg\\?url`),
+        `没有引用${label}谱号资源`,
+      );
+    }
+    const clefFn = SOURCE.match(/function clefUrl\(clef: string\): string \{([\s\S]*?)\n\}/);
+    assert.ok(clefFn, '找不到 clefUrl() 的定义');
+    assert.match(clefFn[1], /bass/, 'clefUrl 没有区分低音谱号');
+    assert.match(clefFn[1], /trebleClef/, 'clefUrl 没有用到高音谱号资源');
+    assert.match(clefFn[1], /bassClef/, 'clefUrl 没有用到低音谱号资源');
+    assert.match(template, /clefUrl\(/, '没有按谱号取资源');
+    assert.match(template, /clefGlyphs/, '没有画小节内换谱号');
     assert.match(template, /keySignatureGlyphs/, '没有画调号');
     assert.match(template, /timeSignature\.num/, '没有画拍号');
     assert.match(template, /barlineX/, '没有画小节线');
@@ -126,6 +189,30 @@ describe('ScorePage.vue 模板契约', () => {
     assert.match(template, /tupletNumber/, '没有画连音数字');
     assert.match(template, /restPath/, '没有画休止符');
     assert.match(template, /dynamicsIn/, '没有画力度记号');
+    assert.match(template, /beamSegments/, '没有画符杠');
+  });
+
+  it('换谱号数据真的进了排版对象（行首 bass 谱号 + 小节内 glyph）', () => {
+    // 模板画的是 system.clefs / measure.clefGlyphs；这两个字段要是空的，
+    // 上面那些「模板里有没有写 xxx」的断言全部会空转通过。
+    const withClefs = importMidi(DATA).score;
+    const stats = applyClefMarks(withClefs, NOTATION.clefs);
+    assert.equal(stats.applied, NOTATION.clefCount, '谱号没有全部应用');
+    const clefSystems = layoutPart(
+      withClefs.parts[0].measures,
+      'treble',
+      -3,
+      DEFAULT_LAYOUT,
+      withClefs.ticksPerQuarter,
+    );
+    const headline = new Set(clefSystems.flatMap((system) => [system.clefs.upper, system.clefs.lower]));
+    assert.deepEqual([...headline].sort(), ['bass', 'treble'], '行首谱号只画出了一种');
+    assert.ok(
+      clefSystems.some((system) =>
+        system.measures.some((measure) => measure.clefGlyphs.length > 0),
+      ),
+      '小节中途换谱号没有产出 clefGlyphs',
+    );
   });
 
   it('调号位置表对每个谱号都有 7 个位置', () => {

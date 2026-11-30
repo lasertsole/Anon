@@ -10,6 +10,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { importMidi } from '../app/composables/import/midiImporter.ts';
+import { applyClefMarks, applySpellingMarks } from '../app/composables/import/lyNotation.ts';
 
 const MIDI_PATH = new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url);
 const OUT_PATH = new URL('../tests/data/pathetique-m1-8.json', import.meta.url);
@@ -17,6 +18,11 @@ const MEASURE_COUNT = 8;
 
 const data = new Uint8Array(readFileSync(MIDI_PATH));
 const { score } = importMidi(data);
+const notation = JSON.parse(
+  readFileSync(new URL('../app/assets/data/pathetique-notation.json', import.meta.url), 'utf8'),
+);
+applyClefMarks(score, notation.clefs ?? []);
+applySpellingMarks(score, notation.spellings ?? []);
 
 const fixture = {
   $comment:
@@ -33,6 +39,7 @@ const fixture = {
       keySignature: measure.keySignature,
       timeSignature: measure.timeSignature,
       clef: measure.clef,
+      ...(measure.clefChange ? { clefChange: measure.clefChange } : {}),
       lengthTicks: measure.lengthTicks,
       barlineRight: measure.barlineRight,
       events: measure.events.map((voice) =>
@@ -45,6 +52,7 @@ const fixture = {
           pitches: event.pitches.map((pitch) => ({
             midi: pitch.midi,
             ...(pitch.accidental ? { accidental: pitch.accidental } : {}),
+            ...(pitch.spelling ? { spelling: pitch.spelling } : {}),
             ...(pitch.tieToNext ? { tieToNext: true } : {}),
           })),
           ...(event.grace ? { grace: event.grace } : {}),

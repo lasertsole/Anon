@@ -9,6 +9,7 @@
  * 也不会有「咔」的爆音。
  */
 import { playPianoNote } from './pianoVoice';
+import { createPianoSampler, type PianoSampler } from './pianoSamples';
 import { ScoreScheduler, toPianoSpec, type PlaybackPlan } from './scoreScheduler';
 
 /** 模块级单例状态。 */
@@ -20,6 +21,22 @@ const activeMeasure = ref<number | null>(null);
 let context: AudioContext | null = null;
 let master: GainNode | null = null;
 let scheduler: ScoreScheduler | null = null;
+/** 采样音源（Salamander）；加载完成前用合成音色，加载成功后自动切换。 */
+let sampler: PianoSampler | null = null;
+let samplerLoading: Promise<PianoSampler> | null = null;
+
+/** 懒加载采样音源（只加载一次；失败则一直是 null，永远用合成音色）。 */
+function ensureSampler(ctx: AudioContext): Promise<PianoSampler> {
+  if (!samplerLoading) {
+    samplerLoading = createPianoSampler(ctx)
+      .then((created) => {
+        sampler = created;
+        return created;
+      })
+      .catch(() => ({ ready: false, loadedCount: 0, play: () => false, dispose: () => {} }) as PianoSampler);
+  }
+  return samplerLoading;
+}
 
 /** 取（或创建）AudioContext。 */
 function getContext(): AudioContext {
@@ -62,6 +79,7 @@ function play(plan: PlaybackPlan, fromSec = 0): void {
 
   const ctx = getContext();
   void ctx.resume();
+  void ensureSampler(ctx);
 
   master = ctx.createGain();
   master.gain.value = 1;
@@ -76,7 +94,7 @@ function play(plan: PlaybackPlan, fromSec = 0): void {
     tickMs: 25,
     scheduleNote: (note, when) => {
       if (!master) return;
-      playPianoNote(ctx, toPianoSpec(note, when), master);
+      playPianoNote(ctx, toPianoSpec(note, when), master, sampler ?? undefined);
     },
     onProgress: (note, position) => {
       positionSec.value = position;

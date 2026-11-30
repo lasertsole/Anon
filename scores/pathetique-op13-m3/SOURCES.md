@@ -118,3 +118,15 @@ e5696321b679c917b316a9cece15278e8cd2f34bba912a7302167ef04a461692  pathetique-3-a
 e375cbd4626766cddb1f90f4fab6533257c7cf53ee13bae29072e6a834dfbe8b  pathetique-3-let.pdf
 EOF
 ```
+
+
+---
+
+## 5. 采样音源（P3 引入，**不是**公有领域，是 CC-BY 3.0）
+
+| 文件 | 来源 | 授权 |
+|---|---|---|
+| `public/samples/piano/{A0,C1,Ds1,...,C6}.mp3`（22 个，约 1.8 MB） | Salamander Grand Piano V3 by Alexander Holm，经 Tone.js 示例集 <https://tonejs.github.io/audio/salamander/> 分发 | **CC-BY 3.0**（需署名，见 `public/samples/piano/README.md`） |
+
+与上面 1–4 的公有领域文件不同：这 22 个 mp3 **有版权、按 CC-BY 3.0 使用**，
+再分发时必须保留署名与授权说明。

@@ -95,6 +95,11 @@ export interface Pitch {
   midi: number;
   /** 谱面写法需要的临时记号；省略表示「按调号默认写法，不画记号」。 */
   accidental?: Accidental;
+  /**
+   * 谱面拼写的**字母**（来自 `.ly` 的 `gis` / `as` 这类音名）。
+   * 省略时按调号推断；有值时用它决定画在第几条线/间上（音高仍以 midi 为准）。
+   */
+  spelling?: { letter: number; alter: number; octave?: number };
   /** 与后一个同音高音符连成延音线（第二个音不再击弦）。 */
   tieToNext?: boolean;
 }

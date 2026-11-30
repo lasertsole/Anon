@@ -41,23 +41,23 @@
             />
             <path :d="bracePath(system)" fill="none" stroke="#000" :stroke-width="lineStroke * 1.4" />
 
-            <!-- 谱号 -->
+            <!-- 谱号（行首用本系统实际生效的谱号：换谱号后上谱表可能是低音谱号） -->
             <image
                 v-if="system.showsClef"
-                :href="trebleClef"
+                :href="clefUrl(system.clefs.upper)"
                 :x="headerWidth + 3"
-                :y="system.staffLines.upper[0] - lineGap * 0.62"
+                :y="clefTop(system.clefs.upper, system.staffLines.upper[0])"
                 :width="lineGap * 2.6"
-                :height="lineGap * 5.2"
+                :height="clefHeight(system.clefs.upper)"
                 preserveAspectRatio="xMidYMid meet"
             />
             <image
                 v-if="system.showsClef"
-                :href="bassClef"
+                :href="clefUrl(system.clefs.lower)"
                 :x="headerWidth + 3"
-                :y="system.staffLines.lower[0] - lineGap * 0.35"
+                :y="clefTop(system.clefs.lower, system.staffLines.lower[0])"
                 :width="lineGap * 2.6"
-                :height="lineGap * 3.4"
+                :height="clefHeight(system.clefs.lower)"
                 preserveAspectRatio="xMidYMid meet"
             />
 
@@ -91,6 +91,17 @@
 
             <!-- 小节线与小节号 -->
             <g v-for="measure in system.measures" :key="`m-${measure.index}`">
+                <!-- 小节中途 / 小节起点的换谱号 -->
+                <image
+                    v-for="(glyph, glyphIndex) in measure.clefGlyphs"
+                    :key="`clef-${measure.index}-${glyphIndex}`"
+                    :href="clefUrl(glyph.clef)"
+                    :x="glyph.x"
+                    :y="clefTop(glyph.clef, system.staffLines[glyph.staff === 1 ? 'lower' : 'upper'][0])"
+                    :width="lineGap * 2.2"
+                    :height="clefHeight(glyph.clef)"
+                    preserveAspectRatio="xMidYMid meet"
+                />
                 <line
                     :x1="measure.barlineX"
                     :x2="measure.barlineX"
@@ -115,6 +126,20 @@
                     class="measure-number"
                     :font-size="lineGap * 1.05"
                 >{{ measure.index + 1 }}</text>
+            </g>
+
+            <!-- 符杠（把同拍相邻的八分/十六分连起来，组内的音符不再画符尾） -->
+            <g v-for="measure in system.measures" :key="`beamgroup-${system.index}-${measure.index}`">
+                <line
+                    v-for="(segment, segmentIndex) in beamSegments(measure, system)"
+                    :key="`beam-${system.index}-${measure.index}-${segmentIndex}`"
+                    :x1="segment.x1"
+                    :x2="segment.x2"
+                    :y1="segment.y"
+                    :y2="segment.y"
+                    stroke="#000"
+                    :stroke-width="lineGap * (segment.primary ? 0.42 : 0.33)"
+                />
             </g>
 
             <!-- 音符（上谱表） -->
@@ -278,6 +303,21 @@ const { t } = useI18n();
 const trebleClef = trebleClefUrl;
 const bassClef = bassClefUrl;
 
+/** 谱号 -> SVG 资源（本曲只用 treble / bass）。 */
+function clefUrl(clef: string): string {
+    return clef === 'bass' ? bassClef : trebleClef;
+}
+
+/** 谱号图形的上边缘 y（高音谱号贴第一条线，低音谱号略高一点）。 */
+function clefTop(clef: string, firstLineY: number): number {
+    return clef === 'bass' ? firstLineY - lineGap.value * 0.35 : firstLineY - lineGap.value * 0.62;
+}
+
+/** 谱号图形高度。 */
+function clefHeight(clef: string): number {
+    return clef === 'bass' ? lineGap.value * 3.4 : lineGap.value * 5.2;
+}
+
 const layout = computed(() => layoutScore(props.score, DEFAULT_LAYOUT));
 const lineGap = computed(() => DEFAULT_LAYOUT.lineGap);
 const lineStroke = computed(() => DEFAULT_LAYOUT.lineGap / 12);
@@ -300,7 +340,13 @@ const systems = computed<SystemPlacement[]>(() => {
         measures: system.measures.map((measure, measureIndex) => {
             const counterpart = lower[systemIndex]?.measures[measureIndex];
             const events = [...measure.events, ...(counterpart?.events ?? [])];
-            return { ...measure, events };
+            // 谱号图形 / 符杠来自两个声部各自的排版，合并时标上谱表号
+            const clefGlyphs = [
+                ...measure.clefGlyphs.map((glyph) => ({ ...glyph, staff: 0 })),
+                ...(counterpart?.clefGlyphs ?? []).map((glyph) => ({ ...glyph, staff: 1 })),
+            ];
+            const beams = [...measure.beams, ...(counterpart?.beams ?? [])];
+            return { ...measure, events, clefGlyphs, beams };
         }),
     }));
 });
@@ -334,6 +380,50 @@ function ledgersOf(placement: EventPlacement): number[] {
 function staffY(staff: number, step: number, system: SystemPlacement): number {
     const top = system.staffLines[staff === 0 ? 'upper' : 'lower'][0]!;
     return top + (8 - step) * (lineGap.value / 2);
+}
+
+/** 事件 id -> 它所在的符杠组（渲染符干时要延伸到杠上）。 */
+const beamIndex = computed(() => {
+    const map = new Map<string, { beam: import('@/composables/render/scoreLayout').BeamPlacement; system: SystemPlacement }>();
+    for (const system of systems.value) {
+        for (const measure of system.measures) {
+            for (const beam of measure.beams) {
+                for (const item of beam.events) map.set(item.eventId, { beam, system });
+            }
+        }
+    }
+    return map;
+});
+
+/**
+ * 符杠线段：主杠横跨整组，第二根杠只覆盖组内的十六分音符。
+ * 坐标用「符干尖端」而不是符头中心，视觉上才像连在一起。
+ */
+function beamSegments(
+    measure: { beams: Array<import('@/composables/render/scoreLayout').BeamPlacement> },
+    system: SystemPlacement,
+): Array<{ x1: number; x2: number; y: number; primary: boolean }> {
+    const out: Array<{ x1: number; x2: number; y: number; primary: boolean }> = [];
+    for (const beam of measure.beams) {
+        if (beam.events.length < 2) continue;
+        const stemX = (x: number): number =>
+            x + (beam.direction === 'up' ? lineGap.value * 0.6 : -lineGap.value * 0.6);
+        const y = staffY(beam.staff, beam.step, system);
+        const xs = beam.events.map((item) => stemX(item.x));
+        out.push({ x1: Math.min(...xs), x2: Math.max(...xs), y, primary: true });
+        for (let index = 1; index < beam.flags; index += 1) {
+            const inner = beam.events.filter((item) => item.flags > index);
+            if (!inner.length) continue;
+            const innerXs = inner.map((item) => stemX(item.x));
+            out.push({
+                x1: Math.min(...innerXs),
+                x2: Math.max(...innerXs),
+                y: y + (beam.direction === 'up' ? lineGap.value * 0.75 * index : -lineGap.value * 0.75 * index),
+                primary: false,
+            });
+        }
+    }
+    return out;
 }
 
 /** 音高 -> 步进（用于装饰音）。 */
@@ -394,9 +484,11 @@ function keySignatureGlyphs(system: SystemPlacement): Array<{ y: number; column:
     const char = fifths > 0 ? '♯' : '♭';
     const out: Array<{ y: number; column: number; char: string }> = [];
     for (let staff = 0; staff < 2; staff += 1) {
-        const clef = staff === 0 ? 'treble' : 'bass';
+        // 换谱号后行首的调号必须按本系统实际的谱号排位置（低音谱号的高音谱表是真实存在的）
+        const clef = staff === 0 ? system.clefs.upper : system.clefs.lower;
+        const column = clef === 'bass' ? table.bass : table.treble;
         for (let index = 0; index < count; index += 1) {
-            const step = table[clef][index] ?? 0;
+            const step = column[index] ?? 0;
             out.push({
                 y: staffY(staff, step, system) + lineGap.value * 0.72,
                 column: index,
@@ -407,28 +499,36 @@ function keySignatureGlyphs(system: SystemPlacement): Array<{ y: number; column:
     return out;
 }
 
-/** 符干与符尾（按声部/位置决定方向）。 */
+/** 符干与符尾（按声部/位置决定方向；被连杠的音符不画符尾，符干伸到杠上）。 */
 function stemOf(placement: EventPlacement, system: SystemPlacement) {
     const symbol = symbolOf(placement.event);
     if (symbol.name === 'whole') return { needed: false, x: 0, y1: 0, y2: 0, flags: [] as string[] };
     const steps = placement.pitches.map((pitch) => pitch.step);
     const highest = steps.length ? Math.max(...steps) : 4;
     const lowest = steps.length ? Math.min(...steps) : 4;
-    // 声部 0 向上（除极高位），其他声部向下
-    const down = placement.voice > 0 || lowest >= 5;
+    const beamed = beamIndex.value.get(placement.event.id);
+    // 声部 0 向上（除极高位），其他声部向下；连杠组用组内统一方向
+    const down = beamed ? beamed.beam.direction === 'down' : placement.voice > 0 || lowest >= 5;
     const x = placement.x + (down ? -lineGap.value * 0.6 : lineGap.value * 0.6);
     const stemLength = lineGap.value * 3.2;
     const anchorStep = down ? highest : lowest;
     const y1 = staffY(placement.staff, anchorStep, system);
-    const y2 = down ? y1 + stemLength : y1 - stemLength;
+    // 连杠时符干必须够到杠所在的位置
+    const y2 = beamed
+        ? staffY(placement.staff, beamed.beam.step, system)
+        : down
+          ? y1 + stemLength
+          : y1 - stemLength;
     const flags: string[] = [];
-    for (let index = 0; index < symbol.flags; index += 1) {
-        const offset = index * lineGap.value * 0.62;
-        const tipY = down ? y2 + offset : y2 - offset;
-        const direction = down ? 1 : -1;
-        flags.push(
-            `M ${x} ${tipY} C ${x + lineGap.value * direction * 0.9} ${tipY + lineGap.value * direction * 0.5}, ${x + lineGap.value * direction * 0.8} ${tipY + lineGap.value * direction * 1.5}, ${x + lineGap.value * direction * 0.15} ${tipY + lineGap.value * direction * 1.7}`,
-        );
+    if (!beamed) {
+        for (let index = 0; index < symbol.flags; index += 1) {
+            const offset = index * lineGap.value * 0.62;
+            const tipY = down ? y2 + offset : y2 - offset;
+            const direction = down ? 1 : -1;
+            flags.push(
+                `M ${x} ${tipY} C ${x + lineGap.value * direction * 0.9} ${tipY + lineGap.value * direction * 0.5}, ${x + lineGap.value * direction * 0.8} ${tipY + lineGap.value * direction * 1.5}, ${x + lineGap.value * direction * 0.15} ${tipY + lineGap.value * direction * 1.7}`,
+            );
+        }
     }
     return { needed: true, x, y1, y2, flags };
 }

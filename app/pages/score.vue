@@ -40,6 +40,7 @@
  *   6) useScorePlayback()   —— AudioContext 前瞻调度
  */
 import { importMidi } from '@/composables/import/midiImporter';
+import { applyClefMarks, applySpellingMarks, type ClefMarkInput, type SpellingMarkInput } from '@/composables/import/lyNotation';
 import { applyNotations, type NotationInput } from '@/composables/import/articulations';
 import { buildPlaybackPlan, type PlaybackPlan } from '@/composables/audio/scoreScheduler';
 import { createDynamicShape, countDynamicMarks, type DynamicMarkFile } from '@/composables/dynamics';
@@ -47,6 +48,7 @@ import { useScorePlayback } from '@/composables/audio/useScorePlayback';
 import { measureTimings } from '@/composables/scoreTimeline';
 import { initialBpm, type Score } from '@/composables/scoreModel';
 import dynamicsFile from '@/assets/data/pathetique-dynamics.json';
+import notationFile from '@/assets/data/pathetique-notation.json';
 
 const { t } = useI18n();
 const { isPlaying, currentEventId, activeMeasure, play, stop } = useScorePlayback();
@@ -95,6 +97,10 @@ onMounted(async () => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const bytes = new Uint8Array(await response.arrayBuffer());
         const { score: imported } = importMidi(bytes, { title: 'Beethoven Op.13 III' });
+        // 谱号 / 拼写真值来自 .ly（MIDI 不表达这两样）
+        const notation = notationFile as { clefs?: ClefMarkInput[]; spellings?: SpellingMarkInput[] };
+        applyClefMarks(imported, notation.clefs ?? []);
+        applySpellingMarks(imported, notation.spellings ?? []);
         applyNotations(imported, (dynamicsFile as DynamicMarkFile & { notations?: NotationInput[] }).notations ?? []);
         const shape = buildDynamicLayer(imported, dynamicsFile as DynamicMarkFile);
 
