@@ -52,7 +52,7 @@
 </template>
 
 <script lang="ts" setup>
-import { playNote } from '@/composables/usePianoPlayer';
+import { playNote } from '@/composables/audio/useTonePreview';
 import type { NoteDuration } from '@/composables/score';
 
 const props = defineProps({

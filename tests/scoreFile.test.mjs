@@ -33,7 +33,7 @@ import {
 } from '../app/composables/scoreFile.ts';
 import { createDynamicShape } from '../app/composables/dynamics.ts';
 import { measureCount } from '../app/composables/scoreModel.ts';
-import { buildPlaybackPlan } from '../app/composables/audio/scoreScheduler.ts';
+import { buildPlaybackPlan } from '../app/composables/audio/playbackPlan.ts';
 
 /** 项目根目录（本文件在 tests/ 下）。 */
 const ROOT = new URL('..', import.meta.url);

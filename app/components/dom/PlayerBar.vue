@@ -39,12 +39,12 @@
 <script lang="ts" setup>
 import { DURATIONS, midiToName } from '@/composables/score';
 import { useScore } from '@/composables/useScore';
-import { usePianoPlayer } from '@/composables/usePianoPlayer';
+import { useTonePreview } from '@/composables/audio/useTonePreview';
 
 // 组件内文案统一走 useI18n 的 t()：语言切换时模板/computed 会随 locale 一起重算。
 const { t } = useI18n();
 
-const { isPlaying, currentNoteId, lastPlayedMidi, play, stop } = usePianoPlayer();
+const { isPlaying, currentNoteId, lastPlayedMidi, play, stop } = useTonePreview();
 const {
     notes, marks, bpm, selectedId, selectedDuration,
     setBpm, addNote, removeNote, canToggleTie, toggleTie, reset,

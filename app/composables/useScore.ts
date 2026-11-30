@@ -14,7 +14,7 @@ import {
   type RepeatMarkType,
   type ScoreNote,
 } from '@/composables/score';
-import { playNote } from '@/composables/usePianoPlayer';
+import { playNote } from '@/composables/audio/useTonePreview';
 import { canonEditorContent, type EditorScoreContent } from '@/composables/scoreFile';
 
 const DEFAULT_BPM = 120;

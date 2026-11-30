@@ -23,7 +23,7 @@ import { applyClefMarks, applySpellingMarks } from '../app/composables/import/ly
 import { applyNotations } from '../app/composables/import/articulations.ts';
 import { createDynamicShape } from '../app/composables/dynamics.ts';
 import { createSampleMelody } from '../app/composables/score.ts';
-import { buildPlaybackPlan } from '../app/composables/audio/scoreScheduler.ts';
+import { buildPlaybackPlan } from '../app/composables/audio/playbackPlan.ts';
 import { DEFAULT_LAYOUT, layoutPart } from '../app/composables/render/scoreLayout.ts';
 import {
   SCORE_INDEX_FORMAT,

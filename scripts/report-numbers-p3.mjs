@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { importMidi } from '../app/composables/import/midiImporter.ts';
 import { applyClefMarks, applySpellingMarks } from '../app/composables/import/lyNotation.ts';
-import { buildPlaybackPlan } from '../app/composables/audio/scoreScheduler.ts';
+import { buildPlaybackPlan } from '../app/composables/audio/playbackPlan.ts';
 import { DEFAULT_LAYOUT, layoutPart, staffStep } from '../app/composables/render/scoreLayout.ts';
 
 const DATA = new Uint8Array(readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)));

@@ -108,7 +108,7 @@
 import { midiToStaffY, type RepeatMark } from '@/composables/score';
 import { computeVoltaSpans } from '@/composables/repeatNavigation';
 import { useScore } from '@/composables/useScore';
-import { usePianoPlayer } from '@/composables/usePianoPlayer';
+import { useTonePreview } from '@/composables/audio/useTonePreview';
 
 const staffConfigInstance: StaffConfig = StaffConfig.getInstance();//DM服务实例
 const paddingY: Ref<number> = staffConfigInstance.getPaddingY();
@@ -119,7 +119,7 @@ const baisPerStaff = staffConfigInstance.getBaisPerStaff();
 const staffPaper: Ref<SVGSVGElement | undefined> = ref<SVGSVGElement | undefined>();
 
 const { notes, marks, selectedId, select, setNoteMidi, moveNote } = useScore();
-const { currentNoteId } = usePianoPlayer();
+const { currentNoteId } = useTonePreview();
 
 /**
  * 谱面上的文字记号（Fine / To Coda / D.C. / D.S. / al Fine / al Coda / 房号）也走四语字典：

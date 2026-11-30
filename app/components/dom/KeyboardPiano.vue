@@ -30,7 +30,7 @@
 <script lang="ts" setup>
 import { KEY_TO_MIDI, MIDI_TO_KEY, midiToName } from '@/composables/score';
 import { useScore } from '@/composables/useScore';
-import { playNote } from '@/composables/usePianoPlayer';
+import { playNote } from '@/composables/audio/useTonePreview';
 
 const { keyboardAddsNote, selectedDuration, addNote } = useScore();
 

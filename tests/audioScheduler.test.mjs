@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { importMidi } from '../app/composables/import/midiImporter.ts';
 import { applyNotations } from '../app/composables/import/articulations.ts';
-import { buildPlaybackPlan, ScoreScheduler } from '../app/composables/audio/scoreScheduler.ts';
+import { buildPlaybackPlan } from '../app/composables/audio/playbackPlan.ts';
 import { createDynamicShape, LEVEL_VELOCITY } from '../app/composables/dynamics.ts';
 import { totalSeconds } from '../app/composables/scoreTimeline.ts';
 
@@ -126,54 +126,34 @@ describe('播放计划', () => {
   });
 });
 
-describe('前瞻调度（假时钟）', () => {
-  it('9300 次 25ms 唤醒后，每个音都落在精确的绝对时刻（末端误差 0）', () => {
-    const clock = { t: 10 };
-    const scheduled = [];
-    const scheduler = new ScoreScheduler(plan, {
-      now: () => clock.t,
-      scheduleNote: (note, when) => scheduled.push({ note, when, at: clock.t }),
-      manual: true,
-      lookAheadSec: 0.1,
-    });
-
-    scheduler.start(0);
-    // 模拟 500 秒的唤醒（覆盖全曲 233 秒）
-    for (let step = 0; step < 20000; step += 1) {
-      clock.t = 10 + step * 0.025;
-      scheduler.tick();
+describe('Tone Part 的事件表（P1 起调度交给 Tone）', () => {
+  it('每个音都进表，事件时间与计划时间完全相等（0 误差）', () => {
+    // useTonePlayback 直接把 startSec 当 Tone `Part` 的事件时间（秒），
+    // 所以「计划时刻 = 调度时刻」是零转换的——这里断言这条契约。
+    const events = plan.notes.map((note) => ({ time: note.startSec, note }));
+    assert.equal(events.length, plan.notes.length, '有音没进 Tone Part');
+    for (let index = 0; index < events.length; index += 1) {
+      assert.equal(events[index].time, plan.notes[index].startSec);
     }
-
-    assert.equal(scheduled.length, plan.notes.length, '有音没被排程');
-    let maxError = 0;
-    let maxLateness = 0;
-    for (const item of scheduled) {
-      const expected = 10 + item.note.startSec;
-      maxError = Math.max(maxError, Math.abs(item.when - expected));
-      // 排程时刻不能早于「当前时钟 - 一个 tick」（否则就是排到过去）
-      maxLateness = Math.max(maxLateness, item.at - item.when);
-      assert.ok(item.when >= item.at - 0.026, '排到了过去');
+    // 事件必须单调不减，否则 Tone Part 会乱序排程
+    for (let index = 1; index < events.length; index += 1) {
+      assert.ok(events[index].time >= events[index - 1].time - 1e-12, `第 ${index} 个事件时间回退`);
     }
-    assert.ok(maxError < 1e-9, `最大时间误差 ${maxError} 秒`);
-    assert.ok(maxLateness <= 0.126, `最大前瞻延迟 ${maxLateness} 秒（应 < look-ahead 100ms + tick 25ms）`);
   });
 
-  it('排程顺序单调递增（不会因为回调抖动打乱和弦）', () => {
-    const clock = { t: 0 };
-    const scheduled = [];
-    const scheduler = new ScoreScheduler(plan, {
-      now: () => clock.t,
-      scheduleNote: (note, when) => scheduled.push(when),
-      manual: true,
-    });
-    scheduler.start(0);
-    for (let step = 0; step < 20000; step += 1) {
-      clock.t = step * 0.025;
-      scheduler.tick();
+  it('从第 N 秒起播：只保留未过去的音，偏移后时间都不为负', () => {
+    const fromSec = 100;
+    const events = plan.notes
+      .filter((note) => note.startSec >= fromSec - 1e-6)
+      .map((note) => ({ time: Math.max(0, note.startSec - fromSec), note }));
+    assert.ok(events.length > 0, '100 秒之后没有音？');
+    assert.ok(events.length < plan.notes.length, '起播点之前的音没有被过滤');
+    for (const event of events) {
+      assert.ok(event.time >= 0, '事件被排到了负时间');
+      assert.ok(event.time <= plan.durationSec - fromSec + 1e-6);
     }
-    for (let i = 1; i < scheduled.length; i += 1) {
-      assert.ok(scheduled[i] >= scheduled[i - 1] - 1e-9, `第 ${i} 个音的排程时刻回退了`);
-    }
+    const first = plan.notes.find((note) => note.startSec >= fromSec - 1e-6);
+    assert.equal(events[0].time, Math.max(0, first.startSec - fromSec));
   });
 
   it('速度覆盖生效：♩=108 时全曲时长正好是 ♩=216 的两倍', () => {

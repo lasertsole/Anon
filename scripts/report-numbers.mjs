@@ -2,12 +2,11 @@
 import { readFileSync } from 'node:fs';
 import { importMidi } from '../app/composables/import/midiImporter.ts';
 import { applyNotations } from '../app/composables/import/articulations.ts';
-import { buildPlaybackPlan } from '../app/composables/audio/scoreScheduler.ts';
+import { buildPlaybackPlan, velocityToGain } from '../app/composables/audio/playbackPlan.ts';
 import { createDynamicShape, countDynamicMarks, LEVEL_VELOCITY } from '../app/composables/dynamics.ts';
 import { measureTimings, totalSeconds } from '../app/composables/scoreTimeline.ts';
 import { countPitches, maxChordSize, measureCount } from '../app/composables/scoreModel.ts';
 import { DEFAULT_LAYOUT, layoutScore } from '../app/composables/render/scoreLayout.ts';
-import { pianoEnvelopePeak } from '../app/composables/audio/pianoVoice.ts';
 
 const midi = new Uint8Array(readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)));
 const { score, stats } = importMidi(midi);
@@ -60,11 +59,11 @@ console.log(
         eightMeasuresSec: slice.durationSec,
       },
       peaks: {
-        pp: pianoEnvelopePeak(LEVEL_VELOCITY.pp).toFixed(4),
-        p: pianoEnvelopePeak(LEVEL_VELOCITY.p).toFixed(4),
-        f: pianoEnvelopePeak(LEVEL_VELOCITY.f).toFixed(4),
-        ff: pianoEnvelopePeak(LEVEL_VELOCITY.ff).toFixed(4),
-        ratioPtoFF: (pianoEnvelopePeak(LEVEL_VELOCITY.p) / pianoEnvelopePeak(LEVEL_VELOCITY.ff)).toFixed(3),
+        pp: velocityToGain(LEVEL_VELOCITY.pp).toFixed(4),
+        p: velocityToGain(LEVEL_VELOCITY.p).toFixed(4),
+        f: velocityToGain(LEVEL_VELOCITY.f).toFixed(4),
+        ff: velocityToGain(LEVEL_VELOCITY.ff).toFixed(4),
+        ratioPtoFF: (velocityToGain(LEVEL_VELOCITY.p) / velocityToGain(LEVEL_VELOCITY.ff)).toFixed(3),
       },
       layout: {
         systems: layout.systems.up.length,

@@ -1,22 +1,20 @@
 /**
- * 乐谱播放调度：把 Score 变成「绝对时间轴的音符表」，再用 AudioContext 的
- * 前瞻调度（look-ahead scheduling）逐个排程。
+ * 播放计划（纯计算）：把 Score 变成「绝对时间轴的音符表」。
  *
- * 为什么不用 setTimeout 递归：
- *  - setTimeout 的每次回调都有几毫秒误差，2375 个音会累加成秒级漂移；
- *  - 后台标签页会把 setTimeout 节流到 1s，音乐直接断掉；
- *  - 单声部链式调度根本发不出和弦。
- * 现在的做法是：所有音符的时间都在「数学上」由 tick + tempo map 一次算好，
- * 再以 `AudioContext.currentTime` 为唯一时钟提前 100ms 排程。误差不累积
- * （每个音都落在绝对时刻上），和弦天然同时发声（同一 startSec 一起排）。
+ * P1 起本模块是**数据层**，不含任何音频 API：
+ *  - 时间由 tick + tempo map 一次算好（不依赖回调准时性，误差不累积）；
+ *  - 延音线合并、断奏缩短、延长记号、装饰音抢占、连奏踏板都在这里定性；
+ *  - 产物 `PlaybackNote[]` 直接喂给 Tone.js 的 `Part`（见 `useTonePlayback.ts`）。
  *
- * 本模块不依赖 Vue、不直接创建 AudioContext（时钟与发声由调用方注入），
- * 因此可以在 Node 里用假时钟做逐音对时的单元测试。
+ * 旧版 `scoreScheduler.ts` 里的 `ScoreScheduler`（前瞻调度类）已被 Tone
+ * `Transport`+`Part` 取代并删除；这里只留下纯函数，因此仍然可以在 Node 里
+ * 用假数据做逐音对时的单元测试（`tests/audioScheduler.test.mjs`）。
+ *
+ * 本模块不依赖 Vue、不创建 AudioContext。
  */
 import type { Score } from '../scoreModel.ts';
 import { fracToNumber, type Articulation } from '../scoreModel.ts';
 import { tickToSeconds } from '../scoreTimeline.ts';
-import { pianoEnvelopePeak, type PianoNoteSpec } from './pianoVoice.ts';
 
 /** 播放表里的一个音（已合并延音线，已换算成秒）。 */
 export interface PlaybackNote {
@@ -98,6 +96,35 @@ export function pedalSustainSec(
   const ratio = pedal.sustainRatio ?? 0.5;
   const cap = pedal.maxSustainSec ?? 0.3;
   return Math.max(0, Math.min(cap, durationSec * ratio));
+}
+
+/**
+ * 力度 -> 归一化增益（0..1，指数 1.1）。
+ *
+ * 与旧 `pianoVoice.pianoEnvelopePeak()` 同一曲线，只是不再乘 0.5 的绝对幅度：
+ * Tone 的 `velocity` 是 0..1 的比例，绝对幅度交给乐器的 volume / 母带音量。
+ * p 档约为 ff 档的一半——这是本曲听感的基础，改动前先看测试。
+ */
+export function velocityToGain(velocity: number): number {
+  const normalized = Math.min(1, Math.max(0, velocity / 127));
+  return Math.pow(normalized, 1.1);
+}
+
+/**
+ * 发声时长（秒，相对音符起点）：Tone 触发音的 duration。
+ *
+ * - 普通音：时值末尾落制音器；
+ * - 断奏：一半处落（更干，配合计划里已缩短的 durationSec）；
+ * - 踏板（sustainSec）：制音器被抬起，音延续到踏板释放点 = 时值末尾 + sustainSec；
+ * - 延长记号：本来就不落制音器（自然衰减），踏板不改变它。
+ *
+ * 对应旧 `pianoVoice.pianoDamperTime()` / `pianoSamples.play()` 的制音逻辑。
+ */
+export function playbackDamperSec(note: PlaybackNote): number {
+  const sustain = Math.max(0, note.sustainSec ?? 0);
+  if (note.staccato) return note.durationSec * 0.5;
+  if (note.fermata) return note.durationSec;
+  return note.durationSec + sustain;
 }
 
 /**
@@ -250,138 +277,4 @@ export function buildPlaybackPlan(score: Score, options: PlaybackPlanOptions = {
     durationSec: Math.max(endSec, notes.reduce((max, note) => Math.max(max, note.startSec + note.durationSec), 0)),
     noteCount: notes.length,
   };
-}
-
-/** 调度器依赖的时钟与发声回调（注入以便测试）。 */
-export interface SchedulerDeps {
-  /** 当前音频时钟（秒），生产环境传 `() => ctx.currentTime`。 */
-  now: () => number;
-  /** 排一个音：whenSec 是绝对 AudioContext 时间。 */
-  scheduleNote: (note: PlaybackNote, whenSec: number) => void;
-  /** 进度回调（用于高亮当前小节/音符）。 */
-  onProgress?: (note: PlaybackNote | null, positionSec: number) => void;
-  /** 播放到结尾。 */
-  onEnd?: () => void;
-  /** 指针移动频率（毫秒）。 */
-  tickMs?: number;
-  /** 前瞻窗口（秒）。 */
-  lookAheadSec?: number;
-  /** 手动驱动（测试用）：不自己开 setInterval，由调用方调用 tick()。 */
-  manual?: boolean;
-}
-
-/**
- * 前瞻调度器：每 tickMs 醒一次，把「未来 lookAheadSec 内要响的音」全部排程到
- * 绝对时刻。所有时刻都由 `now()` 推导，不依赖回调的准时性——回调晚到 50ms
- * 也只是排程晚一点（仍在窗口内），不会让音符滞后。
- */
-export class ScoreScheduler {
-  private readonly plan: PlaybackPlan;
-  private readonly deps: SchedulerDeps;
-  private timer: ReturnType<typeof setInterval> | null = null;
-  private cursor = 0;
-  /** 音频时钟起点（= now() at start）。 */
-  private startedAt = 0;
-  /** 计划里的起始偏移（从第几秒开始播）。 */
-  private offsetSec = 0;
-  private lastProgressIndex = -1;
-
-  constructor(plan: PlaybackPlan, deps: SchedulerDeps) {
-    this.plan = plan;
-    this.deps = deps;
-  }
-
-  /** 当前播放位置（秒，相对曲首）。 */
-  get positionSec(): number {
-    if (this.timer === null) return this.offsetSec;
-    return this.offsetSec + (this.deps.now() - this.startedAt);
-  }
-
-  get isRunning(): boolean {
-    return this.timer !== null;
-  }
-
-  /** 从某一秒开始播放。 */
-  start(fromSec = 0): void {
-    this.stop();
-    this.offsetSec = Math.max(0, fromSec);
-    this.startedAt = this.deps.now();
-    // 跳过已经过去的音
-    this.cursor = this.plan.notes.findIndex((note) => note.startSec >= this.offsetSec);
-    if (this.cursor < 0) this.cursor = this.plan.notes.length;
-    this.lastProgressIndex = this.cursor - 1;
-    this.pump();
-    if (!this.deps.manual) {
-      this.timer = setInterval(() => this.pump(), this.deps.tickMs ?? 25);
-    } else {
-      // 手动模式下用哨兵值表示「正在运行」，避免 positionSec 退回起点
-      this.timer = -1 as unknown as ReturnType<typeof setInterval>;
-    }
-  }
-
-  /** 手动推进一次（仅 manual 模式使用；生产环境由 setInterval 调用）。 */
-  tick(): void {
-    if (this.timer === null) return;
-    this.pump();
-  }
-
-  /** 停止调度（已排程的音由调用方负责静音）。 */
-  stop(): void {
-    if (this.timer !== null) {
-      clearInterval(this.timer);
-      this.timer = null;
-    }
-  }
-
-  /** 一次前瞻排程。 */
-  private pump(): void {
-    const lookAhead = this.deps.lookAheadSec ?? 0.1;
-    const position = this.positionSec;
-    const horizon = position + lookAhead;
-
-    while (this.cursor < this.plan.notes.length) {
-      const note = this.plan.notes[this.cursor]!;
-      if (note.startSec > horizon) break;
-      // 绝对时刻 = 时钟起点 + 计划时刻 - 起始偏移
-      const when = this.startedAt + (note.startSec - this.offsetSec);
-      this.deps.scheduleNote(note, Math.max(when, this.deps.now()));
-      this.cursor += 1;
-    }
-
-    // 进度回调：报告已经进入播放位置的最后一个音
-    if (this.deps.onProgress) {
-      let index = this.lastProgressIndex;
-      while (index + 1 < this.plan.notes.length && this.plan.notes[index + 1]!.startSec <= position) index += 1;
-      if (index !== this.lastProgressIndex) {
-        this.lastProgressIndex = index;
-        this.deps.onProgress(index >= 0 ? this.plan.notes[index]! : null, position);
-      } else {
-        this.deps.onProgress(null, position);
-      }
-    }
-
-    if (position >= this.plan.durationSec && this.cursor >= this.plan.notes.length) {
-      this.stop();
-      this.deps.onEnd?.();
-    }
-  }
-}
-
-/** 把播放表的一个音转成合成器参数。 */
-export function toPianoSpec(note: PlaybackNote, whenSec: number): PianoNoteSpec {
-  return {
-    midi: note.midi,
-    velocity: note.velocity,
-    startTime: whenSec,
-    durationSec: note.durationSec,
-    staccato: note.staccato,
-    fermata: note.fermata,
-    tied: note.tied,
-    sustainSec: note.sustainSec,
-  };
-}
-
-/** 播放表里力度对应的包络峰值（测试 / 报告用）。 */
-export function peakOf(velocity: number): number {
-  return pianoEnvelopePeak(velocity);
 }

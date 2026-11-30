@@ -49,14 +49,14 @@
  *   2) `?file=/scores/xxx.anon.json`：fetch + parseScoreFile()
  *        concert 文件自带 velocity；若同时带 `dynamics`，仍用它重建力度曲线
  *        （这样谱面下方的力度记号文本不会丢）。
- *   之后都是 buildPlaybackPlan() -> useScorePlayback()（AudioContext 前瞻调度）。
+ *   之后都是 buildPlaybackPlan() -> useTonePlayback()（Tone Transport + Part + Sampler）。
  */
 import { importMidi } from '@/composables/import/midiImporter';
 import { applyClefMarks, applySpellingMarks, type ClefMarkInput, type SpellingMarkInput } from '@/composables/import/lyNotation';
 import { applyNotations, type NotationInput } from '@/composables/import/articulations';
-import { buildPlaybackPlan, type PlaybackPlan } from '@/composables/audio/scoreScheduler';
+import { buildPlaybackPlan, type PlaybackPlan } from '@/composables/audio/playbackPlan';
 import { createDynamicShape, countDynamicMarks, type DynamicMarkFile } from '@/composables/dynamics';
-import { useScorePlayback } from '@/composables/audio/useScorePlayback';
+import { useTonePlayback } from '@/composables/audio/useTonePlayback';
 import { measureTimings } from '@/composables/scoreTimeline';
 import { initialBpm, type Score } from '@/composables/scoreModel';
 import {
@@ -73,7 +73,7 @@ import notationFile from '@/assets/data/pathetique-notation.json';
 
 const { t } = useI18n();
 const route = useRoute();
-const { isPlaying, currentEventId, activeMeasure, play, stop } = useScorePlayback();
+const { isPlaying, currentEventId, activeMeasure, play, stop } = useTonePlayback();
 
 /** 每页 4 个系统 × 每系统 2 小节 = 8 小节（第 1 页正好是 PDF 第 1 页的前 8 小节）。 */
 const systemsPerPage = 4;

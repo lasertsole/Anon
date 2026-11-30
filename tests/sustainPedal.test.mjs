@@ -9,8 +9,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { importMidi } from '../app/composables/import/midiImporter.ts';
-import { buildPlaybackPlan, pedalSustainSec, toPianoSpec } from '../app/composables/audio/scoreScheduler.ts';
-import { pianoDamperTime } from '../app/composables/audio/pianoVoice.ts';
+import {
+  buildPlaybackPlan,
+  pedalSustainSec,
+  playbackDamperSec,
+} from '../app/composables/audio/playbackPlan.ts';
 
 const DATA = new Uint8Array(readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)));
 const { score } = importMidi(DATA);
@@ -41,18 +44,16 @@ describe('播放计划里的踏板', () => {
     }
   });
 
-  it('同一个音的释放时间：带踏板晚于无踏板', () => {
+  it('同一个音的触发时长：带踏板晚于无踏板', () => {
     const key = (note) => `${note.eventId}-${note.midi}`;
     const dry = new Map(withoutPedal.notes.map((note) => [key(note), note]));
     let compared = 0;
     for (const note of withPedal.notes) {
       const counterpart = dry.get(key(note));
       if (!counterpart || (note.sustainSec ?? 0) <= 0) continue;
-      const wetSpec = toPianoSpec(note, 0);
-      const drySpec = toPianoSpec(counterpart, 0);
       assert.ok(
-        pianoDamperTime(wetSpec) > pianoDamperTime(drySpec),
-        `${key(note)} 的制音时刻没有延后`,
+        playbackDamperSec(note) > playbackDamperSec(counterpart),
+        `${key(note)} 的触发时长没有延后`,
       );
       compared += 1;
     }
@@ -60,24 +61,24 @@ describe('播放计划里的踏板', () => {
   });
 });
 
-describe('合成器的制音时刻', () => {
-  const base = { midi: 60, velocity: 96, startTime: 2, durationSec: 1 };
+describe('Tone 触发时长（playbackDamperSec）', () => {
+  const base = { midi: 60, velocity: 96, startSec: 2, durationSec: 1 };
 
   it('普通音：时值末尾落制音器', () => {
-    assert.equal(pianoDamperTime(base), 3);
+    assert.equal(playbackDamperSec(base), 1);
   });
 
   it('断奏：一半处落制音器', () => {
-    assert.equal(pianoDamperTime({ ...base, staccato: true }), 2.5);
+    assert.equal(playbackDamperSec({ ...base, staccato: true }), 0.5);
   });
 
   it('踏板：制音器延后到 sustainSec 之后', () => {
-    assert.equal(pianoDamperTime({ ...base, sustainSec: 0.3 }), 3.3);
-    assert.ok(pianoDamperTime({ ...base, sustainSec: 0.3 }) > pianoDamperTime(base));
+    assert.equal(playbackDamperSec({ ...base, sustainSec: 0.3 }), 1.3);
+    assert.ok(playbackDamperSec({ ...base, sustainSec: 0.3 }) > playbackDamperSec(base));
   });
 
   it('延长记号：本来就不制音，踏板不再改变', () => {
-    assert.equal(pianoDamperTime({ ...base, fermata: true }), 3);
-    assert.equal(pianoDamperTime({ ...base, fermata: true, sustainSec: 0.3 }), 3);
+    assert.equal(playbackDamperSec({ ...base, fermata: true }), 1);
+    assert.equal(playbackDamperSec({ ...base, fermata: true, sustainSec: 0.3 }), 1);
   });
 });
