@@ -10,6 +10,12 @@ rust-version = "1.71"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
+# 发行包内可执行文件名为 anon-score（避免安装成 /usr/bin/app 这种过于通用的名字）。
+# package/lib 名保持不变，src/main.rs 里的 app_lib::run() 无需改动。
+[[bin]]
+name = "anon-score"
+path = "src/main.rs"
+
 [lib]
 name = "app_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
