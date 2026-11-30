@@ -15,6 +15,7 @@ import {
   type ScoreNote,
 } from '@/composables/score';
 import { playNote } from '@/composables/usePianoPlayer';
+import { canonEditorContent, type EditorScoreContent } from '@/composables/scoreFile';
 
 const DEFAULT_BPM = 120;
 const BPM_STORAGE_KEY = 'anon-score-bpm';
@@ -296,6 +297,54 @@ function reset(): void {
   persist();
 }
 
+/**
+ * 当前谱的可序列化快照（深拷贝）。
+ *
+ * 用途：保存成谱文件前先拿一份「不会跟着后续编辑一起变」的副本。
+ * 音符 / 记号的每个字段都显式复制，可选字段为空时整键省略，
+ * 保证 `snapshot()` 的输出能直接 `JSON.stringify` 成稳定文本。
+ */
+function snapshot(): EditorScoreContent {
+  return {
+    notes: notes.value.map((note) => ({
+      id: note.id,
+      midi: note.midi,
+      duration: note.duration,
+      ...(note.tieToNext !== undefined ? { tieToNext: note.tieToNext } : {}),
+    })),
+    marks: marks.value.map((mark) => ({
+      id: mark.id,
+      type: mark.type,
+      index: mark.index,
+      ...(mark.value !== undefined ? { value: mark.value } : {}),
+      ...(mark.ending !== undefined ? { ending: mark.ending } : {}),
+      ...(mark.times !== undefined ? { times: mark.times } : {}),
+    })),
+    bpm: bpm.value,
+  };
+}
+
+/**
+ * 用一份快照整体替换当前谱（打开谱文件用）。
+ *
+ * 先走 scoreFile 的同一套校验（脏数据一律拒绝，返回 false，当前谱保持不动），
+ * 再整体替换 + persist —— 不做「逐条合并」，否则旧谱残留的音符会混进新谱。
+ */
+function restore(input: unknown): boolean {
+  let content: EditorScoreContent;
+  try {
+    content = canonEditorContent(input);
+  } catch {
+    return false;
+  }
+  notes.value = content.notes;
+  marks.value = content.marks;
+  bpm.value = Math.min(300, Math.max(40, Math.round(content.bpm)));
+  selectedId.value = null;
+  persist();
+  return true;
+}
+
 export function useScore() {
   return {
     notes: readonly(notes) as Ref<ScoreNote[]>,
@@ -318,5 +367,7 @@ export function useScore() {
     toggleMark,
     clearMarks,
     reset,
+    snapshot,
+    restore,
   };
 }

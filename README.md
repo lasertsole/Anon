@@ -48,3 +48,13 @@ tauri2 + nuxt4
 助手实听验收：`pnpm test` 117 用例连续两次全绿、`pnpm build` 成功；用真实采样 mp3 + 真实采样器代码在浏览器离线渲染前 8 小节——22 采样全部加载、94 音全部由采样发声、RMS 0.035、峰值 0.245、削波/NaN/爆音均为 0，试听文件 `scores/pathetique-op13-m3/preview-first8bars-sampled.wav`。
 
 诚实边界：速度与音符时间轴与参考 MIDI 逐 tick 对齐；力度/触键是按谱面记号重建的风格还原，采样音源是单层采样 + 变速，不是录音级复刻；完整 `.ly` 音高导入器未做（0%，详见 P3 报告第 7 节）。助手侧仍只做验收与 Sherry 后端 bug 判断，没有代替 Sherry 编写上述功能代码。
+
+本项目的**谱文件保存 / 文件点击恢复同样由桌面 Sherry 自主实现**（session `09395353-5b38-4544-81b3-2748965cf8c0`，2026-11-30），详见 `SCORE_FILES_REPORT.md`。包括：
+
+- 版本化 `.anon.json` 谱文件格式：`format: anon-score`、`version: 1`，支持 `editor` / `concert` 两种谱；带严格校验，坏文件不会崩溃；
+- 内置谱文件库：`/scores` 页面，清单在 `public/scores/index.json`，点击卡片即可恢复；
+- 完整《悲怆》Op.13 III 已落盘为 `public/scores/pathetique-op13-m3.anon.json`（210 小节 / 2375 音 / ♩=216 / 69 力度记号 / 22 换谱号），点击后在 `/score?file=...` 恢复双谱表、力度与演奏；
+- 示例编辑器谱文件：`public/scores/sample-melody.anon.json`（8 音 / 120 BPM）；
+- 编辑器页可“保存谱文件 / 打开谱文件”，乐谱页可“保存当前谱文件”；可由 `node scripts/build-score-file.mjs` 复现生成内置谱文件。
+
+验收：`pnpm test` 148/148、`pnpm build` 成功；真实浏览器验证先把本地谱改成 1 音 / 299 BPM，点内置文件后恢复为 8 音 / 120 BPM，导出再导入仍为 8 音 / 120 BPM；完整谱文件恢复后显示 210 小节 / ♩=216，无控制台错误。截图见桌面 `sherry实测截图/` 下 `60-score-file-library.png`、`61-editor-restored-from-file.png`、`62-concert-restored-from-file.png`、`63-editor-file-restore-verified.png`、`64-editor-local-file-import.png`。助手侧仍只做验收、截图与 Sherry bug 判断，没有代替 Sherry 编写上述功能代码。

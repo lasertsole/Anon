@@ -4,12 +4,13 @@
         <DomDrawer/>
         <DomPlayerBar/>
         <DomRepeatBar/>
+        <DomScoreFileBar/>
         <DomKeyboardPiano/>
     </div>
 </template>
 
 <script lang="ts" setup>
-import { DomDrawer, DomPlayerBar, DomKeyboardPiano, DomRepeatBar } from '#components';
+import { DomDrawer, DomPlayerBar, DomKeyboardPiano, DomRepeatBar, DomScoreFileBar } from '#components';
 
 
 </script>

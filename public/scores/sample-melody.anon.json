@@ -1,0 +1,55 @@
+{
+  "format": "anon-score",
+  "version": 1,
+  "title": "Sample Melody",
+  "savedAt": "2026-11-30T00:00:00.000Z",
+  "source": "app/composables/score.ts#createSampleMelody",
+  "summary": "8 notes · ♩=120 · 5 durations",
+  "kind": "editor",
+  "editor": {
+    "notes": [
+      {
+        "id": "note-1",
+        "midi": 60,
+        "duration": "whole"
+      },
+      {
+        "id": "note-2",
+        "midi": 62,
+        "duration": "half"
+      },
+      {
+        "id": "note-3",
+        "midi": 64,
+        "duration": "quarter"
+      },
+      {
+        "id": "note-4",
+        "midi": 65,
+        "duration": "eighth"
+      },
+      {
+        "id": "note-5",
+        "midi": 67,
+        "duration": "eighth"
+      },
+      {
+        "id": "note-6",
+        "midi": 69,
+        "duration": "sixteenth"
+      },
+      {
+        "id": "note-7",
+        "midi": 71,
+        "duration": "sixteenth"
+      },
+      {
+        "id": "note-8",
+        "midi": 72,
+        "duration": "quarter"
+      }
+    ],
+    "marks": [],
+    "bpm": 120
+  }
+}

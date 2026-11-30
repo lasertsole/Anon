@@ -1,0 +1,253 @@
+<template>
+    <div class="library">
+        <header class="library__head">
+            <h1 class="library__title">{{ t('scorePage.libraryTitle') }}</h1>
+            <p class="library__subtitle">{{ t('scorePage.librarySubtitle') }}</p>
+            <p class="library__status" role="status" aria-live="polite" data-test="library-status">{{ noticeText }}</p>
+        </header>
+
+        <p v-if="status === 'loading'" class="library__hint">{{ t('scorePage.libraryLoading') }}</p>
+        <p v-else-if="status === 'failed'" class="library__hint library__hint--error">
+            {{ t('scorePage.libraryLoadFailed') }}
+            <span v-if="detail" class="library__detail">({{ detail }})</span>
+        </p>
+        <p v-else-if="files.length === 0" class="library__hint">{{ t('scorePage.libraryEmpty') }}</p>
+
+        <ul v-else class="library__grid">
+            <li v-for="entry in files" :key="entry.id" class="library__cell">
+                <button class="library__card" :data-test="`library-${entry.id}`" @click="openEntry(entry)">
+                    <span class="library__badges">
+                        <span class="library__kind" :class="`library__kind--${entry.kind}`">{{ kindLabel(entry.kind) }}</span>
+                        <span class="library__builtin">{{ t('scorePage.builtInDemo') }}</span>
+                    </span>
+                    <span class="library__name">{{ entry.title }}</span>
+                    <span v-if="entry.composer" class="library__composer">{{ entry.composer }}</span>
+                    <span class="library__summary">{{ entry.summary }}</span>
+                    <span class="library__action">
+                        {{ entry.kind === 'editor' ? t('scorePage.openInEditor') : t('scorePage.openInScore') }} →
+                    </span>
+                </button>
+            </li>
+        </ul>
+    </div>
+</template>
+
+<script lang="ts" setup>
+/**
+ * 谱文件库：把 `public/scores/index.json` 里的谱文件列成卡片，点一下就恢复成谱。
+ *
+ * 为什么要一个「库页面」而不是只靠下载文件：用户的核心诉求是「谱放在 Anon 哪里、
+ * 文件点击之后能恢复成谱」。库页面就是那个「放」的地方——内置 demo 与导出的文件
+ * 用同一种格式（`.anon.json`），点击即恢复：
+ *  - `kind:'editor'`  -> restore 到 useScore 后回编辑器；
+ *  - `kind:'concert'` -> 带 `?file=` 打开 `/score`（完整排版 + 216 BPM 演奏）。
+ */
+import {
+    isScoreFilePath,
+    parseScoreFile,
+    parseScoreIndex,
+    type ScoreIndexEntry,
+} from '@/composables/scoreFile';
+import { useScore } from '@/composables/useScore';
+
+const { t } = useI18n();
+const { restore } = useScore();
+
+const files = ref<ScoreIndexEntry[]>([]);
+const status = ref<'loading' | 'ready' | 'failed'>('loading');
+/** 失败细节（解析错误码 / HTTP 状态），不翻译，原样展示便于排查。 */
+const detail = ref<string>('');
+/** 点卡片时的即时反馈（成功 / 失败都会显示在 role=status 里）。 */
+const notice = ref<{ kind: 'idle' | 'success' | 'error'; key: string; params: Record<string, string> }>({
+    kind: 'idle',
+    key: '',
+    params: {},
+});
+
+const noticeText = computed<string>(() => (notice.value.key ? t(notice.value.key, notice.value.params) : ''));
+
+/** 文件种类 -> 四语标签。 */
+function kindLabel(kind: ScoreIndexEntry['kind']): string {
+    return kind === 'editor' ? t('scorePage.fileKindEditor') : t('scorePage.fileKindConcert');
+}
+
+/** 读清单。 */
+async function loadIndex(): Promise<void> {
+    try {
+        const response = await fetch('/scores/index.json');
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const parsed = parseScoreIndex(await response.json());
+        if (!parsed.ok) {
+            detail.value = parsed.detail ? `${parsed.error}: ${parsed.detail}` : parsed.error;
+            status.value = 'failed';
+            return;
+        }
+        files.value = parsed.files;
+        status.value = 'ready';
+    } catch (error) {
+        detail.value = error instanceof Error ? error.message : String(error);
+        status.value = 'failed';
+    }
+}
+
+/** 点卡片：按种类恢复。 */
+async function openEntry(entry: ScoreIndexEntry): Promise<void> {
+    if (!isScoreFilePath(entry.path)) {
+        detail.value = entry.path;
+        notice.value = { kind: 'error', key: 'scorePage.libraryLoadFailed', params: {} };
+        return;
+    }
+    // 完整乐谱交给 `/score?file=`：那里才有双谱表排版与播放。
+    if (entry.kind === 'concert') {
+        await navigateTo({ path: '/score', query: { file: entry.path } });
+        return;
+    }
+    try {
+        const response = await fetch(entry.path);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const parsed = parseScoreFile(await response.text());
+        if (!parsed.ok || parsed.file.kind !== 'editor') {
+            detail.value = parsed.ok ? 'kind-mismatch' : `${parsed.error}`;
+            notice.value = { kind: 'error', key: 'scorePage.invalidFile', params: {} };
+            return;
+        }
+        if (!restore(parsed.file.editor)) {
+            notice.value = { kind: 'error', key: 'scorePage.restoreFailed', params: {} };
+            return;
+        }
+        await navigateTo('/');
+    } catch (error) {
+        detail.value = error instanceof Error ? error.message : String(error);
+        notice.value = { kind: 'error', key: 'scorePage.libraryLoadFailed', params: {} };
+    }
+}
+
+onMounted(loadIndex);
+</script>
+
+<style lang="scss" scoped>
+.library {
+    height: 100%;
+    overflow-y: auto;
+    padding: 3.4rem 1.5rem 2rem;
+    background: #f4f4f4;
+    color: #212529;
+
+    &__head {
+        margin-bottom: 1rem;
+    }
+
+    &__title {
+        margin: 0 0 0.25rem;
+        font-size: 1.15rem;
+    }
+
+    &__subtitle {
+        margin: 0;
+        font-size: 0.8rem;
+        color: #495057;
+    }
+
+    &__status {
+        margin: 0.35rem 0 0;
+        min-height: 1em;
+        font-size: 0.75rem;
+        color: #2b8a3e;
+    }
+
+    &__hint {
+        font-size: 0.85rem;
+        color: #495057;
+
+        &--error {
+            color: #c92a2a;
+        }
+    }
+
+    &__detail {
+        font-family: ui-monospace, monospace;
+        font-size: 0.7rem;
+        color: #868e96;
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+        gap: 0.75rem;
+        margin: 1rem 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__card {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+        width: 100%;
+        height: 100%;
+        padding: 0.8rem 0.9rem;
+        text-align: left;
+        background: #fff;
+        border: 1px solid #dee2e6;
+        border-radius: 0.7rem;
+        cursor: pointer;
+        font-size: 0.78rem;
+        color: #212529;
+
+        &:hover {
+            border-color: #1971c2;
+            box-shadow: 0 2px 10px rgba(25, 113, 194, 0.15);
+        }
+    }
+
+    &__badges {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    &__kind {
+        padding: 0.05rem 0.35rem;
+        border-radius: 0.3rem;
+        font-size: 0.65rem;
+
+        &--concert {
+            background: #e7f5ff;
+            color: #1864ab;
+        }
+
+        &--editor {
+            background: #fff4e6;
+            color: #d9480f;
+        }
+    }
+
+    &__builtin {
+        font-size: 0.65rem;
+        color: #868e96;
+    }
+
+    &__name {
+        font-size: 0.95rem;
+        font-weight: 700;
+    }
+
+    &__composer {
+        font-size: 0.72rem;
+        color: #495057;
+    }
+
+    &__summary {
+        font-size: 0.7rem;
+        color: #868e96;
+    }
+
+    &__action {
+        margin-top: auto;
+        padding-top: 0.35rem;
+        font-size: 0.72rem;
+        color: #1971c2;
+    }
+}
+</style>

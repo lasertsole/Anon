@@ -4,6 +4,7 @@
         <nav class="nav">
             <NuxtLink class="nav__link" to="/">{{ t('scorePage.navEditor') }}</NuxtLink>
             <NuxtLink class="nav__link" to="/score">{{ t('scorePage.navScore') }}</NuxtLink>
+            <NuxtLink class="nav__link" to="/scores">{{ t('scorePage.navLibrary') }}</NuxtLink>
         </nav>
         <slot></slot>
     </main>

@@ -8,8 +8,9 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "test": "node tests/repeatNavigation.test.mjs && node --test tests/i18n.test.mjs tests/scoreModel.test.mjs tests/midiImport.test.mjs tests/audioScheduler.test.mjs tests/dynamics.test.mjs tests/scoreLayout.test.mjs tests/scorePageTemplate.test.mjs tests/clefImport.test.mjs tests/beaming.test.mjs tests/sustainPedal.test.mjs tests/spellingOverride.test.mjs tests/pianoSamples.test.mjs",
+    "test": "node tests/repeatNavigation.test.mjs && node --test tests/i18n.test.mjs tests/scoreFile.test.mjs tests/scoreModel.test.mjs tests/midiImport.test.mjs tests/audioScheduler.test.mjs tests/dynamics.test.mjs tests/scoreLayout.test.mjs tests/scorePageTemplate.test.mjs tests/clefImport.test.mjs tests/beaming.test.mjs tests/sustainPedal.test.mjs tests/spellingOverride.test.mjs tests/pianoSamples.test.mjs",
     "fixture": "node scripts/make-fixture.mjs",
+    "score-files": "node scripts/build-score-file.mjs",
     "test:i18n": "node --test tests/i18n.test.mjs"
   },
   "dependencies": {

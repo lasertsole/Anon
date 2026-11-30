@@ -1,0 +1,22 @@
+{
+  "format": "anon-score-index",
+  "version": 1,
+  "generatedAt": "2026-11-30T00:00:00.000Z",
+  "files": [
+    {
+      "id": "pathetique-op13-m3",
+      "title": "Pathétique Op.13 · III",
+      "kind": "concert",
+      "path": "/scores/pathetique-op13-m3.anon.json",
+      "summary": "210 bars · 2375 notes · ♩=216",
+      "composer": "Ludwig van Beethoven"
+    },
+    {
+      "id": "sample-melody",
+      "title": "Sample Melody",
+      "kind": "editor",
+      "path": "/scores/sample-melody.anon.json",
+      "summary": "8 notes · ♩=120 · 5 durations"
+    }
+  ]
+}
