@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# Enforce the Angular commit convention (see commitlint.config.mjs).
+pnpm exec commitlint --edit "$1"

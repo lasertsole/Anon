@@ -11,7 +11,13 @@
     "test": "node tests/repeatNavigation.test.mjs && node --test tests/i18n.test.mjs tests/scoreFile.test.mjs tests/scoreModel.test.mjs tests/midiImport.test.mjs tests/audioScheduler.test.mjs tests/dynamics.test.mjs tests/scoreLayout.test.mjs tests/scorePageTemplate.test.mjs tests/clefImport.test.mjs tests/beaming.test.mjs tests/sustainPedal.test.mjs tests/spellingOverride.test.mjs tests/toneSamples.test.mjs tests/previewTimeline.test.mjs",
     "fixture": "node scripts/make-fixture.mjs",
     "score-files": "node scripts/build-score-file.mjs",
-    "test:i18n": "node --test tests/i18n.test.mjs"
+    "test:i18n": "node --test tests/i18n.test.mjs",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "vue-tsc --noEmit -p .nuxt/tsconfig.app.json",
+    "prepare": "husky"
   },
   "dependencies": {
     "@nuxtjs/i18n": "^10.7.0",
@@ -29,10 +35,26 @@
     "vue-router": "^4.5.1"
   },
   "devDependencies": {
+    "@commitlint/cli": "^19.8.1",
+    "@commitlint/config-angular": "^19.8.1",
+    "@eslint/js": "^10.0.1",
+    "@eslint/json": "^2.1.0",
+    "@eslint/markdown": "^8.0.3",
     "@nuxtjs/tailwindcss": "^6.14.0",
     "@tauri-apps/cli": "2.0.0-rc.18",
     "@types/d3": "^7.4.3",
+    "eslint": "^10.12.0",
+    "eslint-plugin-jsdoc": "^64.5.4",
+    "eslint-plugin-prettier": "^5.5.6",
+    "eslint-plugin-vue": "^10.11.1",
+    "globals": "^17.13.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
+    "prettier": "^3.9.9",
     "sass": "^1.89.2",
-    "sass-loader": "^16.0.5"
+    "sass-loader": "^16.0.5",
+    "typescript": "^5.9.2",
+    "typescript-eslint": "^8.71.0",
+    "vue-tsc": "^3.3.12"
   }
 }

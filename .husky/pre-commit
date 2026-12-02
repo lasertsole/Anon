@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# Fast staged-file gate: prettier --write, then eslint --fix (see .lintstagedrc.mjs).
+pnpm exec lint-staged
