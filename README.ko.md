@@ -23,13 +23,13 @@ Anon은 피아노 한 대를 위한 작은 작업실입니다. 큰보표를 펼�
 
 ### 데스크톱 앱
 
-아직 미리 빌드된 패키지는 없습니다. [Releases](https://github.com/lasertsole/Anon/releases/latest) 페이지에는 지금 내려받을 설치 파일이 없습니다. 설치 가능한 Linux 패키지(버전 0.1.0)가 지금 필요하다면 직접 빌드하세요:
+[Releases](https://github.com/lasertsole/Anon/releases/latest) 페이지에 미리 빌드된 설치 파일이 있습니다. Linux는 실행 환경을 포함한 단일 AppImage(버전 0.1.2)만 제공하며, 시스템 WebKit/GTK에 의존하는 얇은 `.deb`는 제공하지 않습니다. 직접 빌드하려면:
 
 ```bash
-pnpm exec tauri build --bundles deb,appimage
+pnpm exec tauri build --bundles appimage
 ```
 
-만들어진 `.deb`와 AppImage는 `src-tauri/target/release/bundle/`에 생깁니다. 나중에 GitHub Releases가 공개되면 그 페이지에서 바로 내려받을 수 있습니다. 다른 플랫폼에서는 아래 방법으로 소스에서 빌드하면 됩니다.
+생성된 AppImage는 `src-tauri/target/release/bundle/`에 있습니다. 이것이 Linux의 유일한 패키지이며 완전한 실행 환경이 하나의 파일에 들어 있습니다. 다른 플랫폼에서는 아래 방법으로 소스에서 빌드하면 됩니다.
 
 ### 소스에서 실행
 

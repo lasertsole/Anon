@@ -3,6 +3,8 @@
 本报告记录 Anon Score 0.1.0 的 Linux 安装包构建结果：产物、包内结构、无外部依赖判定、复现命令与已知限制。
 所有数字均取自本机实际构建产物与本机实测输出，未做任何估算或占位。
 
+> 状态更新：从 0.1.2 起，Linux 只发布自带 GTK/WebKit 运行库的单个 AppImage，不再产出/发布薄 `.deb`。下方 0.1.0 的 deb 相关记录保留作历史证据；当前发布策略以 README 与 `.github/workflows/desktop-build.yml` 为准。
+
 ---
 
 ## 1. 摘要

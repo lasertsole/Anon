@@ -23,13 +23,13 @@ Anon は、ピアノ一台のための小さな工房です。大譜表を広げ
 
 ### デスクトップアプリ
 
-まだビルド済みパッケージはありません。[Releases](https://github.com/lasertsole/Anon/releases/latest) ページには今ダウンロードできるインストーラーがありません。インストールできる Linux パッケージ（バージョン 0.1.0）が今すぐ必要なら、自分でビルドします:
+[Releases](https://github.com/lasertsole/Anon/releases/latest) ページにビルド済みインストーラーがあります。Linux は実行環境を内包した単一の AppImage（バージョン 0.1.2）のみを公開し、システムの WebKit/GTK に依存する薄い `.deb` は提供しません。自分でビルドする場合:
 
 ```bash
-pnpm exec tauri build --bundles deb,appimage
+pnpm exec tauri build --bundles appimage
 ```
 
-生成された `.deb` と AppImage は `src-tauri/target/release/bundle/` に置かれます。将来 GitHub Releases が公開されたら、そのページからそのままダウンロードできます。他のプラットフォームでは、以下の手順でソースからビルドします。
+生成された AppImage は `src-tauri/target/release/bundle/` に置かれます。これが Linux の唯一のパッケージで、完全な実行環境が 1 ファイルに収まっています。他のプラットフォームでは、以下の手順でソースからビルドします。
 
 ### ソースから動かす
 

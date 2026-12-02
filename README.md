@@ -23,13 +23,13 @@ Anon is a small studio for one instrument. It draws a grand staff, lets you put 
 
 ### Desktop app
 
-There are no prebuilt packages yet — the [Releases](https://github.com/lasertsole/Anon/releases/latest) page currently has nothing to download. To get an installable Linux package today (version 0.1.0), build it yourself:
+Prebuilt installers are available on the [Releases](https://github.com/lasertsole/Anon/releases/latest) page. Linux ships a single self-contained AppImage (v0.1.2) that carries its own webview runtime — no thin `.deb` that depends on system WebKit/GTK. You can also build it yourself:
 
 ```bash
-pnpm exec tauri build --bundles deb,appimage
+pnpm exec tauri build --bundles appimage
 ```
 
-The `.deb` and AppImage are written to `src-tauri/target/release/bundle/`. If GitHub Releases is published later, you will be able to download the packages from that page. On other platforms, build from source with the steps below.
+The AppImage is written to `src-tauri/target/release/bundle/`. It is the only Linux package we publish, so the complete runtime is in one file. On other platforms, build from source with the steps below.
 
 ### From source
 

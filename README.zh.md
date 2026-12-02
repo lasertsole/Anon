@@ -23,13 +23,13 @@ Anon 是一间只为一架钢琴准备的小工作室。它铺开一张大谱表
 
 ### 桌面版
 
-目前还没有预编译包——[Releases](https://github.com/lasertsole/Anon/releases/latest) 页面上暂时没有可下载的安装包。想现在就用上可安装的 Linux 包（版本 0.1.0），可以自行构建：
+[Releases](https://github.com/lasertsole/Anon/releases/latest) 页面已提供预编译安装包。Linux 只发布一个自带运行环境的 AppImage（版本 0.1.2），不提供依赖系统 WebKit/GTK 的薄 `.deb`；也可以自行构建：
 
 ```bash
-pnpm exec tauri build --bundles deb,appimage
+pnpm exec tauri build --bundles appimage
 ```
 
-生成的 `.deb` 与 AppImage 位于 `src-tauri/target/release/bundle/`。将来如果 GitHub Releases 正式发布，就可以直接从那个页面下载。其他平台请按下面的步骤从源码构建。
+生成的 AppImage 位于 `src-tauri/target/release/bundle/`。这是 Linux 唯一发布的包，完整运行环境都在一个文件里。其他平台请按下面的步骤从源码构建。
 
 ### 从源码运行
 
