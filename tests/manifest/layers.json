@@ -1,0 +1,40 @@
+{
+  "$comment": "Test layering for Anon. Single source of truth: every tests/*.test.mjs file MUST appear exactly once in this manifest (tests/run-layer.mjs fails if one is missing or duplicated). `files` run under `node --test` (one child process per file); `scripts` are self-executing runners that must be invoked as `node <file>` because they do their own counting/exit-code handling.",
+  "layers": [
+    {
+      "name": "unit",
+      "title": "Unit — pure logic and pure data",
+      "description": "One module under test, inputs are literals or a fixture parsed once at module load. No DOM, no network, no external service. File reads are fixture setup only (the .mid/.json asset), never the subject.",
+      "files": [
+        "tests/beaming.test.mjs",
+        "tests/dynamics.test.mjs",
+        "tests/i18n.test.mjs",
+        "tests/scoreLayout.test.mjs",
+        "tests/scoreModel.test.mjs",
+        "tests/sustainPedal.test.mjs",
+        "tests/toneSamples.test.mjs"
+      ],
+      "scripts": ["tests/repeatNavigation.test.mjs"]
+    },
+    {
+      "name": "integration",
+      "title": "Integration — module seams, file round-trips, external formats",
+      "description": "The subject is a handoff between two or more modules: a binary/foreign format decoded into the score model, or the score file serialized and parsed back.",
+      "files": [
+        "tests/audioScheduler.test.mjs",
+        "tests/clefImport.test.mjs",
+        "tests/midiImport.test.mjs",
+        "tests/scoreFile.test.mjs",
+        "tests/spellingOverride.test.mjs"
+      ],
+      "scripts": []
+    },
+    {
+      "name": "system",
+      "title": "System — assembled-app contracts",
+      "description": "The subject is the assembled app rather than one module: the ScorePage.vue template contract (read as text, no Vue runtime) and the editor preview timeline wiring (ties + repeats + scheduling).",
+      "files": ["tests/previewTimeline.test.mjs", "tests/scorePageTemplate.test.mjs"],
+      "scripts": []
+    }
+  ]
+}

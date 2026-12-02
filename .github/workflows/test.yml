@@ -1,0 +1,107 @@
+# Tests: the unit / integration / system gate for Anon Score.
+#
+# Three steps, one per layer, in that order (cheapest and most localised first,
+# so a broken pure function fails the job before the slower format/round-trip
+# suites run). The layer membership lives in tests/manifest/layers.json and is
+# executed by tests/run-layer.mjs; `pnpm test` is the same thing over all three.
+#
+# WHY `dev` IS THE ONLY BRANCH TRIGGER: the repository's GitHub-side default
+# branch `main` is an EMPTY orphan branch - one commit, zero files
+# ("chore: empty main branch (all code lives on dev)"). All code, tests and
+# history live on `dev`. GitHub only runs a workflow file that exists on the
+# ref being pushed, so `push: branches: [main]` could never fire here, and its
+# checkout would fail on an empty ref. Hence:
+#   * `push` + `pull_request` are filtered to `dev`;
+#   * every checkout pins `ref: dev` explicitly, so a PR event (which checks out
+#     the merge commit) and a manual dispatch build the same tree - the same
+#     reason .github/workflows/desktop-build.yml pins it.
+#   * `workflow_dispatch` remains for "run the gate on demand".
+# A local `main` ref may exist and even look populated (a stale pre-orphan
+# branch); that is not what GitHub has. Do not add `main` back here.
+#
+# WHY THERE IS NO DOCKER / SERVICE CONTAINER: the whole suite is plain Node, and
+# that is a property of the tests themselves, not a hope. Every test imports
+# only `node:assert/strict`, `node:test`, `node:fs`, `node:path`, `node:url` and
+# relative `../app/**/*.ts` modules - no bare third-party import at all, hence no
+# @vue/test-utils, no happy-dom/jsdom, no Playwright/Puppeteer, no IndexedDB/
+# Dexie, no Postgres/Redis client, no port binding, no `fetch`. MIDI decoding,
+# score-file round-trips and layout are pure functions; the Vue "template
+# contract" test reads ScorePage.vue as TEXT and regex-extracts field names, it
+# does not mount a component. The only non-hermetic thing in the tree is a
+# comment-level URL string inside an assertion (`isScoreFilePath` rejecting
+# remote paths). So there is no external service to containerise, and adding
+# Docker would buy nothing but startup time and flakiness. (Sherry's own CI,
+# .github/workflows/ci.yml, likewise runs its hermetic suite straight on the
+# runner - Docker there is used for nothing in the test gate either.)
+# The one thing these tests genuinely cannot cover is real Web Audio playback
+# (no decodeAudioData in Node); that is verified by hand in the browser via
+# app/pages/tone-probe.vue, deliberately NOT by a heavyweight headless-browser
+# CI job.
+
+name: Tests
+
+on:
+  push:
+    # See the header: `main` is an empty orphan branch on GitHub.
+    branches: [dev]
+  pull_request:
+    branches: [dev]
+  workflow_dispatch:
+
+# A newer push to the same branch makes the running job's verdict irrelevant;
+# cancel it. (Unlike the release workflow, nothing here publishes artifacts.)
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  layers:
+    name: Test layers (unit → integration → system)
+    runs-on: ubuntu-latest
+    # The full suite runs in ~2 s locally; 15 min is pure headroom for a cold
+    # pnpm store and a slow runner, not an expected duration.
+    timeout-minutes: 15
+    steps:
+      # Always the `dev` tree, whatever the trigger (see the header).
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+
+      # No `packageManager` field in package.json, so the version is pinned
+      # here. 11 matches the pnpm that generated pnpm-lock.yaml
+      # (lockfileVersion 9.0) and the pin already used by desktop-build.yml;
+      # bump this together with the lockfile.
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      # Node 22: pnpm 11 requires >= 22.13, and `22` resolves to the latest 22.x
+      # on the runner. The tests run .ts sources directly through Node's
+      # built-in type stripping (stable in 22.18+), so no build step and no
+      # ts-node/tsx is needed before testing.
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      # Layer 1/3 - pure functions and pure data. Includes the one custom
+      # runner (repeatNavigation) that counts its own cases instead of using
+      # node:test.
+      - name: Layer 1/3 — unit tests (pure logic)
+        run: pnpm run test:unit
+
+      # Layer 2/3 - module seams: MIDI/.ly import into the score model, score
+      # file serialize/parse round-trips, multi-source playback planning.
+      - name: Layer 2/3 — integration tests (importers, round-trips)
+        run: pnpm run test:integration
+
+      # Layer 3/3 - assembled-app contracts: ScorePage.vue template contract
+      # and the preview timeline wiring.
+      - name: Layer 3/3 — system tests (app contracts)
+        run: pnpm run test:system
