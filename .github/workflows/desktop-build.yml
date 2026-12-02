@@ -1,0 +1,159 @@
+# Desktop builds: three-platform Tauri installers for Anon Score.
+#
+# Each installer is self-contained: the Nuxt SPA (`.output/public`, the
+# `frontendDist` in src-tauri/tauri.conf.json) is embedded into the Rust shell,
+# so a user needs no Node.js, no package manager and no source tree to run it.
+# There is no Python backend in this project, so each leg is just
+# "build the SPA -> compile the shell -> run that OS's own bundler".
+#
+#   push a v* tag / manual dispatch -> build and upload artifacts
+#   a v* tag additionally creates the GitHub Release
+#
+# WHY ONLY TAGS AND DISPATCH: the repository's default branch `main` is an
+# EMPTY orphan branch (zero commits) - all code and history live on `dev`.
+# GitHub only runs a workflow file that exists on the ref being pushed, and
+# there is no file at all on `main`, so `push: branches: [main]` could never
+# fire (and its checkout would fail on an empty ref). A tag points at a commit
+# on `dev`, which does carry this file, so tags are the only push-shaped
+# trigger that works; `workflow_dispatch` covers "build it now" by hand.
+#
+# WHY EVERY checkout PINS `ref: dev`: on a tag push the default checkout lands
+# on the tag commit (detached) - workable, but inconsistent with dispatch and
+# easy to get wrong later; pinning `dev` makes both trigger paths build the
+# exact same tree. `main` is never checked out, and must not be.
+#
+# WHY ONE INSTALLER PER PLATFORM: Tauri cannot cross-compile a desktop bundle
+# (the Rust shell links the host webview), so every OS builds its own native
+# package: .deb on Linux, .dmg on macOS, NSIS .exe on Windows.
+
+name: Desktop build
+
+on:
+  push:
+    # Tags only - see the header: `main` is an empty orphan branch.
+    tags: ['v*']
+  workflow_dispatch:
+
+# Never cancel a build in flight: a tag push must be able to publish, and a
+# half-uploaded installer is worse than a slow queue.
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ── The installers (SPA + Rust shell, one native package per OS) ─────────
+  build-tauri:
+    name: Installer (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # `bundle` is the bundler this leg asks Tauri for. It is passed as
+          # `--bundles` on the command line because tauri.conf.json lists
+          # `targets: ["deb", "appimage"]` - that list is Linux-only, and a
+          # macOS/Windows leg would fail trying to build a .deb. `--bundles`
+          # overrides the config per leg without touching the checked-in file.
+          # `target` is the host triple (no cross-compilation); it labels the
+          # artifact, it is not passed to cargo.
+          - os: ubuntu-24.04-arm
+            platform: linux
+            arch: arm64
+            target: aarch64-unknown-linux-gnu
+            bundle: deb
+            artifact_glob: src-tauri/target/release/bundle/deb/*.deb
+          - os: macos-15
+            platform: macos
+            arch: arm64
+            target: aarch64-apple-darwin
+            bundle: dmg
+            artifact_glob: src-tauri/target/release/bundle/dmg/*.dmg
+          - os: windows-latest
+            platform: windows
+            arch: x64
+            target: x86_64-pc-windows-msvc
+            bundle: nsis
+            artifact_glob: src-tauri/target/release/bundle/nsis/*.exe
+    steps:
+      # Always the `dev` tree, whatever the trigger: see the header.
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+
+      # No `packageManager` field in package.json, so the version is pinned
+      # here instead of being read from it. 11 matches the pnpm that generated
+      # pnpm-lock.yaml (lockfileVersion 9.0); bump this pin together with the
+      # lockfile. If `packageManager` is ever added to package.json, drop the
+      # `version:` input - pnpm/action-setup@v4 errors when both are present.
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      # Tauri's Linux webview + bundler prerequisites (Ubuntu 24.04 names).
+      # Only the linux leg needs them; the other two runners ship their webview.
+      - name: Install Linux system dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      # Root of the repo: this project has no /client subdirectory.
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Nuxt static output -> .output/public, which is exactly the
+      # `frontendDist` the Tauri shell embeds. `tauri build` would also run
+      # this via `beforeBuildCommand`; doing it here first gives a named step
+      # that fails fast on a frontend error instead of after the Rust compile.
+      - name: Build the frontend (Nuxt static output)
+        run: pnpm generate
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build the installer
+        run: pnpm tauri build --bundles ${{ matrix.bundle }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anon-score-${{ matrix.platform }}-${{ matrix.arch }}
+          # One glob per leg, selected by the matrix row above, so a leg can
+          # only ever upload the package its own bundler produced.
+          path: ${{ matrix.artifact_glob }}
+          retention-days: 90
+          if-no-files-found: error
+
+  # ── Publish (tag pushes only) ────────────────────────────────────────────
+  # Assets uploaded from a branch run are temporary Actions artifacts (90
+  # days); a Release is what makes the installers permanent and public. Only
+  # a v* tag publishes - a manual dispatch stops at the artifacts above.
+  release:
+    name: Publish the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-tauri]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          make_latest: true
+          files: artifacts/**/*
