@@ -24,11 +24,11 @@
 #
 # WHY ONE LEG PER PLATFORM: Tauri cannot cross-compile a desktop bundle
 # (the Rust shell links the host webview), so every OS builds its own native
-# packages. Linux deliberately ships TWO: a small .deb that uses the system's
-# libwebkit2gtk-4.1 / libgtk-3 (good for machines that already have them), and
-# a self-contained .AppImage (~80 MB) that bundles those libraries for a clean
-# machine. Publishing only the .deb would make the ~4 MB installer look "too
-# small" and leave users without a dependency-free option.
+# package. Linux ships exactly ONE package: a self-contained .AppImage (~83 MB)
+# with the Nuxt SPA, the Rust shell and the GTK/WebKit runtime libraries inside
+# it. There is deliberately NO thin .deb - a .deb would depend on the host's
+# libwebkit2gtk-4.1 / libgtk-3, which means the full runtime is not in one
+# package. One OS, one self-contained installer.
 
 name: Desktop build
 
@@ -56,21 +56,19 @@ jobs:
         include:
           # `bundle` is the bundler this leg asks Tauri for. It is passed as
           # `--bundles` on the command line because tauri.conf.json lists
-          # `targets: ["deb", "appimage"]` - that list is Linux-only, and a
+          # `targets: ["appimage"]` - that list is Linux-only, and a
           # macOS/Windows leg would fail trying to build a .deb. `--bundles`
           # overrides the config per leg without touching the checked-in file.
-          # The Linux leg asks for BOTH formats in one compile: the Rust shell
-          # is built once, then Tauri runs both bundlers over the same binary.
+          # Linux asks ONLY for appimage: the whole runtime lives in that one
+          # file, so there is no second deb that needs system WebKit/GTK.
           # `target` is the host triple (no cross-compilation); it labels the
           # artifact, it is not passed to cargo.
           - os: ubuntu-24.04-arm
             platform: linux
             arch: arm64
             target: aarch64-unknown-linux-gnu
-            bundle: deb,appimage
-            artifact_glob: |
-              src-tauri/target/release/bundle/deb/*.deb
-              src-tauri/target/release/bundle/appimage/*.AppImage
+            bundle: appimage
+            artifact_glob: src-tauri/target/release/bundle/appimage/*.AppImage
           - os: macos-15
             platform: macos
             arch: arm64
@@ -134,20 +132,20 @@ jobs:
       - name: Build the installer
         run: pnpm tauri build --bundles ${{ matrix.bundle }}
 
-      # Fail the leg here rather than publishing a deb-only Release: the
-      # AppImage is the dependency-bearing package users need on clean Linux.
-      - name: Verify Linux packages
+      # Fail the leg here rather than publishing an empty Release: Linux must
+      # produce the one self-contained AppImage, with no deb fallback.
+      - name: Verify Linux package
         if: matrix.platform == 'linux'
         run: |
-          test -n "$(find src-tauri/target/release/bundle/deb -name '*.deb' -print -quit)"
           test -n "$(find src-tauri/target/release/bundle/appimage -name '*.AppImage' -print -quit)"
-          ls -lh src-tauri/target/release/bundle/deb/*.deb src-tauri/target/release/bundle/appimage/*.AppImage
+          test -z "$(find src-tauri/target/release/bundle/deb -name '*.deb' -print -quit 2>/dev/null)"
+          ls -lh src-tauri/target/release/bundle/appimage/*.AppImage
 
       - uses: actions/upload-artifact@v4
         with:
           name: anon-score-${{ matrix.platform }}-${{ matrix.arch }}
           # Globs selected by the matrix row above, so a leg can only ever
-          # upload packages its own bundler produced (Linux: deb + AppImage).
+          # upload the package its own bundler produced (Linux: AppImage only).
           path: ${{ matrix.artifact_glob }}
           retention-days: 90
           if-no-files-found: error

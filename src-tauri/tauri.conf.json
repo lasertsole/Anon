@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Anon Score",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "identifier": "com.anon.score",
   "mainBinaryName": "anon-score",
   "build": {
@@ -25,7 +25,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["deb", "appimage"],
+    "targets": ["appimage"],
     "category": "Music",
     "shortDescription": "Anon Score - 五线谱编辑器",
     "longDescription": "Anon Score 是一个基于 Tauri + Nuxt 的钢琴五线谱编辑器，支持五线谱编辑、乐谱文件读写与播放。所有前端资源随安装包内置，无需 Node.js、包管理器或源码目录即可运行。",
