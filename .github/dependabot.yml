@@ -1,0 +1,118 @@
+version: 2
+
+# Dependabot 只从仓库默认分支读取本文件；Anon 目前只有 main 一个分支
+# （GitHub 默认分支也是 main），所以下面每一条 update 的 target-branch 都写 main。
+# 若将来新增 dev 等分支，记得先把分支推到远端——Dependabot 不会替你创建分支。
+#
+# GitHub security updates 是仓库设置，不受 target-branch 控制：它一律提向默认分支
+# （main）。如果要改变安全更新的走向，只能改仓库 Settings → Code security 里的开关。
+#
+# 每条 update 都写全 ignore / groups / commit-message / labels / open-pull-requests-limit：
+# 条目之间没有继承关系，这里也不使用 YAML 锚点。
+updates:
+  # ── 前端 npm（Nuxt 4 + Vue 3 + pnpm，package.json / pnpm-lock.yaml 在仓库根）→ main ──
+  - package-ecosystem: "npm"
+    directory: "/"
+    target-branch: "main"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    ignore:
+      # Nuxt/Vue 生态的 minor/major 升级手动评估；
+      # patch（含安全补丁）仍然会自动提 PR。
+      - dependency-name: "nuxt"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "@nuxt/*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "@nuxtjs/*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "nitropack"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "vue"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "vue-router"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "@pinia/*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "pinia*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # Tauri 2 的前端包（@tauri-apps/api、@tauri-apps/cli）major 同样手动评估。
+      - dependency-name: "@tauri-apps/*"
+        update-types: ["version-update:semver-major"]
+    # 一条依赖只会进入第一个命中的分组，所以 ui-ecosystem 放在最前：
+    # @nuxtjs/tailwindcss 落在 @nuxtjs/* 作用域下，但它属于 UI 主题包，
+    # 应该和 tailwindcss 一起走，而不是混进 nuxt-ecosystem。
+    groups:
+      ui-ecosystem:
+        patterns:
+          - "tailwindcss"
+          - "@tailwindcss/*"
+          - "@nuxtjs/tailwindcss"
+      nuxt-ecosystem:
+        patterns:
+          - "nuxt"
+          - "nitropack"
+          - "vue"
+          - "vue-router"
+          - "@nuxt/*"
+          - "@nuxtjs/*"
+          - "@pinia/*"
+          - "pinia*"
+      dev-tools:
+        dependency-type: "development"
+    commit-message:
+      prefix: "deps(frontend)"
+    labels:
+      - "dependencies"
+      - "frontend"
+
+  # ── GitHub Actions 版本（.github/workflows/*）→ main ──────────────
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "main"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    groups:
+      # Action 版本升级合并成一个 PR，避免刷屏（major 仍会在 auto-merge 里拦住）。
+      actions-deps:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "deps(ci)"
+    labels:
+      - "dependencies"
+      - "ci"
+
+  # ── 桌面壳 Rust（Tauri 2，src-tauri/Cargo.toml + Cargo.lock）→ main ──
+  - package-ecosystem: "cargo"
+    directory: "/src-tauri"
+    target-branch: "main"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    ignore:
+      # Tauri 2 系（tauri / tauri-build / tauri-plugin-*）的 major 手动评估；
+      # minor/patch 正常提 PR。@tauri-apps/* 是 npm 侧的同名包，
+      # 它的 major 已在上面 npm 条目里 ignore。
+      - dependency-name: "tauri"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "tauri-*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      # 同样是「第一个命中的分组生效」：Tauri 系单独成组，其余依赖归入 rust-deps。
+      tauri-ecosystem:
+        patterns:
+          - "tauri"
+          - "tauri-*"
+      rust-deps:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "deps(rust)"
+    labels:
+      - "dependencies"
+      - "rust"

@@ -1,0 +1,87 @@
+name: Dependabot Auto-Merge
+
+# Anon 只有 main 一个分支（GitHub 默认分支即 main），所有 Dependabot PR 都开向 main，
+# 所以这里只监听 main。仓库没有 dev 分支，不需要额外的目标分支处理。
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  dependabot:
+    runs-on: ubuntu-latest
+    if: github.actor == 'dependabot[bot]'
+    steps:
+      - name: Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
+
+      # 在 npm 条目里这些包已经在 dependabot.yml 中被 ignore 掉 minor/major，
+      # 这里再兜一层：万一手工开 PR 或 ignore 版本写法调整，也不会被自动合并。
+      # 覆盖 nuxt / vue / vue-router / pinia / @nuxt/ / @nuxtjs/ / @pinia/ /
+      # nitropack / tailwindcss / @tailwindcss/。
+      - name: Detect Nuxt/Vue ecosystem updates
+        id: nuxt
+        env:
+          UPDATED_DEPENDENCIES: ${{ steps.metadata.outputs.updated-dependencies-json }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+
+          try:
+              deps = json.loads(os.environ.get("UPDATED_DEPENDENCIES") or "[]")
+          except json.JSONDecodeError:
+              deps = []
+          pattern = re.compile(r"^(nuxt|nitropack|vue|vue-router|pinia|@nuxt/|@nuxtjs/|@pinia/|tailwindcss|@tailwindcss/)")
+          matched = any(pattern.match(str(dep.get("dependency-name", ""))) for dep in deps)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"matched={'true' if matched else 'false'}\n")
+          PY
+
+      # ── npm（前端）：非 Nuxt/Vue 生态的 patch 才自动合并 ──────────────
+      - name: Auto-merge npm development deps (patch only)
+        if: |
+          steps.metadata.outputs.package-ecosystem == 'npm' &&
+          steps.nuxt.outputs.matched != 'true' &&
+          steps.metadata.outputs.dependency-type == 'development' &&
+          steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        run: gh pr merge --auto --merge "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Auto-merge npm production deps (patch only)
+        if: |
+          steps.metadata.outputs.package-ecosystem == 'npm' &&
+          steps.nuxt.outputs.matched != 'true' &&
+          steps.metadata.outputs.dependency-type != 'development' &&
+          steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        run: gh pr merge --auto --merge "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # ── GitHub Actions：patch + minor 自动合并，major 手动 ────────────
+      - name: Auto-merge GitHub Actions updates (patch + minor)
+        if: |
+          steps.metadata.outputs.package-ecosystem == 'github-actions' &&
+          steps.metadata.outputs.update-type != 'version-update:semver-major'
+        run: gh pr merge --auto --merge "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # ── cargo（Tauri 2 桌面壳）：只有 patch 自动合并，minor/major 手动 ──
+      - name: Auto-merge cargo deps (patch only)
+        if: |
+          steps.metadata.outputs.package-ecosystem == 'cargo' &&
+          steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        run: gh pr merge --auto --merge "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
