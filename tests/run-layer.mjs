@@ -134,7 +134,15 @@ function runLayer(layer) {
 }
 
 function main() {
-  const layers = loadManifest();
+  let layers;
+  try {
+    layers = loadManifest();
+  } catch (error) {
+    // 清单写错（重复 / 遗漏 / 文件不存在）是配置错误，不是测试失败：单独退出码 2，
+    // 且只打一行可读信息，不甩整段堆栈。
+    console.error(`\n分层清单有误（${MANIFEST_PATH}）：\n  ${error.message}\n`);
+    process.exit(2);
+  }
   const args = process.argv.slice(2);
 
   if (args.includes('--list') || args.includes('-l')) {

@@ -19,7 +19,7 @@ import {
   type Measure,
   type NoteEvent,
   type Score,
-  type TimeSignature,
+  type TimeSignature
 } from '../scoreModel.ts';
 import { diatonicIndex, spellPitch } from '../pitchSpelling.ts';
 
@@ -49,7 +49,7 @@ export const DEFAULT_LAYOUT: LayoutOptions = {
   measuresPerSystem: 2,
   headerWidth: 62,
   measurePadding: 10,
-  minEventSpacing: 13,
+  minEventSpacing: 13
 };
 
 /** 一个谱号图形（行首之外的小节内换谱号）。 */
@@ -136,7 +136,12 @@ export interface SystemPlacement {
   timeSignature: TimeSignature;
   /** 本系统的调号（五度圈位置）。 */
   keySignature: number;
-  /** 本系统行首要画的谱号（换谱号后可能是 bass 在上、treble 在下）。 */
+  /**
+   * 本声部本系统行首的谱号。
+   *
+   * `layoutPart` 只排一个声部，所以两个字段是同值（都是**这个声部**的谱号）；
+   * 合并成一行大谱表时由 `mergeGrandStaffSystems` 各取一个声部填 `upper` / `lower`。
+   */
   clefs: { upper: Clef; lower: Clef };
 }
 
@@ -146,7 +151,7 @@ const BOTTOM_LINE_DIATONIC: Record<Clef, number> = {
   treble: diatonicIndex({ letter: 2, alter: 0, octave: 4 }),
   bass: diatonicIndex({ letter: 4, alter: 0, octave: 2 }),
   alto: diatonicIndex({ letter: 3, alter: 0, octave: 3 }),
-  tenor: diatonicIndex({ letter: 1, alter: 0, octave: 3 }),
+  tenor: diatonicIndex({ letter: 1, alter: 0, octave: 3 })
 };
 
 /**
@@ -157,14 +162,14 @@ export function staffStep(
   midi: number,
   clef: Clef,
   fifths: number,
-  spelling?: { letter: number; alter: number; octave?: number },
+  spelling?: { letter: number; alter: number; octave?: number }
 ): number {
   const resolved = spelling
     ? diatonicIndex({
         letter: spelling.letter,
         alter: spelling.alter,
         // 覆盖数据只带字母 + 变化音；八度由音高反推（C4 = 中央 C）
-        octave: spelling.octave ?? Math.floor((midi - spelling.alter) / 12) - 1,
+        octave: spelling.octave ?? Math.floor((midi - spelling.alter) / 12) - 1
       })
     : diatonicIndex(spellPitch(midi, fifths));
   return resolved - BOTTOM_LINE_DIATONIC[clef];
@@ -189,7 +194,7 @@ export function measureTicks(measure: Measure): number {
 /** 事件在谱表里的平均步进（用于符干方向）。 */
 export function eventStep(event: NoteEvent, clef: Clef, fifths: number): number {
   if (event.pitches.length === 0) return 4;
-  const steps = event.pitches.map((pitch) => staffStep(pitch.midi, clef, fifths));
+  const steps = event.pitches.map(pitch => staffStep(pitch.midi, clef, fifths));
   return steps.reduce((a, b) => a + b, 0) / steps.length;
 }
 
@@ -215,7 +220,7 @@ function placeMeasureEvents(
   fifths: number,
   options: LayoutOptions,
   glyphs: ClefGlyph[],
-  glyphWidth: number,
+  glyphWidth: number
 ): EventPlacement[] {
   const usable = Math.max(1, width - options.measurePadding * 2);
   const length = Math.max(1, measure.lengthTicks);
@@ -228,7 +233,7 @@ function placeMeasureEvents(
     for (const event of events) {
       const ratio = event.offset / length;
       // 谱号图形占位：它之后的音符整体右移，避免符头和谱号重叠
-      const shift = glyphs.filter((glyph) => glyph.tick <= event.offset).length * glyphWidth;
+      const shift = glyphs.filter(glyph => glyph.tick <= event.offset).length * glyphWidth;
       let eventX = x + options.measurePadding + ratio * usable + shift;
       // 最小间距：同声部相邻事件至少拉开 minEventSpacing
       eventX = Math.max(eventX, lastX + options.minEventSpacing);
@@ -237,19 +242,19 @@ function placeMeasureEvents(
       out.push({
         event,
         x: Math.min(x + width - options.measurePadding, eventX),
-        pitches: event.pitches.map((pitch) => {
+        pitches: event.pitches.map(pitch => {
           const step = staffStep(pitch.midi, clef, fifths, pitch.spelling);
           return {
             midi: pitch.midi,
             step,
             ledgers: ledgerSteps(step),
             accidental: pitch.accidental,
-            tieToNext: pitch.tieToNext ?? false,
+            tieToNext: pitch.tieToNext ?? false
           };
         }),
         voice,
         staff: event.staff,
-        clef,
+        clef
       });
     }
   }
@@ -267,11 +272,7 @@ function placeMeasureEvents(
  *  - 十六分音符按四分音符分组（第二根杠的层级），三连音按四分音符分组（3 个一组）；
  *  - 时值首尾相接（中间没有空隙）才连；组内至少 2 个音。
  */
-export function computeBeams(
-  placements: EventPlacement[],
-  measure: Measure,
-  ticksPerQuarter: number,
-): BeamPlacement[] {
+export function computeBeams(placements: EventPlacement[], measure: Measure, ticksPerQuarter: number): BeamPlacement[] {
   const time = measure.timeSignature;
   const beatTicks = Math.max(1, Math.round((4 * ticksPerQuarter) / Math.max(1, time.den)));
   const groups = new Map<string, EventPlacement[]>();
@@ -299,8 +300,8 @@ export function computeBeams(
 
     const flush = (): void => {
       if (run.length >= 2) {
-        const flags = Math.max(...run.map((item) => noteSymbol(item.event.duration, item.event.tuplet).flags));
-        const steps = run.flatMap((item) => item.pitches.map((pitch) => pitch.step));
+        const flags = Math.max(...run.map(item => noteSymbol(item.event.duration, item.event.tuplet).flags));
+        const steps = run.flatMap(item => item.pitches.map(pitch => pitch.step));
         const highest = steps.length ? Math.max(...steps) : 4;
         const lowest = steps.length ? Math.min(...steps) : 4;
         // 符干方向与渲染层的 stemOf 保持一致：voice 0 向上，其余向下
@@ -313,11 +314,11 @@ export function computeBeams(
           direction,
           step: anchor,
           flags,
-          events: run.map((item) => ({
+          events: run.map(item => ({
             eventId: item.event.id,
             x: item.x,
-            flags: noteSymbol(item.event.duration, item.event.tuplet).flags,
-          })),
+            flags: noteSymbol(item.event.duration, item.event.tuplet).flags
+          }))
         });
       }
       run = [];
@@ -330,8 +331,7 @@ export function computeBeams(
       const bucketTicks = placement.event.tuplet ? ticksPerQuarter : symbol.flags >= 2 ? ticksPerQuarter : beatTicks;
       const bucket = Math.floor(tick / bucketTicks);
       const contiguous =
-        run.length === 0 ||
-        (Math.abs(tick - prevEndTick) <= 1 && bucket === prevBucket && symbol.flags === prevFlags);
+        run.length === 0 || (Math.abs(tick - prevEndTick) <= 1 && bucket === prevBucket && symbol.flags === prevFlags);
       if (!contiguous) flush();
       run.push(placement);
       prevEndTick = tick + durationTicks;
@@ -352,7 +352,7 @@ export function layoutPart(
   clef: Clef,
   fifths: number,
   options: LayoutOptions = DEFAULT_LAYOUT,
-  ticksPerQuarter = 384,
+  ticksPerQuarter = 384
 ): SystemPlacement[] {
   const perSystem = Math.max(1, options.measuresPerSystem);
   const systems: SystemPlacement[] = [];
@@ -369,16 +369,16 @@ export function layoutPart(
     const contentWidth = options.systemWidth - options.headerWidth;
 
     const staffTop = y + lineGap;
-    const upper = [0, 1, 2, 3, 4].map((index) => staffTop + index * lineGap);
+    const upper = [0, 1, 2, 3, 4].map(index => staffTop + index * lineGap);
     const lowerTop = staffTop + staffHeight + options.staffGap;
-    const lower = [0, 1, 2, 3, 4].map((index) => lowerTop + index * lineGap);
+    const lower = [0, 1, 2, 3, 4].map(index => lowerTop + index * lineGap);
 
     let cursor = options.headerWidth;
     const placed: MeasurePlacement[] = [];
     // 小节宽度：主项是「每小节等宽」，只按时值做轻微修正（弱起小节略窄）。
     // 完全按时值比例会让 1.5 拍的弱起小节只占满小节的 3/8，视觉上很不像谱。
-    const maxTicks = Math.max(...slice.map((measure) => measureTicks(measure)), 1);
-    const weights = slice.map((measure) => 0.8 + 0.2 * (measureTicks(measure) / maxTicks));
+    const maxTicks = Math.max(...slice.map(measure => measureTicks(measure)), 1);
+    const weights = slice.map(measure => 0.8 + 0.2 * (measureTicks(measure) / maxTicks));
     const weightSum = weights.reduce((sum, weight) => sum + weight, 0) || 1;
     const widthPerWeight = contentWidth / weightSum;
 
@@ -401,7 +401,7 @@ export function layoutPart(
         glyphs.push({
           x: cursor + options.measurePadding + ratio * usable + shift,
           tick: change.offset,
-          clef: change.clef,
+          clef: change.clef
         });
       }
 
@@ -416,7 +416,7 @@ export function layoutPart(
         barlineRight: measure.barlineRight,
         clefAtStart: startClef,
         clefGlyphs: glyphs,
-        beams: computeBeams(events, measure, ticksPerQuarter),
+        beams: computeBeams(events, measure, ticksPerQuarter)
       });
       runningClef = change?.clef ?? startClef;
       cursor += width;
@@ -433,12 +433,30 @@ export function layoutPart(
       keySignature: fifths,
       clefs: {
         upper: slice[0] ? startClefOf(slice[0], clef) : clef,
-        lower: slice[0] ? startClefOf(slice[0], clef) : clef,
-      },
+        lower: slice[0] ? startClefOf(slice[0], clef) : clef
+      }
     });
   }
 
   return systems;
+}
+
+/** 大谱表里的小节：几何来自上声部，事件 / 符杠来自两个声部，谱号图形带谱表号。 */
+export interface GrandStaffMeasure extends Omit<MeasurePlacement, 'clefGlyphs'> {
+  clefGlyphs: Array<ClefGlyph & { staff: number }>;
+}
+
+/**
+ * 一行大谱表（合并后）。
+ *
+ * `clefs` 的语义在这里才完整：`upper` 取上声部本系统行首谱号，`lower` 取下声部
+ * 本系统行首谱号 —— 两者**可以不同**（下声部整段写成高音谱号、或换谱号后上声部
+ * 是低音谱号都真实存在）。`layoutPart` 只排一个声部，所以它给出的 `clefs` 两个
+ * 字段是同值；合并时必须由 `mergeGrandStaffSystems` 各取一个声部，否则下谱表会
+ * 被画成上声部的谱号（并连带把调号按上声部的线/间排位）。
+ */
+export interface GrandStaffSystem extends Omit<SystemPlacement, 'measures'> {
+  measures: GrandStaffMeasure[];
 }
 
 /** 一份乐谱的整体排版。 */
@@ -452,21 +470,58 @@ export interface ScoreLayout {
 
 /** 整谱排版：上下两个声部各自切系统，行数一致。 */
 export function layoutScore(score: Score, options: LayoutOptions = DEFAULT_LAYOUT): ScoreLayout {
-  const upper = score.parts.find((part) => part.id === 'up') ?? score.parts[0]!;
-  const lower = score.parts.find((part) => part.id === 'down') ?? score.parts[1] ?? upper;
+  const upper = score.parts.find(part => part.id === 'up') ?? score.parts[0]!;
+  const lower = score.parts.find(part => part.id === 'down') ?? score.parts[1] ?? upper;
   const upperSystems = layoutPart(upper.measures, upper.clef, fifthsOf(upper.measures), options, score.ticksPerQuarter);
   const lowerSystems = layoutPart(lower.measures, lower.clef, fifthsOf(lower.measures), options, score.ticksPerQuarter);
 
   return {
     systems: { up: upperSystems, down: lowerSystems },
     systemHeight: options.lineGap * 4 * 2 + options.staffGap + options.lineGap * 2,
-    clefs: { up: upper.clef, down: lower.clef },
+    clefs: { up: upper.clef, down: lower.clef }
   };
 }
 
 /** 取某小节集合的调号（本曲全曲一致）。 */
 export function fifthsOf(measures: Measure[]): number {
   return measures[0]?.keySignature ?? 0;
+}
+
+/**
+ * 把上下两个声部各自的系统合并成「一行大谱表」。
+ *
+ * 几何（谱表线的 y、小节宽度、小节线 x）取上声部那一份——两个声部由同一批小节
+ * 长度算出，几何本来就一致；事件 / 符杠 / 小节内换谱号图形来自两个声部，为避免
+ * 互相覆盖，谱号图形补上 `staff`（0 = 上谱表，1 = 下谱表）。
+ *
+ * 行首谱号必须**逐个声部**取：`upper` 用上声部本系统的谱号，`lower` 用下声部本
+ * 系统的谱号。两个声部的谱号可以不同，混用会让下谱表画成上谱表的谱号，并连带把
+ * 下谱表的调号排到上谱表的线/间上（`ScorePage.vue` 的 `keySignatureGlyphs` 是按
+ * `system.clefs.<staff>` 选位置表的）。
+ */
+export function mergeGrandStaffSystems(upper: SystemPlacement[], lower: SystemPlacement[]): GrandStaffSystem[] {
+  return upper.map((system, systemIndex) => {
+    const counterpart = lower[systemIndex];
+    return {
+      ...system,
+      clefs: {
+        upper: system.clefs.upper,
+        lower: counterpart ? counterpart.clefs.lower : system.clefs.lower
+      },
+      measures: system.measures.map((measure, measureIndex) => {
+        const below = counterpart?.measures[measureIndex];
+        return {
+          ...measure,
+          events: [...measure.events, ...(below?.events ?? [])],
+          clefGlyphs: [
+            ...measure.clefGlyphs.map(glyph => ({ ...glyph, staff: 0 })),
+            ...(below?.clefGlyphs ?? []).map(glyph => ({ ...glyph, staff: 1 }))
+          ],
+          beams: [...measure.beams, ...(below?.beams ?? [])]
+        };
+      })
+    };
+  });
 }
 
 /** 事件时值（四分音符数）。 */

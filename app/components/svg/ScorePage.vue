@@ -1,272 +1,285 @@
 <template>
-    <svg
-        class="score-page"
-        :viewBox="`0 0 ${width} ${height}`"
-        preserveAspectRatio="xMidYMin meet"
-        role="img"
-        :aria-label="ariaLabel"
-    >
-        <!-- 系统：一行大谱表 -->
-        <g v-for="system in systems" :key="`sys-${system.index}`">
-            <!-- 五线谱（上 / 下） -->
-            <line
-                v-for="y in system.staffLines.upper"
-                :key="`ul-${system.index}-${y}`"
-                :x1="headerWidth"
-                :x2="width - marginRight"
-                :y1="y"
-                :y2="y"
-                stroke="#000"
-                :stroke-width="lineStroke"
-            />
-            <line
-                v-for="y in system.staffLines.lower"
-                :key="`ll-${system.index}-${y}`"
-                :x1="headerWidth"
-                :x2="width - marginRight"
-                :y1="y"
-                :y2="y"
-                stroke="#000"
-                :stroke-width="lineStroke"
-            />
+  <svg
+    class="score-page"
+    :viewBox="`0 0 ${width} ${height}`"
+    preserveAspectRatio="xMidYMin meet"
+    role="img"
+    :aria-label="ariaLabel">
+    <!-- 系统：一行大谱表 -->
+    <g
+      v-for="system in systems"
+      :key="`sys-${system.index}`">
+      <!-- 五线谱（上 / 下） -->
+      <line
+        v-for="y in system.staffLines.upper"
+        :key="`ul-${system.index}-${y}`"
+        :x1="headerWidth"
+        :x2="width - marginRight"
+        :y1="y"
+        :y2="y"
+        stroke="#000"
+        :stroke-width="lineStroke" />
+      <line
+        v-for="y in system.staffLines.lower"
+        :key="`ll-${system.index}-${y}`"
+        :x1="headerWidth"
+        :x2="width - marginRight"
+        :y1="y"
+        :y2="y"
+        stroke="#000"
+        :stroke-width="lineStroke" />
 
-            <!-- 行首竖线 + 大括号 -->
+      <!-- 行首竖线 + 大括号 -->
+      <line
+        :x1="headerWidth"
+        :x2="headerWidth"
+        :y1="system.staffLines.upper[0]"
+        :y2="system.staffLines.lower[4]"
+        stroke="#000"
+        :stroke-width="lineStroke * 1.6" />
+      <path
+        :d="bracePath(system)"
+        fill="none"
+        stroke="#000"
+        :stroke-width="lineStroke * 1.4" />
+
+      <!-- 谱号（行首用本系统实际生效的谱号：换谱号后上谱表可能是低音谱号） -->
+      <image
+        v-if="system.showsClef"
+        :href="clefUrl(system.clefs.upper)"
+        :x="headerWidth + 3"
+        :y="clefTop(system.clefs.upper, system.staffLines.upper[0])"
+        :width="lineGap * 2.6"
+        :height="clefHeight(system.clefs.upper)"
+        preserveAspectRatio="xMidYMid meet" />
+      <image
+        v-if="system.showsClef"
+        :href="clefUrl(system.clefs.lower)"
+        :x="headerWidth + 3"
+        :y="clefTop(system.clefs.lower, system.staffLines.lower[0])"
+        :width="lineGap * 2.6"
+        :height="clefHeight(system.clefs.lower)"
+        preserveAspectRatio="xMidYMid meet" />
+
+      <!-- 调号（3 个降号，上下谱表各写一次） -->
+      <template
+        v-for="(glyph, index) in keySignatureGlyphs(system)"
+        :key="`ks-${system.index}-${index}`">
+        <text
+          :x="headerWidth + lineGap * 2.4 + glyph.column * lineGap * 0.7"
+          :y="glyph.y"
+          class="glyph"
+          :font-size="lineGap * 2.3">
+          {{ glyph.char }}
+        </text>
+      </template>
+
+      <!-- 拍号 2/2（上下谱表各写一次） -->
+      <template v-if="system.showsClef">
+        <template
+          v-for="staff in [0, 1]"
+          :key="`ts-${system.index}-${staff}`">
+          <text
+            :x="headerWidth + lineGap * 5.9"
+            :y="system.staffLines[staff === 0 ? 'upper' : 'lower'][1] + lineGap * 0.15"
+            class="glyph time"
+            :font-size="lineGap * 1.9">
+            {{ system.timeSignature.num }}
+          </text>
+          <text
+            :x="headerWidth + lineGap * 5.9"
+            :y="system.staffLines[staff === 0 ? 'upper' : 'lower'][3] + lineGap * 0.55"
+            class="glyph time"
+            :font-size="lineGap * 1.9">
+            {{ system.timeSignature.den }}
+          </text>
+        </template>
+      </template>
+
+      <!-- 小节线与小节号 -->
+      <g
+        v-for="measure in system.measures"
+        :key="`m-${measure.index}`">
+        <!-- 小节中途 / 小节起点的换谱号 -->
+        <image
+          v-for="(glyph, glyphIndex) in measure.clefGlyphs"
+          :key="`clef-${measure.index}-${glyphIndex}`"
+          :href="clefUrl(glyph.clef)"
+          :x="glyph.x"
+          :y="clefTop(glyph.clef, system.staffLines[glyph.staff === 1 ? 'lower' : 'upper'][0])"
+          :width="lineGap * 2.2"
+          :height="clefHeight(glyph.clef)"
+          preserveAspectRatio="xMidYMid meet" />
+        <line
+          :x1="measure.barlineX"
+          :x2="measure.barlineX"
+          :y1="system.staffLines.upper[0]"
+          :y2="system.staffLines.lower[4]"
+          stroke="#000"
+          :stroke-width="measure.barlineRight === 'final' ? lineStroke * 3 : lineStroke" />
+        <line
+          v-if="measure.barlineRight === 'final'"
+          :x1="measure.barlineX - lineGap * 0.55"
+          :x2="measure.barlineX - lineGap * 0.55"
+          :y1="system.staffLines.upper[0]"
+          :y2="system.staffLines.lower[4]"
+          stroke="#000"
+          :stroke-width="lineStroke * 1.4" />
+        <text
+          v-if="showMeasureNumbers"
+          :x="measure.numberX"
+          :y="system.staffLines.upper[0] - lineGap * 0.9"
+          class="measure-number"
+          :font-size="lineGap * 1.05">
+          {{ measure.index + 1 }}
+        </text>
+      </g>
+
+      <!-- 符杠（把同拍相邻的八分/十六分连起来，组内的音符不再画符尾） -->
+      <g
+        v-for="measure in system.measures"
+        :key="`beamgroup-${system.index}-${measure.index}`">
+        <line
+          v-for="(segment, segmentIndex) in beamSegments(measure, system)"
+          :key="`beam-${system.index}-${measure.index}-${segmentIndex}`"
+          :x1="segment.x1"
+          :x2="segment.x2"
+          :y1="segment.y"
+          :y2="segment.y"
+          stroke="#000"
+          :stroke-width="lineGap * (segment.primary ? 0.42 : 0.33)" />
+      </g>
+
+      <!-- 音符（上谱表） -->
+      <g
+        v-for="part in [0, 1]"
+        :key="`part-${system.index}-${part}`">
+        <template
+          v-for="measure in system.measures"
+          :key="`ev-${system.index}-${part}-${measure.index}`">
+          <g
+            v-for="placement in eventsOf(measure, part)"
+            :key="`${placement.event.id}-${placement.staff}`">
+            <!-- 加线（和弦里任一音高需要就画） -->
             <line
-                :x1="headerWidth"
-                :x2="headerWidth"
-                :y1="system.staffLines.upper[0]"
-                :y2="system.staffLines.lower[4]"
-                stroke="#000"
-                :stroke-width="lineStroke * 1.6"
-            />
-            <path :d="bracePath(system)" fill="none" stroke="#000" :stroke-width="lineStroke * 1.4" />
-
-            <!-- 谱号（行首用本系统实际生效的谱号：换谱号后上谱表可能是低音谱号） -->
-            <image
-                v-if="system.showsClef"
-                :href="clefUrl(system.clefs.upper)"
-                :x="headerWidth + 3"
-                :y="clefTop(system.clefs.upper, system.staffLines.upper[0])"
-                :width="lineGap * 2.6"
-                :height="clefHeight(system.clefs.upper)"
-                preserveAspectRatio="xMidYMid meet"
-            />
-            <image
-                v-if="system.showsClef"
-                :href="clefUrl(system.clefs.lower)"
-                :x="headerWidth + 3"
-                :y="clefTop(system.clefs.lower, system.staffLines.lower[0])"
-                :width="lineGap * 2.6"
-                :height="clefHeight(system.clefs.lower)"
-                preserveAspectRatio="xMidYMid meet"
-            />
-
-            <!-- 调号（3 个降号，上下谱表各写一次） -->
-            <template v-for="(glyph, index) in keySignatureGlyphs(system)" :key="`ks-${system.index}-${index}`">
-                <text
-                    :x="headerWidth + lineGap * 2.4 + glyph.column * lineGap * 0.7"
-                    :y="glyph.y"
-                    class="glyph"
-                    :font-size="lineGap * 2.3"
-                >{{ glyph.char }}</text>
+              v-for="ledger in ledgersOf(placement)"
+              :key="`led-${placement.event.id}-${ledger}`"
+              :x1="placement.x - lineGap * 1.15"
+              :x2="placement.x + lineGap * 1.15"
+              :y1="staffY(placement.staff, ledger, system)"
+              :y2="staffY(placement.staff, ledger, system)"
+              stroke="#000"
+              :stroke-width="lineStroke" />
+            <!-- 休止符 -->
+            <template v-if="placement.event.kind === 'rest'">
+              <path
+                :d="restPath(placement, system)"
+                fill="#000"
+                stroke="none" />
             </template>
-
-            <!-- 拍号 2/2（上下谱表各写一次） -->
-            <template v-if="system.showsClef">
-                <template v-for="staff in [0, 1]" :key="`ts-${system.index}-${staff}`">
-                    <text
-                        :x="headerWidth + lineGap * 5.9"
-                        :y="system.staffLines[staff === 0 ? 'upper' : 'lower'][1] + lineGap * 0.15"
-                        class="glyph time"
-                        :font-size="lineGap * 1.9"
-                    >{{ system.timeSignature.num }}</text>
-                    <text
-                        :x="headerWidth + lineGap * 5.9"
-                        :y="system.staffLines[staff === 0 ? 'upper' : 'lower'][3] + lineGap * 0.55"
-                        class="glyph time"
-                        :font-size="lineGap * 1.9"
-                    >{{ system.timeSignature.den }}</text>
-                </template>
-            </template>
-
-            <!-- 小节线与小节号 -->
-            <g v-for="measure in system.measures" :key="`m-${measure.index}`">
-                <!-- 小节中途 / 小节起点的换谱号 -->
-                <image
-                    v-for="(glyph, glyphIndex) in measure.clefGlyphs"
-                    :key="`clef-${measure.index}-${glyphIndex}`"
-                    :href="clefUrl(glyph.clef)"
-                    :x="glyph.x"
-                    :y="clefTop(glyph.clef, system.staffLines[glyph.staff === 1 ? 'lower' : 'upper'][0])"
-                    :width="lineGap * 2.2"
-                    :height="clefHeight(glyph.clef)"
-                    preserveAspectRatio="xMidYMid meet"
-                />
-                <line
-                    :x1="measure.barlineX"
-                    :x2="measure.barlineX"
-                    :y1="system.staffLines.upper[0]"
-                    :y2="system.staffLines.lower[4]"
-                    stroke="#000"
-                    :stroke-width="measure.barlineRight === 'final' ? lineStroke * 3 : lineStroke"
-                />
-                <line
-                    v-if="measure.barlineRight === 'final'"
-                    :x1="measure.barlineX - lineGap * 0.55"
-                    :x2="measure.barlineX - lineGap * 0.55"
-                    :y1="system.staffLines.upper[0]"
-                    :y2="system.staffLines.lower[4]"
-                    stroke="#000"
-                    :stroke-width="lineStroke * 1.4"
-                />
+            <!-- 音符 -->
+            <template v-else>
+              <template
+                v-for="pitch in placement.pitches"
+                :key="`p-${placement.event.id}-${pitch.midi}`">
+                <ellipse
+                  :cx="placement.x"
+                  :cy="staffY(placement.staff, pitch.step, system)"
+                  :rx="lineGap * 0.62"
+                  :ry="lineGap * 0.44"
+                  :fill="
+                    symbolOf(placement.event).hollow ? '#fff' : isHighlighted(placement.event.id) ? '#1971c2' : '#000'
+                  "
+                  :stroke="isHighlighted(placement.event.id) ? '#1971c2' : '#000'"
+                  :stroke-width="symbolOf(placement.event).hollow ? lineStroke * 1.3 : lineStroke * 0.8"
+                  :transform="`rotate(-12 ${placement.x} ${staffY(placement.staff, pitch.step, system)})`" />
+                <!-- 临时记号 -->
                 <text
-                    v-if="showMeasureNumbers"
-                    :x="measure.numberX"
-                    :y="system.staffLines.upper[0] - lineGap * 0.9"
-                    class="measure-number"
-                    :font-size="lineGap * 1.05"
-                >{{ measure.index + 1 }}</text>
-            </g>
+                  v-if="pitch.accidental"
+                  :x="placement.x - lineGap * 1.5"
+                  :y="staffY(placement.staff, pitch.step, system) + lineGap * 0.55"
+                  class="glyph accidental"
+                  :font-size="lineGap * 1.75">
+                  {{ accidentalGlyph(pitch.accidental) }}
+                </text>
+              </template>
 
-            <!-- 符杠（把同拍相邻的八分/十六分连起来，组内的音符不再画符尾） -->
-            <g v-for="measure in system.measures" :key="`beamgroup-${system.index}-${measure.index}`">
-                <line
-                    v-for="(segment, segmentIndex) in beamSegments(measure, system)"
-                    :key="`beam-${system.index}-${measure.index}-${segmentIndex}`"
-                    :x1="segment.x1"
-                    :x2="segment.x2"
-                    :y1="segment.y"
-                    :y2="segment.y"
-                    stroke="#000"
-                    :stroke-width="lineGap * (segment.primary ? 0.42 : 0.33)"
-                />
-            </g>
+              <!-- 符干 + 符尾（和弦共用一根符干） -->
+              <line
+                v-if="stemOf(placement, system).needed"
+                :x1="stemOf(placement, system).x"
+                :x2="stemOf(placement, system).x"
+                :y1="stemOf(placement, system).y1"
+                :y2="stemOf(placement, system).y2"
+                stroke="#000"
+                :stroke-width="lineStroke * 1.2" />
+              <path
+                v-for="flag in stemOf(placement, system).flags"
+                :key="`flag-${placement.event.id}-${flag}`"
+                :d="flag"
+                fill="none"
+                stroke="#000"
+                :stroke-width="lineStroke * 1.4" />
 
-            <!-- 音符（上谱表） -->
-            <g v-for="part in [0, 1]" :key="`part-${system.index}-${part}`">
-                <template v-for="measure in system.measures" :key="`ev-${system.index}-${part}-${measure.index}`">
-                    <g
-                        v-for="placement in eventsOf(measure, part)"
-                        :key="`${placement.event.id}-${placement.staff}`"
-                    >
-                        <!-- 加线（和弦里任一音高需要就画） -->
-                        <line
-                            v-for="ledger in ledgersOf(placement)"
-                            :key="`led-${placement.event.id}-${ledger}`"
-                            :x1="placement.x - lineGap * 1.15"
-                            :x2="placement.x + lineGap * 1.15"
-                            :y1="staffY(placement.staff, ledger, system)"
-                            :y2="staffY(placement.staff, ledger, system)"
-                            stroke="#000"
-                            :stroke-width="lineStroke"
-                        />
-                        <!-- 休止符 -->
-                        <template v-if="placement.event.kind === 'rest'">
-                            <path
-                                :d="restPath(placement, system)"
-                                fill="#000"
-                                stroke="none"
-                            />
-                        </template>
-                        <!-- 音符 -->
-                        <template v-else>
-                            <template v-for="pitch in placement.pitches" :key="`p-${placement.event.id}-${pitch.midi}`">
-                                <ellipse
-                                    :cx="placement.x"
-                                    :cy="staffY(placement.staff, pitch.step, system)"
-                                    :rx="lineGap * 0.62"
-                                    :ry="lineGap * 0.44"
-                                    :fill="symbolOf(placement.event).hollow ? '#fff' : (isHighlighted(placement.event.id) ? '#1971c2' : '#000')"
-                                    :stroke="isHighlighted(placement.event.id) ? '#1971c2' : '#000'"
-                                    :stroke-width="symbolOf(placement.event).hollow ? lineStroke * 1.3 : lineStroke * 0.8"
-                                    :transform="`rotate(-12 ${placement.x} ${staffY(placement.staff, pitch.step, system)})`"
-                                />
-                                <!-- 临时记号 -->
-                                <text
-                                    v-if="pitch.accidental"
-                                    :x="placement.x - lineGap * 1.5"
-                                    :y="staffY(placement.staff, pitch.step, system) + lineGap * 0.55"
-                                    class="glyph accidental"
-                                    :font-size="lineGap * 1.75"
-                                >{{ accidentalGlyph(pitch.accidental) }}</text>
-                            </template>
+              <!-- 附点 -->
+              <circle
+                v-for="dotIndex in symbolOf(placement.event).dots"
+                :key="`dot-${placement.event.id}-${dotIndex}`"
+                :cx="placement.x + lineGap * 1.05"
+                :cy="
+                  staffY(placement.staff, placement.pitches[0]?.step ?? 4, system) -
+                  (dotIndex % 2 === 1 ? lineGap * 0.5 : 0)
+                "
+                :r="lineGap * 0.16"
+                fill="#000" />
 
-                            <!-- 符干 + 符尾（和弦共用一根符干） -->
-                            <line
-                                v-if="stemOf(placement, system).needed"
-                                :x1="stemOf(placement, system).x"
-                                :x2="stemOf(placement, system).x"
-                                :y1="stemOf(placement, system).y1"
-                                :y2="stemOf(placement, system).y2"
-                                stroke="#000"
-                                :stroke-width="lineStroke * 1.2"
-                            />
-                            <path
-                                v-for="flag in stemOf(placement, system).flags"
-                                :key="`flag-${placement.event.id}-${flag}`"
-                                :d="flag"
-                                fill="none"
-                                stroke="#000"
-                                :stroke-width="lineStroke * 1.4"
-                            />
+              <!-- 连音数字（3 / 5 / 7） -->
+              <text
+                v-if="placement.event.tuplet"
+                :x="placement.x"
+                :y="staffY(placement.staff, 8, system) - lineGap * 0.85"
+                class="glyph tuplet"
+                :font-size="lineGap * 1.15"
+                text-anchor="middle">
+                {{ tupletNumber(placement.event.tuplet) }}
+              </text>
 
-                            <!-- 附点 -->
-                            <circle
-                                v-for="dotIndex in symbolOf(placement.event).dots"
-                                :key="`dot-${placement.event.id}-${dotIndex}`"
-                                :cx="placement.x + lineGap * 1.05"
-                                :cy="staffY(placement.staff, placement.pitches[0]?.step ?? 4, system) - (dotIndex % 2 === 1 ? lineGap * 0.5 : 0)"
-                                :r="lineGap * 0.16"
-                                fill="#000"
-                            />
+              <!-- 装饰音 -->
+              <template v-if="placement.event.grace">
+                <ellipse
+                  v-for="(grace, graceIndex) in placement.event.grace.pitches"
+                  :key="`grace-${placement.event.id}-${graceIndex}`"
+                  :cx="placement.x - lineGap * (1.9 + graceIndex * 1.15)"
+                  :cy="staffY(placement.staff, stepOfMidi(grace.midi, placement.staff), system)"
+                  :rx="lineGap * 0.4"
+                  :ry="lineGap * 0.3"
+                  fill="#000" />
+              </template>
 
-                            <!-- 连音数字（3 / 5 / 7） -->
-                            <text
-                                v-if="placement.event.tuplet"
-                                :x="placement.x"
-                                :y="staffY(placement.staff, 8, system) - lineGap * 0.85"
-                                class="glyph tuplet"
-                                :font-size="lineGap * 1.15"
-                                text-anchor="middle"
-                            >{{ tupletNumber(placement.event.tuplet) }}</text>
+              <!-- 延音线 -->
+              <path
+                v-if="tiePath(placement, system)"
+                :d="tiePath(placement, system)"
+                fill="none"
+                stroke="#000"
+                :stroke-width="lineStroke * 1.2" />
+            </template>
+          </g>
+        </template>
+      </g>
 
-                            <!-- 装饰音 -->
-                            <template v-if="placement.event.grace">
-                                <ellipse
-                                    v-for="(grace, graceIndex) in placement.event.grace.pitches"
-                                    :key="`grace-${placement.event.id}-${graceIndex}`"
-                                    :cx="placement.x - lineGap * (1.9 + graceIndex * 1.15)"
-                                    :cy="staffY(placement.staff, stepOfMidi(grace.midi, placement.staff), system)"
-                                    :rx="lineGap * 0.4"
-                                    :ry="lineGap * 0.3"
-                                    fill="#000"
-                                />
-                            </template>
-
-                            <!-- 延音线 -->
-                            <path
-                                v-if="tiePath(placement, system)"
-                                :d="tiePath(placement, system)"
-                                fill="none"
-                                stroke="#000"
-                                :stroke-width="lineStroke * 1.2"
-                            />
-                        </template>
-                    </g>
-                </template>
-            </g>
-
-            <!-- 力度记号 -->
-            <text
-                v-for="(dynamic, index) in dynamicsIn(system)"
-                :key="`dyn-${system.index}-${index}`"
-                :x="dynamic.x"
-                :y="system.staffLines.lower[4] + lineGap * 2.1"
-                class="glyph dynamic"
-                :font-size="lineGap * 1.5"
-            >{{ dynamic.text }}</text>
-        </g>
-    </svg>
+      <!-- 力度记号 -->
+      <text
+        v-for="(dynamic, index) in dynamicsIn(system)"
+        :key="`dyn-${system.index}-${index}`"
+        :x="dynamic.x"
+        :y="system.staffLines.lower[4] + lineGap * 2.1"
+        class="glyph dynamic"
+        :font-size="lineGap * 1.5">
+        {{ dynamic.text }}
+      </text>
+    </g>
+  </svg>
 </template>
 
 <script lang="ts" setup>
@@ -279,23 +292,30 @@
  */
 import trebleClefUrl from '@/assets/images/treble_clef.svg?url';
 import bassClefUrl from '@/assets/images/bass_clef.svg?url';
-import { DEFAULT_LAYOUT, layoutScore, type EventPlacement, type SystemPlacement } from '@/composables/render/scoreLayout';
+import {
+  DEFAULT_LAYOUT,
+  layoutScore,
+  mergeGrandStaffSystems,
+  type EventPlacement,
+  type GrandStaffSystem,
+  type SystemPlacement
+} from '@/composables/render/scoreLayout';
 import { noteSymbol, type NoteEvent, type Score, type TupletMark } from '@/composables/scoreModel';
 import { staffStep } from '@/composables/render/scoreLayout';
 
 const props = defineProps({
-    /** 要显示的乐谱。 */
-    score: { type: Object as PropType<Score>, required: true },
-    /** 从第几个系统开始显示。 */
-    fromSystem: { type: Number, default: 0 },
-    /** 一页显示几个系统。 */
-    systemsPerPage: { type: Number, default: 4 },
-    /** 绝对 tick -> 力度记号文本（来自 dynamics.ts）。 */
-    dynamics: { type: Array as PropType<Array<{ tick: number; text: string }>>, default: () => [] },
-    /** 当前高亮的事件 id。 */
-    highlighted: { type: Array as PropType<string[]>, default: () => [] },
-    /** 是否显示小节号。 */
-    showMeasureNumbers: { type: Boolean, default: true },
+  /** 要显示的乐谱。 */
+  score: { type: Object as PropType<Score>, required: true },
+  /** 从第几个系统开始显示。 */
+  fromSystem: { type: Number, default: 0 },
+  /** 一页显示几个系统。 */
+  systemsPerPage: { type: Number, default: 4 },
+  /** 绝对 tick -> 力度记号文本（来自 dynamics.ts）。 */
+  dynamics: { type: Array as PropType<Array<{ tick: number; text: string }>>, default: () => [] },
+  /** 当前高亮的事件 id。 */
+  highlighted: { type: Array as PropType<string[]>, default: () => [] },
+  /** 是否显示小节号。 */
+  showMeasureNumbers: { type: Boolean, default: true }
 });
 
 const { t } = useI18n();
@@ -305,17 +325,17 @@ const bassClef = bassClefUrl;
 
 /** 谱号 -> SVG 资源（本曲只用 treble / bass）。 */
 function clefUrl(clef: string): string {
-    return clef === 'bass' ? bassClef : trebleClef;
+  return clef === 'bass' ? bassClef : trebleClef;
 }
 
 /** 谱号图形的上边缘 y（高音谱号贴第一条线，低音谱号略高一点）。 */
 function clefTop(clef: string, firstLineY: number): number {
-    return clef === 'bass' ? firstLineY - lineGap.value * 0.35 : firstLineY - lineGap.value * 0.62;
+  return clef === 'bass' ? firstLineY - lineGap.value * 0.35 : firstLineY - lineGap.value * 0.62;
 }
 
 /** 谱号图形高度。 */
 function clefHeight(clef: string): number {
-    return clef === 'bass' ? lineGap.value * 3.4 : lineGap.value * 5.2;
+  return clef === 'bass' ? lineGap.value * 3.4 : lineGap.value * 5.2;
 }
 
 const layout = computed(() => layoutScore(props.score, DEFAULT_LAYOUT));
@@ -329,70 +349,60 @@ const width = computed(() => DEFAULT_LAYOUT.systemWidth);
  *
  * layoutScore 会为每个声部各算一次排版（几何完全一致，因为小节长度相同），
  * 渲染时只需要一份几何 + 两份事件，否则下谱表的音符根本不会被画出来。
+ * 合并（含「行首谱号各取一个声部」）由 scoreLayout 的 mergeGrandStaffSystems
+ * 负责，这样纯逻辑能直接被 Node 测试覆盖。
  */
-const systems = computed<SystemPlacement[]>(() => {
-    const from = props.fromSystem;
-    const to = from + props.systemsPerPage;
-    const upper = layout.value.systems.up.slice(from, to);
-    const lower = layout.value.systems.down.slice(from, to);
-    return upper.map((system, systemIndex) => ({
-        ...system,
-        measures: system.measures.map((measure, measureIndex) => {
-            const counterpart = lower[systemIndex]?.measures[measureIndex];
-            const events = [...measure.events, ...(counterpart?.events ?? [])];
-            // 谱号图形 / 符杠来自两个声部各自的排版，合并时标上谱表号
-            const clefGlyphs = [
-                ...measure.clefGlyphs.map((glyph) => ({ ...glyph, staff: 0 })),
-                ...(counterpart?.clefGlyphs ?? []).map((glyph) => ({ ...glyph, staff: 1 })),
-            ];
-            const beams = [...measure.beams, ...(counterpart?.beams ?? [])];
-            return { ...measure, events, clefGlyphs, beams };
-        }),
-    }));
+const systems = computed<GrandStaffSystem[]>(() => {
+  const from = props.fromSystem;
+  const to = from + props.systemsPerPage;
+  return mergeGrandStaffSystems(layout.value.systems.up.slice(from, to), layout.value.systems.down.slice(from, to));
 });
 const height = computed(() => systems.value.length * layout.value.systemHeight + lineGap.value * 3);
 const ariaLabel = computed(() => t('scorePage.aria', { from: props.fromSystem + 1 }));
 
 /** 小节号 -> 起始 tick（用于定位力度记号）。 */
 const measureStarts = computed<number[]>(() => {
-    const starts: number[] = [];
-    let tick = 0;
-    for (const measure of props.score.parts[0]?.measures ?? []) {
-        starts.push(tick);
-        tick += measure.lengthTicks;
-    }
-    return starts;
+  const starts: number[] = [];
+  let tick = 0;
+  for (const measure of props.score.parts[0]?.measures ?? []) {
+    starts.push(tick);
+    tick += measure.lengthTicks;
+  }
+  return starts;
 });
 
 /** 取某小节里某个声部的事件（staff 0 = 上谱表，1 = 下谱表）。 */
 function eventsOf(measure: { events: EventPlacement[] }, staff: number): EventPlacement[] {
-    return measure.events.filter((placement) => placement.staff === staff);
+  return measure.events.filter(placement => placement.staff === staff);
 }
 
 /** 一个事件需要的全部加线（和弦取并集，避免同一位置重复画）。 */
 function ledgersOf(placement: EventPlacement): number[] {
-    const steps = new Set<number>();
-    for (const pitch of placement.pitches) for (const step of pitch.ledgers) steps.add(step);
-    return [...steps].sort((a, b) => a - b);
+  const steps = new Set<number>();
+  for (const pitch of placement.pitches) for (const step of pitch.ledgers) steps.add(step);
+  return [...steps].sort((a, b) => a - b);
 }
 
 /** 全音阶步进 -> 系统内的 y 坐标。 */
 function staffY(staff: number, step: number, system: SystemPlacement): number {
-    const top = system.staffLines[staff === 0 ? 'upper' : 'lower'][0]!;
-    return top + (8 - step) * (lineGap.value / 2);
+  const top = system.staffLines[staff === 0 ? 'upper' : 'lower'][0]!;
+  return top + (8 - step) * (lineGap.value / 2);
 }
 
 /** 事件 id -> 它所在的符杠组（渲染符干时要延伸到杠上）。 */
 const beamIndex = computed(() => {
-    const map = new Map<string, { beam: import('@/composables/render/scoreLayout').BeamPlacement; system: SystemPlacement }>();
-    for (const system of systems.value) {
-        for (const measure of system.measures) {
-            for (const beam of measure.beams) {
-                for (const item of beam.events) map.set(item.eventId, { beam, system });
-            }
-        }
+  const map = new Map<
+    string,
+    { beam: import('@/composables/render/scoreLayout').BeamPlacement; system: SystemPlacement }
+  >();
+  for (const system of systems.value) {
+    for (const measure of system.measures) {
+      for (const beam of measure.beams) {
+        for (const item of beam.events) map.set(item.eventId, { beam, system });
+      }
     }
-    return map;
+  }
+  return map;
 });
 
 /**
@@ -400,63 +410,62 @@ const beamIndex = computed(() => {
  * 坐标用「符干尖端」而不是符头中心，视觉上才像连在一起。
  */
 function beamSegments(
-    measure: { beams: Array<import('@/composables/render/scoreLayout').BeamPlacement> },
-    system: SystemPlacement,
+  measure: { beams: Array<import('@/composables/render/scoreLayout').BeamPlacement> },
+  system: SystemPlacement
 ): Array<{ x1: number; x2: number; y: number; primary: boolean }> {
-    const out: Array<{ x1: number; x2: number; y: number; primary: boolean }> = [];
-    for (const beam of measure.beams) {
-        if (beam.events.length < 2) continue;
-        const stemX = (x: number): number =>
-            x + (beam.direction === 'up' ? lineGap.value * 0.6 : -lineGap.value * 0.6);
-        const y = staffY(beam.staff, beam.step, system);
-        const xs = beam.events.map((item) => stemX(item.x));
-        out.push({ x1: Math.min(...xs), x2: Math.max(...xs), y, primary: true });
-        for (let index = 1; index < beam.flags; index += 1) {
-            const inner = beam.events.filter((item) => item.flags > index);
-            if (!inner.length) continue;
-            const innerXs = inner.map((item) => stemX(item.x));
-            out.push({
-                x1: Math.min(...innerXs),
-                x2: Math.max(...innerXs),
-                y: y + (beam.direction === 'up' ? lineGap.value * 0.75 * index : -lineGap.value * 0.75 * index),
-                primary: false,
-            });
-        }
+  const out: Array<{ x1: number; x2: number; y: number; primary: boolean }> = [];
+  for (const beam of measure.beams) {
+    if (beam.events.length < 2) continue;
+    const stemX = (x: number): number => x + (beam.direction === 'up' ? lineGap.value * 0.6 : -lineGap.value * 0.6);
+    const y = staffY(beam.staff, beam.step, system);
+    const xs = beam.events.map(item => stemX(item.x));
+    out.push({ x1: Math.min(...xs), x2: Math.max(...xs), y, primary: true });
+    for (let index = 1; index < beam.flags; index += 1) {
+      const inner = beam.events.filter(item => item.flags > index);
+      if (!inner.length) continue;
+      const innerXs = inner.map(item => stemX(item.x));
+      out.push({
+        x1: Math.min(...innerXs),
+        x2: Math.max(...innerXs),
+        y: y + (beam.direction === 'up' ? lineGap.value * 0.75 * index : -lineGap.value * 0.75 * index),
+        primary: false
+      });
     }
-    return out;
+  }
+  return out;
 }
 
 /** 音高 -> 步进（用于装饰音）。 */
 function stepOfMidi(midi: number, staff: number): number {
-    const clef = staff === 0 ? layout.value.clefs.up : layout.value.clefs.down;
-    const fifths = props.score.parts[staff === 0 ? 0 : 1]?.measures[0]?.keySignature ?? 0;
-    return staffStep(midi, clef, fifths);
+  const clef = staff === 0 ? layout.value.clefs.up : layout.value.clefs.down;
+  const fifths = props.score.parts[staff === 0 ? 0 : 1]?.measures[0]?.keySignature ?? 0;
+  return staffStep(midi, clef, fifths);
 }
 
 /** 时值 -> 符头 / 符尾信息。 */
 function symbolOf(event: NoteEvent) {
-    return noteSymbol(event.duration, event.tuplet);
+  return noteSymbol(event.duration, event.tuplet);
 }
 
 /** 临时记号 -> 字符。 */
 function accidentalGlyph(accidental: string): string {
-    switch (accidental) {
-        case 'flat':
-            return '♭';
-        case 'sharp':
-            return '♯';
-        case 'double-flat':
-            return '𝄫';
-        case 'double-sharp':
-            return '𝄪';
-        default:
-            return '♮';
-    }
+  switch (accidental) {
+    case 'flat':
+      return '♭';
+    case 'sharp':
+      return '♯';
+    case 'double-flat':
+      return '𝄫';
+    case 'double-sharp':
+      return '𝄪';
+    default:
+      return '♮';
+  }
 }
 
 /** 连音数字。 */
 function tupletNumber(tuplet: TupletMark): string {
-    return tuplet.num === 2 ? '3' : String(tuplet.den);
+  return tuplet.num === 2 ? '3' : String(tuplet.den);
 }
 
 /**
@@ -466,144 +475,148 @@ function tupletNumber(tuplet: TupletMark): string {
  * 标准位置（高音谱表第一个降号在第三线 B4，低音谱表在第二线 B2）。
  */
 const FLAT_STEPS: Record<'treble' | 'bass', number[]> = {
-    // B  E  A  D  G  C  F
-    treble: [4, 7, 3, 6, 2, 5, 1],
-    bass: [2, 5, 1, 4, 0, 3, -1],
+  // B  E  A  D  G  C  F
+  treble: [4, 7, 3, 6, 2, 5, 1],
+  bass: [2, 5, 1, 4, 0, 3, -1]
 };
 const SHARP_STEPS: Record<'treble' | 'bass', number[]> = {
-    // F  C  G  D  A  E  B
-    treble: [8, 5, 9, 6, 3, 7, 4],
-    bass: [6, 3, 7, 4, 1, 5, 2],
+  // F  C  G  D  A  E  B
+  treble: [8, 5, 9, 6, 3, 7, 4],
+  bass: [6, 3, 7, 4, 1, 5, 2]
 };
 
 function keySignatureGlyphs(system: SystemPlacement): Array<{ y: number; column: number; char: string }> {
-    const fifths = system.keySignature;
-    if (fifths === 0) return [];
-    const count = Math.min(7, Math.abs(fifths));
-    const table = fifths > 0 ? SHARP_STEPS : FLAT_STEPS;
-    const char = fifths > 0 ? '♯' : '♭';
-    const out: Array<{ y: number; column: number; char: string }> = [];
-    for (let staff = 0; staff < 2; staff += 1) {
-        // 换谱号后行首的调号必须按本系统实际的谱号排位置（低音谱号的高音谱表是真实存在的）
-        const clef = staff === 0 ? system.clefs.upper : system.clefs.lower;
-        const column = clef === 'bass' ? table.bass : table.treble;
-        for (let index = 0; index < count; index += 1) {
-            const step = column[index] ?? 0;
-            out.push({
-                y: staffY(staff, step, system) + lineGap.value * 0.72,
-                column: index,
-                char,
-            });
-        }
+  const fifths = system.keySignature;
+  if (fifths === 0) return [];
+  const count = Math.min(7, Math.abs(fifths));
+  const table = fifths > 0 ? SHARP_STEPS : FLAT_STEPS;
+  const char = fifths > 0 ? '♯' : '♭';
+  const out: Array<{ y: number; column: number; char: string }> = [];
+  for (let staff = 0; staff < 2; staff += 1) {
+    // 换谱号后行首的调号必须按本系统实际的谱号排位置（低音谱号的高音谱表是真实存在的）
+    const clef = staff === 0 ? system.clefs.upper : system.clefs.lower;
+    const column = clef === 'bass' ? table.bass : table.treble;
+    for (let index = 0; index < count; index += 1) {
+      const step = column[index] ?? 0;
+      out.push({
+        y: staffY(staff, step, system) + lineGap.value * 0.72,
+        column: index,
+        char
+      });
     }
-    return out;
+  }
+  return out;
 }
 
 /** 符干与符尾（按声部/位置决定方向；被连杠的音符不画符尾，符干伸到杠上）。 */
 function stemOf(placement: EventPlacement, system: SystemPlacement) {
-    const symbol = symbolOf(placement.event);
-    if (symbol.name === 'whole') return { needed: false, x: 0, y1: 0, y2: 0, flags: [] as string[] };
-    const steps = placement.pitches.map((pitch) => pitch.step);
-    const highest = steps.length ? Math.max(...steps) : 4;
-    const lowest = steps.length ? Math.min(...steps) : 4;
-    const beamed = beamIndex.value.get(placement.event.id);
-    // 声部 0 向上（除极高位），其他声部向下；连杠组用组内统一方向
-    const down = beamed ? beamed.beam.direction === 'down' : placement.voice > 0 || lowest >= 5;
-    const x = placement.x + (down ? -lineGap.value * 0.6 : lineGap.value * 0.6);
-    const stemLength = lineGap.value * 3.2;
-    const anchorStep = down ? highest : lowest;
-    const y1 = staffY(placement.staff, anchorStep, system);
-    // 连杠时符干必须够到杠所在的位置
-    const y2 = beamed
-        ? staffY(placement.staff, beamed.beam.step, system)
-        : down
-          ? y1 + stemLength
-          : y1 - stemLength;
-    const flags: string[] = [];
-    if (!beamed) {
-        for (let index = 0; index < symbol.flags; index += 1) {
-            const offset = index * lineGap.value * 0.62;
-            const tipY = down ? y2 + offset : y2 - offset;
-            const direction = down ? 1 : -1;
-            flags.push(
-                `M ${x} ${tipY} C ${x + lineGap.value * direction * 0.9} ${tipY + lineGap.value * direction * 0.5}, ${x + lineGap.value * direction * 0.8} ${tipY + lineGap.value * direction * 1.5}, ${x + lineGap.value * direction * 0.15} ${tipY + lineGap.value * direction * 1.7}`,
-            );
-        }
+  const symbol = symbolOf(placement.event);
+  if (symbol.name === 'whole') return { needed: false, x: 0, y1: 0, y2: 0, flags: [] as string[] };
+  const steps = placement.pitches.map(pitch => pitch.step);
+  const highest = steps.length ? Math.max(...steps) : 4;
+  const lowest = steps.length ? Math.min(...steps) : 4;
+  const beamed = beamIndex.value.get(placement.event.id);
+  // 声部 0 向上（除极高位），其他声部向下；连杠组用组内统一方向
+  const down = beamed ? beamed.beam.direction === 'down' : placement.voice > 0 || lowest >= 5;
+  const x = placement.x + (down ? -lineGap.value * 0.6 : lineGap.value * 0.6);
+  const stemLength = lineGap.value * 3.2;
+  const anchorStep = down ? highest : lowest;
+  const y1 = staffY(placement.staff, anchorStep, system);
+  // 连杠时符干必须够到杠所在的位置
+  const y2 = beamed ? staffY(placement.staff, beamed.beam.step, system) : down ? y1 + stemLength : y1 - stemLength;
+  const flags: string[] = [];
+  if (!beamed) {
+    for (let index = 0; index < symbol.flags; index += 1) {
+      const offset = index * lineGap.value * 0.62;
+      const tipY = down ? y2 + offset : y2 - offset;
+      const direction = down ? 1 : -1;
+      flags.push(
+        `M ${x} ${tipY} C ${x + lineGap.value * direction * 0.9} ${tipY + lineGap.value * direction * 0.5}, ${x + lineGap.value * direction * 0.8} ${tipY + lineGap.value * direction * 1.5}, ${x + lineGap.value * direction * 0.15} ${tipY + lineGap.value * direction * 1.7}`
+      );
     }
-    return { needed: true, x, y1, y2, flags };
+  }
+  return { needed: true, x, y1, y2, flags };
 }
 
 /** 休止符图形。 */
 function restPath(placement: EventPlacement, system: SystemPlacement): string {
-    const symbol = symbolOf(placement.event);
-    const x = placement.x - lineGap.value * 0.5;
-    const midY = staffY(placement.staff, 4, system);
-    if (symbol.name === 'whole' || symbol.name === 'half') {
-        // 全休止挂在第 4 线下方，二分休止坐在第 3 线上
-        const y = symbol.name === 'whole' ? staffY(placement.staff, 6, system) : staffY(placement.staff, 4, system) - lineGap.value * 0.42;
-        return `M ${x} ${y} L ${x + lineGap.value} ${y} L ${x + lineGap.value} ${y + lineGap.value * 0.42} L ${x} ${y + lineGap.value * 0.42} Z`;
-    }
-    // 四分 / 八分 / 十六分：用折线画一个小小的「闪电」
-    const height = lineGap.value * 2;
-    const top = midY - height * 0.55;
-    return `M ${x + lineGap.value * 0.55} ${top} L ${x + lineGap.value * 0.1} ${top + height * 0.45} L ${x + lineGap.value * 0.6} ${top + height * 0.55} L ${x + lineGap.value * 0.15} ${top + height} L ${x + lineGap.value * 0.62} ${top + height * 0.62} L ${x + lineGap.value * 0.25} ${top + height * 0.5} L ${x + lineGap.value * 0.7} ${top} Z`;
+  const symbol = symbolOf(placement.event);
+  const x = placement.x - lineGap.value * 0.5;
+  const midY = staffY(placement.staff, 4, system);
+  if (symbol.name === 'whole' || symbol.name === 'half') {
+    // 全休止挂在第 4 线下方，二分休止坐在第 3 线上
+    const y =
+      symbol.name === 'whole'
+        ? staffY(placement.staff, 6, system)
+        : staffY(placement.staff, 4, system) - lineGap.value * 0.42;
+    return `M ${x} ${y} L ${x + lineGap.value} ${y} L ${x + lineGap.value} ${y + lineGap.value * 0.42} L ${x} ${y + lineGap.value * 0.42} Z`;
+  }
+  // 四分 / 八分 / 十六分：用折线画一个小小的「闪电」
+  const height = lineGap.value * 2;
+  const top = midY - height * 0.55;
+  return `M ${x + lineGap.value * 0.55} ${top} L ${x + lineGap.value * 0.1} ${top + height * 0.45} L ${x + lineGap.value * 0.6} ${top + height * 0.55} L ${x + lineGap.value * 0.15} ${top + height} L ${x + lineGap.value * 0.62} ${top + height * 0.62} L ${x + lineGap.value * 0.25} ${top + height * 0.5} L ${x + lineGap.value * 0.7} ${top} Z`;
 }
 
 /** 延音线：连到下一个同音高事件的弧线。 */
 function tiePath(placement: EventPlacement, system: SystemPlacement): string | null {
-    const tied = placement.pitches.find((pitch) => pitch.tieToNext);
-    if (!tied) return null;
-    const nextX = findNextX(placement, system);
-    if (nextX === null) return null;
-    const y = staffY(placement.staff, tied.step, system) + (tied.step < 4 ? lineGap.value * 0.9 : -lineGap.value * 0.9);
-    const direction = tied.step < 4 ? 1 : -1;
-    const x1 = placement.x + lineGap.value * 0.75;
-    const x2 = nextX - lineGap.value * 0.75;
-    const control = y + direction * lineGap.value * 0.9;
-    return `M ${x1} ${y} Q ${(x1 + x2) / 2} ${control} ${x2} ${y}`;
+  const tied = placement.pitches.find(pitch => pitch.tieToNext);
+  if (!tied) return null;
+  const nextX = findNextX(placement, system);
+  if (nextX === null) return null;
+  const y = staffY(placement.staff, tied.step, system) + (tied.step < 4 ? lineGap.value * 0.9 : -lineGap.value * 0.9);
+  const direction = tied.step < 4 ? 1 : -1;
+  const x1 = placement.x + lineGap.value * 0.75;
+  const x2 = nextX - lineGap.value * 0.75;
+  const control = y + direction * lineGap.value * 0.9;
+  return `M ${x1} ${y} Q ${(x1 + x2) / 2} ${control} ${x2} ${y}`;
 }
 
 /** 找到同声部下一个事件的 x（跨小节也支持，找不到就用小节末尾）。 */
 function findNextX(placement: EventPlacement, system: SystemPlacement): number | null {
-    const flat = system.measures.flatMap((measure) => measure.events.filter((item) => item.voice === placement.voice && item.staff === placement.staff));
-    const index = flat.findIndex((item) => item.event.id === placement.event.id);
-    if (index >= 0 && index + 1 < flat.length) return flat[index + 1]!.x;
-    const measure = system.measures.find((item) => item.events.includes(placement));
-    return measure ? measure.barlineX : null;
+  const flat = system.measures.flatMap(measure =>
+    measure.events.filter(item => item.voice === placement.voice && item.staff === placement.staff)
+  );
+  const index = flat.findIndex(item => item.event.id === placement.event.id);
+  if (index >= 0 && index + 1 < flat.length) return flat[index + 1]!.x;
+  const measure = system.measures.find(item => item.events.includes(placement));
+  return measure ? measure.barlineX : null;
 }
 
 /** 系统里的力度记号（按 tick 定位到 x）。 */
 function dynamicsIn(system: SystemPlacement): Array<{ x: number; text: string }> {
-    const starts = measureStarts.value;
-    const measures = props.score.parts[0]?.measures ?? [];
-    const out: Array<{ x: number; text: string }> = [];
-    for (const mark of props.dynamics) {
-        for (const measure of system.measures) {
-            const start = starts[measure.index] ?? 0;
-            const length = measures[measure.index]?.lengthTicks ?? 1;
-            if (mark.tick < start || mark.tick >= start + length) continue;
-            if (measure.index !== system.measures[0]?.index && !system.measures.includes(measure)) continue;
-            const ratio = (mark.tick - start) / length;
-            out.push({ x: measure.x + DEFAULT_LAYOUT.measurePadding + ratio * (measure.width - DEFAULT_LAYOUT.measurePadding * 2), text: mark.text });
-            break;
-        }
+  const starts = measureStarts.value;
+  const measures = props.score.parts[0]?.measures ?? [];
+  const out: Array<{ x: number; text: string }> = [];
+  for (const mark of props.dynamics) {
+    for (const measure of system.measures) {
+      const start = starts[measure.index] ?? 0;
+      const length = measures[measure.index]?.lengthTicks ?? 1;
+      if (mark.tick < start || mark.tick >= start + length) continue;
+      if (measure.index !== system.measures[0]?.index && !system.measures.includes(measure)) continue;
+      const ratio = (mark.tick - start) / length;
+      out.push({
+        x: measure.x + DEFAULT_LAYOUT.measurePadding + ratio * (measure.width - DEFAULT_LAYOUT.measurePadding * 2),
+        text: mark.text
+      });
+      break;
     }
-    return out;
+  }
+  return out;
 }
 
 /** 大括号（双谱表左侧的连谱号）。 */
 function bracePath(system: SystemPlacement): string {
-    const x = headerWidth.value - lineGap.value * 0.9;
-    const top = system.staffLines.upper[0]!;
-    const bottom = system.staffLines.lower[4]!;
-    const middle = (top + bottom) / 2;
-    const bulge = lineGap.value * 0.6;
-    return `M ${x} ${top} C ${x - bulge} ${top + lineGap.value}, ${x - bulge} ${middle - lineGap.value}, ${x} ${middle} C ${x - bulge} ${middle + lineGap.value}, ${x - bulge} ${bottom - lineGap.value}, ${x} ${bottom}`;
+  const x = headerWidth.value - lineGap.value * 0.9;
+  const top = system.staffLines.upper[0]!;
+  const bottom = system.staffLines.lower[4]!;
+  const middle = (top + bottom) / 2;
+  const bulge = lineGap.value * 0.6;
+  return `M ${x} ${top} C ${x - bulge} ${top + lineGap.value}, ${x - bulge} ${middle - lineGap.value}, ${x} ${middle} C ${x - bulge} ${middle + lineGap.value}, ${x - bulge} ${bottom - lineGap.value}, ${x} ${bottom}`;
 }
 
 /** 是否高亮（当前播放位置）。 */
 function isHighlighted(eventId: string): boolean {
-    return props.highlighted.includes(eventId);
+  return props.highlighted.includes(eventId);
 }
 
 /** 测试 / 调试用：把排版结果暴露出来。 */
@@ -612,35 +625,35 @@ defineExpose({ layout, systems, width, height });
 
 <style lang="scss" scoped>
 .score-page {
-    width: 100%;
-    height: auto;
-    background: #fff;
-    display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+  display: block;
 
-    .glyph {
-        font-family: 'Bravura', 'Segoe UI Symbol', 'DejaVu Serif', serif;
-        fill: #000;
-        user-select: none;
-    }
+  .glyph {
+    font-family: 'Bravura', 'Segoe UI Symbol', 'DejaVu Serif', serif;
+    fill: #000;
+    user-select: none;
+  }
 
-    .measure-number {
-        fill: #888;
-        font-family: 'Segoe UI', sans-serif;
-        user-select: none;
-    }
+  .measure-number {
+    fill: #888;
+    font-family: 'Segoe UI', sans-serif;
+    user-select: none;
+  }
 
-    .time {
-        font-weight: 600;
-        text-anchor: middle;
-    }
+  .time {
+    font-weight: 600;
+    text-anchor: middle;
+  }
 
-    .dynamic {
-        font-style: italic;
-        font-family: 'Times New Roman', serif;
-    }
+  .dynamic {
+    font-style: italic;
+    font-family: 'Times New Roman', serif;
+  }
 
-    .tuplet {
-        font-style: italic;
-    }
+  .tuplet {
+    font-style: italic;
+  }
 }
 </style>

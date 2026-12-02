@@ -8,6 +8,7 @@
       "files": [
         "tests/beaming.test.mjs",
         "tests/dynamics.test.mjs",
+        "tests/grandStaffClefs.test.mjs",
         "tests/i18n.test.mjs",
         "tests/scoreLayout.test.mjs",
         "tests/scoreModel.test.mjs",
