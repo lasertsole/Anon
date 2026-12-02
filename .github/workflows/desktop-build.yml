@@ -22,9 +22,13 @@
 # easy to get wrong later; pinning `dev` makes both trigger paths build the
 # exact same tree. `main` is never checked out, and must not be.
 #
-# WHY ONE INSTALLER PER PLATFORM: Tauri cannot cross-compile a desktop bundle
+# WHY ONE LEG PER PLATFORM: Tauri cannot cross-compile a desktop bundle
 # (the Rust shell links the host webview), so every OS builds its own native
-# package: .deb on Linux, .dmg on macOS, NSIS .exe on Windows.
+# packages. Linux deliberately ships TWO: a small .deb that uses the system's
+# libwebkit2gtk-4.1 / libgtk-3 (good for machines that already have them), and
+# a self-contained .AppImage (~80 MB) that bundles those libraries for a clean
+# machine. Publishing only the .deb would make the ~4 MB installer look "too
+# small" and leave users without a dependency-free option.
 
 name: Desktop build
 
@@ -55,14 +59,18 @@ jobs:
           # `targets: ["deb", "appimage"]` - that list is Linux-only, and a
           # macOS/Windows leg would fail trying to build a .deb. `--bundles`
           # overrides the config per leg without touching the checked-in file.
+          # The Linux leg asks for BOTH formats in one compile: the Rust shell
+          # is built once, then Tauri runs both bundlers over the same binary.
           # `target` is the host triple (no cross-compilation); it labels the
           # artifact, it is not passed to cargo.
           - os: ubuntu-24.04-arm
             platform: linux
             arch: arm64
             target: aarch64-unknown-linux-gnu
-            bundle: deb
-            artifact_glob: src-tauri/target/release/bundle/deb/*.deb
+            bundle: deb,appimage
+            artifact_glob: |
+              src-tauri/target/release/bundle/deb/*.deb
+              src-tauri/target/release/bundle/appimage/*.AppImage
           - os: macos-15
             platform: macos
             arch: arm64
@@ -126,11 +134,20 @@ jobs:
       - name: Build the installer
         run: pnpm tauri build --bundles ${{ matrix.bundle }}
 
+      # Fail the leg here rather than publishing a deb-only Release: the
+      # AppImage is the dependency-bearing package users need on clean Linux.
+      - name: Verify Linux packages
+        if: matrix.platform == 'linux'
+        run: |
+          test -n "$(find src-tauri/target/release/bundle/deb -name '*.deb' -print -quit)"
+          test -n "$(find src-tauri/target/release/bundle/appimage -name '*.AppImage' -print -quit)"
+          ls -lh src-tauri/target/release/bundle/deb/*.deb src-tauri/target/release/bundle/appimage/*.AppImage
+
       - uses: actions/upload-artifact@v4
         with:
           name: anon-score-${{ matrix.platform }}-${{ matrix.arch }}
-          # One glob per leg, selected by the matrix row above, so a leg can
-          # only ever upload the package its own bundler produced.
+          # Globs selected by the matrix row above, so a leg can only ever
+          # upload packages its own bundler produced (Linux: deb + AppImage).
           path: ${{ matrix.artifact_glob }}
           retention-days: 90
           if-no-files-found: error
