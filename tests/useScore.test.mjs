@@ -3,11 +3,11 @@
  *
  * 覆盖：
  *  1) setBpm 的 40..300 夹取、四舍五入、非有限值忽略；
- *  2) reset 的现状（示例旋律 / 清空记号 / 清空选中 / BPM 回默认）。
+ *  2) reset 恢复示例旋律 / 清空记号 / 清空选中 / BPM 回默认，
+ *     并把 `keyboardAddsNote` / `selectedDuration` 一并恢复默认值。
  *
- * 特别说明：reset **没有**重置 `keyboardAddsNote` / `selectedDuration`。本批只记录
- * 现状、不在这里修（见 TODO 报告）。如果以后有人补上重置，这个用例会失败并提醒
- * 同步更新报告，而不是让行为悄悄变化。
+ * reset 是「回到初始状态」，弹奏模式与时值属于同一份编辑器状态，
+ * 因此这里断言它们真的被重置（旧版只记录「未重置」的现状，已随修复更新）。
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -52,7 +52,7 @@ describe('setBpm 夹取到 40..300', () => {
   });
 });
 
-describe('reset 的现状', () => {
+describe('reset 回到初始状态', () => {
   it('恢复示例旋律、清空记号与选中、BPM 回 120', () => {
     // 先把状态改脏
     score.setBpm(200);
@@ -67,14 +67,14 @@ describe('reset 的现状', () => {
     assert.equal(score.notes.value.length, createSampleMelody().length, 'reset 后应恢复示例旋律');
   });
 
-  it('现状记录：reset 不重置 keyboardAddsNote / selectedDuration', () => {
+  it('重置 keyboardAddsNote / selectedDuration 为默认值', () => {
     // useScore 把这两个 ref 原样暴露（非 readonly），可以直接改
     score.keyboardAddsNote.value = false;
     score.selectedDuration.value = 'eighth';
 
     score.reset();
 
-    assert.equal(score.keyboardAddsNote.value, false, 'reset 目前不会重置 keyboardAddsNote');
-    assert.equal(score.selectedDuration.value, 'eighth', 'reset 目前不会重置 selectedDuration');
+    assert.equal(score.keyboardAddsNote.value, true, 'reset 后 keyboardAddsNote 应回到默认 true');
+    assert.equal(score.selectedDuration.value, 'quarter', "reset 后 selectedDuration 应回到默认 'quarter'");
   });
 });

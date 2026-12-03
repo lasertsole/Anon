@@ -223,16 +223,8 @@ export function markKey(part: string, measure: number, offsetQuarters: number, t
   return `${part}:${measure}:${Math.round(offsetQuarters * ticksPerQuarter)}`;
 }
 
-/** 取一个小节的起始 tick 表（索引 = 小节号 0-based）。 */
-export function measureStartTicks(score: Score): number[] {
-  const starts: number[] = [];
-  let tick = 0;
-  for (const measure of score.parts[0]?.measures ?? []) {
-    starts.push(tick);
-    tick += measure.lengthTicks;
-  }
-  return starts;
-}
+/** 取一个小节的起始 tick 表（索引 = 小节号 0-based）；单一来源在 scoreModel。 */
+export { measureStartTicks } from '../scoreModel.ts';
 
 /** 按 0-based 小节号取小节。 */
 export function measureAt(score: Score, index: number): Measure | undefined {

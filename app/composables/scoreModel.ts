@@ -253,6 +253,22 @@ export function measureStartTick(score: Score, index: number): number {
   return tick;
 }
 
+/**
+ * 每个小节（0-based）的起始 tick 数组。
+ *
+ * 测试与构建脚本过去各自手抄同一段累加循环；统一从这里导出，
+ * 避免「一处改了长度算法、另一处没跟上」的静默漂移。
+ */
+export function measureStartTicks(score: Score): number[] {
+  const starts: number[] = [];
+  let tick = 0;
+  for (const measure of firstPartMeasures(score)) {
+    starts.push(tick);
+    tick += measure.lengthTicks;
+  }
+  return starts;
+}
+
 /** 取主声部的小节数组（各声部小节数一致，取第一个即可）。 */
 export function firstPartMeasures(score: Score): Measure[] {
   return score.parts[0]?.measures ?? [];

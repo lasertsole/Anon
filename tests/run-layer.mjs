@@ -23,9 +23,12 @@
  * 退出码：0 = 选中的层全绿；1 = 至少一层失败。
  *
  * 注意：`files` 用 `node --test` 跑（node 默认每个文件一个子进程，天然进程隔离）；
- * `scripts` 里的文件自带计数器与退出码（如 repeatNavigation.test.mjs 打印
- * `12/12 passed` 并 process.exit(1)），必须用 `node <file>` 直接跑，否则
- * `node --test` 只会把它当成 1 个不透明的用例，内部的 12 条断言数不出来。
+ * `scripts` 里的文件按 `node <file>` 直接执行（适合将来需要自定义退出码的独立运行器）。
+ * 两类的**摘要解析按 `kind` 显式分派**，不靠「结果数组第几位」猜——某一层出现多个
+ * `node --test` 批次或 `scripts` 排在 `files` 前面时，计数不会串到错误的 parser 上。
+ * 目前所有测试文件（含 repeatNavigation）都是标准 `node:test`，所以两种 kind 共用
+ * `node --test` 的尾部摘要格式；新增非 `node:test` 的脚本必须先给它自己的 parser，
+ * 否则宁可报「未解析到计数」也不静默套用错误格式。
  */
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -37,7 +40,7 @@ const REPO_ROOT = path.dirname(TESTS_DIR);
 const MANIFEST_PATH = path.join(TESTS_DIR, 'manifest', 'layers.json');
 
 /** 读取并做静态校验：字段齐全、文件存在、无重复、无遗漏。 */
-function loadManifest() {
+export function loadManifest() {
   const raw = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'));
   const layers = raw.layers;
   if (!Array.isArray(layers) || layers.length === 0) {
@@ -76,7 +79,7 @@ function loadManifest() {
 }
 
 /** 从 `node --test` 的尾部摘要里取 tests / pass / fail（取最后一次出现）。 */
-function parseNodeTestSummary(output) {
+export function parseNodeTestSummary(output) {
   const pick = key => {
     const matches = [...output.matchAll(new RegExp(`^# ${key} (\\d+)$`, 'gm'))];
     return matches.length > 0 ? Number(matches.at(-1)[1]) : null;
@@ -84,15 +87,26 @@ function parseNodeTestSummary(output) {
   return { tests: pick('tests'), pass: pick('pass'), fail: pick('fail') };
 }
 
-/** 自定义 runner 打印的是 `<n>/<m> passed`。 */
-function parseCustomSummary(output) {
-  const matches = [...output.matchAll(/(\d+)\/(\d+) passed/g)];
-  if (matches.length === 0) return { tests: null, pass: null, fail: null };
-  const [, passed, total] = matches.at(-1);
-  return { tests: Number(total), pass: Number(passed), fail: Number(total) - Number(passed) };
+/**
+ * 按子进程类型（`kind`）选解析器。
+ *
+ * - `node-test`：`node --test` 批次；
+ * - `script`：`node <file>` 独立脚本，当前约定同样输出 `node:test` 摘要
+ *   （repeatNavigation 已迁移为标准 node:test）。
+ *
+ * 未知 kind 直接抛错：宁可让配置错误显形，也不猜格式把计数算错。
+ */
+export function parseSummary(entry) {
+  switch (entry.kind) {
+    case 'node-test':
+    case 'script':
+      return parseNodeTestSummary(entry.output);
+    default:
+      throw new Error(`未知的测试进程类型：${entry.kind}`);
+  }
 }
 
-function run(cmd, args, label) {
+function run(cmd, args, label, kind) {
   const started = Date.now();
   const result = spawnSync(cmd, args, {
     cwd: REPO_ROOT,
@@ -107,7 +121,18 @@ function run(cmd, args, label) {
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   const status = result.status === 0 ? 'ok' : `FAIL (exit ${result.status ?? 'signal'})`;
   console.log(`\n── ${label}: ${status} in ${seconds}s\n`);
-  return { ok: result.status === 0, output, seconds: Number(seconds) };
+  return { kind, ok: result.status === 0, output, seconds: Number(seconds) };
+}
+
+/**
+ * 汇总一批子进程结果（纯函数，供 runLayer 与守门测试共用）。
+ * 分派只看 `entry.kind`，与数组顺序、`files`/`scripts` 的先后无关。
+ */
+export function summarizeResults(results) {
+  const ok = results.every(entry => entry.ok);
+  const numbers = results.map(parseSummary);
+  const sum = key => numbers.reduce((total, entry) => total + (entry[key] ?? 0), 0);
+  return { ok, tests: sum('tests'), pass: sum('pass'), fail: sum('fail') };
 }
 
 function runLayer(layer) {
@@ -116,21 +141,19 @@ function runLayer(layer) {
 
   if (layer.files.length > 0) {
     results.push(
-      run(process.execPath, ['--test', ...layer.files], `${layer.name}: node --test (${layer.files.length} files)`)
+      run(
+        process.execPath,
+        ['--test', ...layer.files],
+        `${layer.name}: node --test (${layer.files.length} files)`,
+        'node-test'
+      )
     );
   }
   for (const script of layer.scripts) {
-    results.push(run(process.execPath, [script], `${layer.name}: node ${script}`));
+    results.push(run(process.execPath, [script], `${layer.name}: node ${script}`, 'script'));
   }
 
-  const ok = results.every(entry => entry.ok);
-  const numbers = results.map((entry, index) => {
-    const isCustom = index > 0 || layer.files.length === 0;
-    const parsed = isCustom ? parseCustomSummary(entry.output) : parseNodeTestSummary(entry.output);
-    return parsed;
-  });
-  const sum = key => numbers.reduce((total, entry) => total + (entry[key] ?? 0), 0);
-  return { layer: layer.name, ok, tests: sum('tests'), pass: sum('pass'), fail: sum('fail') };
+  return { layer: layer.name, ...summarizeResults(results) };
 }
 
 function main() {
@@ -179,4 +202,6 @@ function main() {
   console.log('\n全部通过。');
 }
 
-main();
+// 作为脚本直接运行时才执行 main；被测试 import 时只暴露纯函数。
+const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : '';
+if (invokedPath === fileURLToPath(import.meta.url)) main();

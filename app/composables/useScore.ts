@@ -103,10 +103,14 @@ const marks = ref<RepeatMark[]>(loadMarks());
 /** 当前乐谱的速度（每分钟拍数），与谱面一起持久化。 */
 const bpm = ref<number>(loadBpm());
 const selectedId = ref<string | null>(null);
+/** 弹奏模式的默认值：键盘按键时同时把音符加入谱面。 */
+const DEFAULT_KEYBOARD_ADDS_NOTE = true;
+/** 新增音符的默认时值。 */
+const DEFAULT_SELECTED_DURATION: NoteDuration = 'quarter';
 /** 弹奏模式：键盘按键时是否同时把音符加入谱面。 */
-const keyboardAddsNote = ref<boolean>(true);
+const keyboardAddsNote = ref<boolean>(DEFAULT_KEYBOARD_ADDS_NOTE);
 /** 新增音符使用的时值。 */
-const selectedDuration = ref<NoteDuration>('quarter');
+const selectedDuration = ref<NoteDuration>(DEFAULT_SELECTED_DURATION);
 
 function persist(): void {
   storageSet(SCORE_STORAGE_KEY, JSON.stringify(notes.value));
@@ -296,12 +300,14 @@ function toggleMark(
   return addMark({ type, index: target, ...extra });
 }
 
-/** 重置为示例旋律，BPM 跟随该谱恢复默认。 */
+/** 重置为示例旋律，BPM / 弹奏模式 / 时值都回到默认。 */
 function reset(): void {
   notes.value = createSampleMelody();
   marks.value = [];
   selectedId.value = null;
   bpm.value = DEFAULT_BPM;
+  keyboardAddsNote.value = DEFAULT_KEYBOARD_ADDS_NOTE;
+  selectedDuration.value = DEFAULT_SELECTED_DURATION;
   persist();
 }
 
