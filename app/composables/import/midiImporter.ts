@@ -33,7 +33,7 @@ export interface MidiImportOptions {
   keySignature?: number;
   title?: string;
   composer?: string;
-  /** 每个声部最多分几个声部层（默认 4）。 */
+  /** 每个声部最多分几个声部层（期望上限；真正放不下时会新开声部并计入 `voiceOverflows`）。 */
   maxVoices?: number;
 }
 
@@ -46,6 +46,8 @@ export interface MidiImportStats {
   noteOns: number;
   /** 按小节线切开后的事件总数（含因延音线而多出的段）。 */
   segments: number;
+  /** 声部放不下时超出 `maxVoices` 新开声部的次数（0 = 没有溢出）。 */
+  voiceOverflows: number;
   /** 因跨小节而被切开的延音线段数。 */
   tiedSegments: number;
   /** 同一 onset 上最多同时几个音。 */
@@ -546,6 +548,7 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
   const parts: Part[] = [];
   let segmentsTotal = 0;
   let tiedTotal = 0;
+  let voiceOverflows = 0;
 
   for (let partIndex = 0; partIndex < partOrder.length; partIndex += 1) {
     const partId = partOrder[partIndex]!;
@@ -640,13 +643,13 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
       for (const chord of chords) {
         let voice = voiceEnds.findIndex(end => end <= chord.offset);
         if (voice < 0) {
-          if (voices.length < maxVoices) {
-            voice = voices.length;
-            voiceEnds.push(0);
-            voices.push([]);
-          } else {
-            voice = 0;
-          }
+          // 所有声部都还在响：新开一个声部。`maxVoices` 只是期望上限，
+          // 超过它也不能回退覆盖 voice 0 的 end——那会让同一 voice 内时间重叠，
+          // 破坏「同声部无时间重叠」不变式。
+          voice = voices.length;
+          voiceEnds.push(0);
+          voices.push([]);
+          if (voice >= maxVoices) voiceOverflows += 1;
         }
         voiceEnds[voice] = chord.offset + chord.ticks;
 
@@ -775,6 +778,7 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
     ticksPerQuarter,
     noteOns: parsed.notes.length,
     segments: segmentsTotal,
+    voiceOverflows,
     tiedSegments: tiedTotal,
     maxChord,
     minMidi,

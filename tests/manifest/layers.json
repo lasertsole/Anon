@@ -11,6 +11,7 @@
         "tests/dynamics.test.mjs",
         "tests/grandStaffClefs.test.mjs",
         "tests/i18n.test.mjs",
+        "tests/lyParser.test.mjs",
         "tests/scoreLayout.test.mjs",
         "tests/scoreModel.test.mjs",
         "tests/sustainPedal.test.mjs",

@@ -41,11 +41,11 @@ export const LEVEL_VELOCITY: Record<string, number> = {
   mp: 64,
   mf: 80,
   f: 96,
-  ff: 118,
+  ff: 118
 };
 
-/** 档位排序（用于计算「上一档 / 下一档」）。 */
-const LEVEL_ORDER = ['pp', 'mp', 'p', 'mf', 'f', 'ff'];
+/** 档位排序（用于计算「上一档 / 下一档」），必须与 `LEVEL_VELOCITY` 的强弱顺序一致。 */
+const LEVEL_ORDER = ['pp', 'p', 'mp', 'mf', 'f', 'ff'];
 
 /** 突强（sf）力度。 */
 const ACCENT_VELOCITY = 112;
@@ -87,8 +87,8 @@ export function tickOfMark(mark: DynamicMarkInput, options: DynamicShapeOptions)
   return base + Math.round(mark.offset * options.ticksPerQuarter);
 }
 
-/** 档位 -> 相邻档位。 */
-function stepLevel(level: string, direction: 1 | -1): string {
+/** 档位 -> 相邻档位（按 `LEVEL_ORDER` 的强弱顺序升降一档）。 */
+export function stepLevel(level: string, direction: 1 | -1): string {
   const index = LEVEL_ORDER.indexOf(level);
   if (index < 0) return level;
   const next = Math.min(LEVEL_ORDER.length - 1, Math.max(0, index + direction));
@@ -106,13 +106,9 @@ export function createDynamicShape(marks: DynamicMarkInput[], options: DynamicSh
   const defaultLevel = options.defaultLevel ?? 'mf';
   const fallbackMeasures = options.rampFallbackMeasures ?? 4;
 
-  const placed = marks
-    .map((mark) => ({ ...mark, tick: tickOfMark(mark, options) }))
-    .sort((a, b) => a.tick - b.tick);
+  const placed = marks.map(mark => ({ ...mark, tick: tickOfMark(mark, options) })).sort((a, b) => a.tick - b.tick);
 
-  const points: Array<{ tick: number; velocity: number }> = [
-    { tick: 0, velocity: LEVEL_VELOCITY[defaultLevel] ?? 80 },
-  ];
+  const points: Array<{ tick: number; velocity: number }> = [{ tick: 0, velocity: LEVEL_VELOCITY[defaultLevel] ?? 80 }];
   const accents: Array<{ tick: number; velocity: number }> = [];
   const placements: Array<{ tick: number; text: string; kind: DynamicMarkInput['kind'] }> = [];
   const markTexts: Array<{ tick: number; text: string }> = [];
@@ -145,7 +141,7 @@ export function createDynamicShape(marks: DynamicMarkInput[], options: DynamicSh
     if (mark.kind === 'ramp') {
       const direction: 1 | -1 = mark.text === 'cresc.' ? 1 : -1;
       // 渐变目标：下一个「档位」记号，否则按默认小节数推一档
-      const nextLevel = placed.slice(i + 1).find((candidate) => candidate.kind === 'level');
+      const nextLevel = placed.slice(i + 1).find(candidate => candidate.kind === 'level');
       const startVelocity = LEVEL_VELOCITY[currentLevel] ?? 80;
       const endTick = nextLevel ? nextLevel.tick : mark.tick + fallbackMeasures * Math.round(tpq * 4);
       const endLevel = nextLevel ? nextLevel.text : stepLevel(currentLevel, direction);
@@ -186,7 +182,7 @@ export function createDynamicShape(marks: DynamicMarkInput[], options: DynamicSh
   const velocityFor = (tick: number): number => {
     const base = velocityAt(tick);
     // 突强只作用于记号处的那个音（容差 1/16 拍，兼容和弦内的 tick 抖动）
-    const accent = accents.find((item) => Math.abs(item.tick - tick) <= Math.round(tpq / 4));
+    const accent = accents.find(item => Math.abs(item.tick - tick) <= Math.round(tpq / 4));
     return accent ? Math.max(base, accent.velocity) : base;
   };
 
@@ -195,9 +191,8 @@ export function createDynamicShape(marks: DynamicMarkInput[], options: DynamicSh
     accents,
     velocityAt,
     velocityFor,
-    markAt: (tick: number) =>
-      markTexts.find((item) => Math.abs(item.tick - tick) <= Math.round(tpq / 4))?.text,
-    placements,
+    markAt: (tick: number) => markTexts.find(item => Math.abs(item.tick - tick) <= Math.round(tpq / 4))?.text,
+    placements
   };
 }
 
@@ -210,5 +205,5 @@ export function countMarks(file: DynamicMarkFile): Record<string, number> {
 
 /** 文件中「单点档位 + 突强」的数量（= 谱面的 55 个力度记号）。 */
 export function countDynamicMarks(file: DynamicMarkFile): number {
-  return file.marks.filter((mark) => mark.kind === 'level' || mark.kind === 'accent').length;
+  return file.marks.filter(mark => mark.kind === 'level' || mark.kind === 'accent').length;
 }

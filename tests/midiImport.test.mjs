@@ -9,13 +9,55 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { importMidi, detectPickupTicks } from '../app/composables/import/midiImporter.ts';
-import { countNoteEvents, countPitches, maxChordSize, measureCount, pitchRange } from '../app/composables/scoreModel.ts';
+import { maxChordSize, measureCount, pitchRange } from '../app/composables/scoreModel.ts';
 import { measureTimings, totalSeconds } from '../app/composables/scoreTimeline.ts';
 
-const DATA = new Uint8Array(
-  readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)),
-);
+const DATA = new Uint8Array(readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)));
 const { score, stats } = importMidi(DATA);
+
+/** 拼一个最小 SMF：一个 4/4 小节，`notes` 里每个音都从 tick 0 开始、时值不同。 */
+function buildOverlapMidi(notes) {
+  const ppq = 480;
+  const bytes = [];
+  const vlq = value => {
+    const out = [value & 0x7f];
+    let rest = value >> 7;
+    while (rest > 0) {
+      out.unshift((rest & 0x7f) | 0x80);
+      rest >>= 7;
+    }
+    return out;
+  };
+  // 事件（tick, 字节序列），按 tick 升序；note-off 排在 note-on 之后
+  const events = [[0, [0xff, 0x58, 0x04, 0x04, 0x02, 0x18, 0x08]]];
+  for (const note of notes) {
+    events.push([0, [0x90 | note.channel, note.midi, 100]]);
+    events.push([note.ticks, [0x80 | note.channel, note.midi, 0]]);
+  }
+  events.push([ppq * 4, [0xff, 0x2f, 0x00]]);
+  events.sort((a, b) => a[0] - b[0]);
+
+  let last = 0;
+  const track = [];
+  for (const [tick, data] of events) {
+    track.push(...vlq(tick - last), ...data);
+    last = tick;
+  }
+
+  const header = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, 1, (ppq >> 8) & 0xff, ppq & 0xff];
+  const trackHeader = [
+    0x4d,
+    0x54,
+    0x72,
+    0x6b,
+    (track.length >> 24) & 0xff,
+    (track.length >> 16) & 0xff,
+    (track.length >> 8) & 0xff,
+    track.length & 0xff
+  ];
+  bytes.push(...header, ...trackHeader, ...track);
+  return new Uint8Array(bytes);
+}
 
 describe('MIDI 容器事实', () => {
   it('SMF format 1，3 条轨，384 tick/四分音符', () => {
@@ -52,6 +94,7 @@ describe('导入产出的乐谱结构', () => {
   it('同一 onset 最多 5 个音同时发声', () => {
     assert.equal(stats.maxChord, 5);
     assert.equal(maxChordSize(score), 5);
+    assert.equal(stats.voiceOverflows, 0, '默认 maxVoices=4 已足够，真实谱面不应出现声部溢出');
   });
 
   it('音域 F1（29）– F6（89）', () => {
@@ -84,7 +127,7 @@ describe('导入产出的乐谱结构', () => {
           }
           assert.ok(
             Math.abs(cursor - measure.lengthTicks) < 1,
-            `m${measure.index + 1} ${part.id} 合计 ${cursor} != ${measure.lengthTicks}`,
+            `m${measure.index + 1} ${part.id} 合计 ${cursor} != ${measure.lengthTicks}`
           );
         }
       }
@@ -93,8 +136,8 @@ describe('导入产出的乐谱结构', () => {
 
   it('装饰音被识别并挂到主音上（不占时间轴）', () => {
     const graced = score.parts
-      .flatMap((part) => part.measures.flatMap((measure) => measure.events.flat()))
-      .filter((event) => event.grace && event.grace.pitches.length > 0);
+      .flatMap(part => part.measures.flatMap(measure => measure.events.flat()))
+      .filter(event => event.grace && event.grace.pitches.length > 0);
     assert.ok(graced.length >= 15, `只识别到 ${graced.length} 组装饰音（谱面是 18 组）`);
     // 装饰音不占时值：事件自身仍从 offset 开始、时值完整
     for (const event of graced) assert.ok(event.duration.num > 0);
@@ -102,8 +145,8 @@ describe('导入产出的乐谱结构', () => {
 
   it('延音线数量与谱面量级一致（.ly 有 42 个 ~，这里 40 条）', () => {
     const ties = score.parts
-      .flatMap((part) => part.measures.flatMap((measure) => measure.events.flat()))
-      .filter((event) => event.pitches.some((pitch) => pitch.tieToNext));
+      .flatMap(part => part.measures.flatMap(measure => measure.events.flat()))
+      .filter(event => event.pitches.some(pitch => pitch.tieToNext));
     assert.ok(ties.length >= 35 && ties.length <= 50, `延音线 ${ties.length} 条，超出 35..50`);
   });
 
@@ -150,11 +193,46 @@ describe('弱起推断', () => {
             midi: event.pitches[0].midi,
             velocity: 127,
             channel: 0,
-            track: 0,
+            track: 0
           });
         }
       }
     }
     assert.equal(detectPickupTicks(notes, 1536, 384), 576);
+  });
+});
+
+describe('声部分配不变式', () => {
+  it('声部溢出时新开 voice，而不是回退覆盖 voice 0（同声部不许时间重叠）', () => {
+    // 5 个同时起音、时值不同的音 -> 5 个和弦 -> 需要 5 个声部，超过默认 maxVoices=4
+    const data = buildOverlapMidi([
+      { midi: 60, ticks: 1920, channel: 0 },
+      { midi: 62, ticks: 1440, channel: 0 },
+      { midi: 64, ticks: 960, channel: 0 },
+      { midi: 65, ticks: 480, channel: 0 },
+      { midi: 67, ticks: 240, channel: 0 }
+    ]);
+    const { score: small, stats: smallStats } = importMidi(data);
+
+    assert.equal(smallStats.voiceOverflows, 1, '第 5 个和弦应触发一次声部溢出');
+    const measure = small.parts[0].measures[0];
+    assert.equal(measure.events.length, 5, '5 个重叠和弦应各占一个声部');
+
+    // 核心不变式：同一 voice 内事件按 offset 排列且互不重叠
+    for (const part of small.parts) {
+      for (const m of part.measures) {
+        for (const voice of m.events) {
+          let end = 0;
+          for (const event of voice) {
+            const ticks = (event.duration.num * small.ticksPerQuarter) / event.duration.den;
+            assert.ok(
+              event.offset >= end,
+              `m${m.index + 1} ${part.id} voice${event.voice} 在 ${event.offset} 与前一个音（止于 ${end}）重叠`
+            );
+            end = event.offset + ticks;
+          }
+        }
+      }
+    }
   });
 });

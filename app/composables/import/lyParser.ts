@@ -282,12 +282,14 @@ function readPitch(scanner: Scanner): PitchSpec | null {
   scanner.next();
   const letter = LETTERS[char]!;
   let alter = 0;
+  let forced = false;
   // 后缀必须紧贴音名：`d es` 里 `d` 不能把后面的 `es` 当成降号吃掉
   if (scanner.matchRaw('isis')) alter = 2;
   else if (scanner.matchRaw('is')) alter = 1;
   else if (scanner.matchRaw('es')) alter = -1;
   else if (scanner.matchRaw('s')) alter = -1;
-  if (scanner.matchRaw('!')) alter = 0;
+  // `!` 只表示「强制画出临时记号」，不改变音名本身（`bes!` 仍是降 B）
+  if (scanner.matchRaw('!')) forced = true;
 
   let octaves = 0;
   for (;;) {
@@ -303,8 +305,10 @@ function readPitch(scanner: Scanner): PitchSpec | null {
 
   let digits = scanner.digits();
   // `bes'!2`：`!` 是「强制画记号」，不改音名；时值可能跟在记号后面
-  const forced = scanner.matchRaw('!');
-  if (forced && !digits) digits = scanner.digits();
+  if (scanner.matchRaw('!')) {
+    forced = true;
+    if (!digits) digits = scanner.digits();
+  }
   let dots = 0;
   while (scanner.rawPeek() === '.') {
     dots += 1;

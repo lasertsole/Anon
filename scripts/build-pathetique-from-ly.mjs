@@ -52,6 +52,7 @@ for (const part of score.parts) {
   for (const measure of part.measures) {
     for (const voice of measure.events) {
       for (const event of voice) {
+        if (event.kind !== 'note') continue;
         event.velocity = Math.max(1, Math.min(127, Math.round(shape.velocityFor(event.onset))));
       }
     }

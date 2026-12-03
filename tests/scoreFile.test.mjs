@@ -9,7 +9,7 @@
  *  3) **坏文件一律拒绝**：format / version / kind 不对，notes 的 midi 越界，
  *     marks 的 type 非法 —— 都必须返回 `{ ok: false }`，而不是抛异常；
  *  4) **内置谱文件真实存在且可解析**：`public/scores/index.json` + 两个 `.anon.json`，
- *     concert 文件必须是完整的 210 小节 / 2375 音。
+ *     concert 文件必须是完整的 211 小节 / 2403 音。
  *
  * 运行：node --test tests/scoreFile.test.mjs
  */
@@ -320,7 +320,7 @@ describe('内置谱文件（真实落盘）', () => {
     assert.ok(ids.includes('sample-melody'));
   });
 
-  it('《悲怆》Op.13 III：211 小节 / 2404 音 / ♩=216', () => {
+  it('《悲怆》Op.13 III：211 小节 / 2403 音 / ♩=216', () => {
     const parsed = parseScoreFile(readText('./public/scores/pathetique-op13-m3.anon.json'));
     assert.equal(parsed.ok, true, parsed.ok ? '' : `${parsed.error}: ${parsed.detail}`);
     assert.equal(parsed.file.kind, 'concert');
@@ -330,7 +330,7 @@ describe('内置谱文件（真实落盘）', () => {
     assert.equal(score.parts.length, 2);
     assert.equal(score.ticksPerQuarter, 384);
     assert.equal(stats.measureCount, 211);
-    assert.equal(stats.noteCount, 2404);
+    assert.equal(stats.noteCount, 2403);
     assert.equal(stats.bpm, 216);
 
     // 文件自述的统计必须与「真的数一遍谱」一致（改为 .ly 重建后两边完全对齐：

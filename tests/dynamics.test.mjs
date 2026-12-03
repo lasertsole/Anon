@@ -13,16 +13,13 @@ import {
   countMarks,
   createDynamicShape,
   LEVEL_VELOCITY,
-  tickOfMark,
+  stepLevel,
+  tickOfMark
 } from '../app/composables/dynamics.ts';
 import { importMidi } from '../app/composables/import/midiImporter.ts';
 
-const FILE = JSON.parse(
-  readFileSync(new URL('../app/assets/data/pathetique-dynamics.json', import.meta.url), 'utf8'),
-);
-const DATA = new Uint8Array(
-  readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)),
-);
+const FILE = JSON.parse(readFileSync(new URL('../app/assets/data/pathetique-dynamics.json', import.meta.url), 'utf8'));
+const DATA = new Uint8Array(readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)));
 const { score } = importMidi(DATA);
 
 const measureStarts = [];
@@ -35,7 +32,7 @@ const measureStarts = [];
 }
 const shape = createDynamicShape(FILE.marks, {
   ticksPerQuarter: score.ticksPerQuarter,
-  measureStartTicks: measureStarts,
+  measureStartTicks: measureStarts
 });
 
 describe('力度记号导入', () => {
@@ -44,7 +41,7 @@ describe('力度记号导入', () => {
     assert.equal(countDynamicMarks(FILE), 55);
     assert.deepEqual(
       { p: counts.p, f: counts.f, sf: counts.sf, ff: counts.ff, pp: counts.pp, fp: counts.fp },
-      { p: 14, f: 4, sf: 28, ff: 6, pp: 1, fp: 2 },
+      { p: 14, f: 4, sf: 28, ff: 6, pp: 1, fp: 2 }
     );
   });
 
@@ -65,7 +62,7 @@ describe('力度记号导入', () => {
   });
 
   it('第 1 小节的 p 与 f 位置正确（弱起后的 p）', () => {
-    const first = FILE.marks.find((mark) => mark.text === 'p');
+    const first = FILE.marks.find(mark => mark.text === 'p');
     assert.equal(first.measure, 1);
     assert.equal(first.offset, 1.5);
     assert.equal(tickOfMark(first, { ticksPerQuarter: 384, measureStartTicks: measureStarts }), 576);
@@ -79,6 +76,14 @@ describe('力度曲线', () => {
     assert.ok(LEVEL_VELOCITY.f < LEVEL_VELOCITY.ff);
   });
 
+  it('stepLevel 按 pp<p<mp<mf<f<ff 顺序升降一档', () => {
+    assert.equal(stepLevel('p', 1), 'mp');
+    assert.equal(stepLevel('mp', -1), 'p');
+    assert.equal(stepLevel('mp', 1), 'mf');
+    assert.equal(stepLevel('pp', -1), 'pp', '已在下界不应越界');
+    assert.equal(stepLevel('ff', 1), 'ff', '已在上界不应越界');
+  });
+
   it('第 2 小节（p）明显弱于第 60 小节（ff）', () => {
     const atP = shape.velocityFor(measureStarts[1]);
     const atFf = shape.velocityFor(measureStarts[59]);
@@ -89,14 +94,14 @@ describe('力度曲线', () => {
   });
 
   it('sf 只抬高它所在的那个音，不改变后面', () => {
-    const sf = FILE.marks.find((mark) => mark.text === 'sf');
+    const sf = FILE.marks.find(mark => mark.text === 'sf');
     const tick = tickOfMark(sf, { ticksPerQuarter: 384, measureStartTicks: measureStarts });
     assert.ok(shape.velocityFor(tick) > shape.velocityAt(tick) + 8, 'sf 处没有突强');
     assert.ok(Math.abs(shape.velocityFor(tick + 768) - shape.velocityAt(tick + 768)) < 1e-9, 'sf 影响到了后面的音');
   });
 
   it('fp 是强后即弱：记号处强，半拍后回落', () => {
-    const fp = FILE.marks.find((mark) => mark.text === 'fp');
+    const fp = FILE.marks.find(mark => mark.text === 'fp');
     const tick = tickOfMark(fp, { ticksPerQuarter: 384, measureStartTicks: measureStarts });
     const atMark = shape.velocityFor(tick);
     const after = shape.velocityAt(tick + 384);
@@ -104,10 +109,10 @@ describe('力度曲线', () => {
   });
 
   it('cresc. 生成的是渐变而不是台阶', () => {
-    const cresc = FILE.marks.find((mark) => mark.text === 'cresc.');
+    const cresc = FILE.marks.find(mark => mark.text === 'cresc.');
     const start = tickOfMark(cresc, { ticksPerQuarter: 384, measureStartTicks: measureStarts });
     const middle = start + 384;
-    const values = [start, middle, start + 768].map((tick) => shape.velocityAt(tick));
+    const values = [start, middle, start + 768].map(tick => shape.velocityAt(tick));
     assert.ok(values[1] > values[0], `中间没有变强：${values}`);
     assert.ok(values[2] >= values[1], `后段回落了：${values}`);
     assert.ok(shape.accents.length >= 20, '突强位置没记下来');

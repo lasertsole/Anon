@@ -7,21 +7,14 @@
  *
  * 与旧实现保持一致的对外契约（5 个使用点只改 import 路径）：
  *  - 具名导出 `playNote` / `play` / `stop`；
- *  - `PLAYER_NOTE_EVENT` / `PLAYER_STATE_EVENT`（mitt 事件，旧代码没人监听，保留兼容）；
  *  - `useTonePreview()` 返回 `{ isPlaying, currentNoteId, lastPlayedMidi, play, stop, playNote }`。
  *
  * 反复记号仍然交给 `buildPlaybackOrder()`（数据层）；延音线合并逻辑原样保留：
  * 播放顺序里紧邻、同音高、前一个带 tieToNext 时只击弦一次、时值相加。
  */
 import { DURATION_BEATS, type NoteDuration, type RepeatMark, type ScoreNote } from '@/composables/score';
-import { emit } from '@/composables/mitt';
 import { buildPreviewTimeline, DEFAULT_PREVIEW_BPM, type PreviewEvent } from './previewTimeline';
 import { loadTone, type ToneModule } from './toneClient';
-
-/** 播放时触发的事件名（mitt）。payload 为当前音符 id。 */
-export const PLAYER_NOTE_EVENT = 'player:note';
-/** 播放状态变化事件名。payload 为 boolean。 */
-export const PLAYER_STATE_EVENT = 'player:state';
 
 /** 预览音量（0..1 的 Tone velocity）。 */
 const PREVIEW_VELOCITY = 0.72;
@@ -48,7 +41,7 @@ function ensureSynth(): Promise<{ Tone: ToneModule; synth: ToneSynth }> {
       const Tone = await loadTone();
       const created = new Tone.Synth({
         oscillator: { type: 'triangle' },
-        envelope: { attack: 0.004, decay: 0.7, sustain: 0.06, release: 0.8 },
+        envelope: { attack: 0.004, decay: 0.7, sustain: 0.06, release: 0.8 }
       });
       created.volume.value = -6;
       created.toDestination();
@@ -76,15 +69,7 @@ interface ActivePreview {
   cursor: number;
 }
 
-/** 预览旋律里的一个发声事件（秒，相对序列起点）。 */
-interface PreviewEvent {
-  time: number;
-  midi: number;
-  durationSec: number;
-  /** 高亮用的音符 id。 */
-  noteId: string;
-}
-
+/** 当前正在进行的预览播放（无播放时为 null）。 */
 let active: ActivePreview | null = null;
 /** 已经发声的次数（诊断 / 自动化验收用）。 */
 let previewVoices = 0;
@@ -110,7 +95,7 @@ function installDiagnostics(): void {
     lastStopReason,
     lastError,
     transportSeconds: active ? active.transport.seconds : -1,
-    totalSec: active ? active.totalSec : -1,
+    totalSec: active ? active.totalSec : -1
   });
 }
 
@@ -165,8 +150,6 @@ export function stop(reason = 'manual'): void {
   isPlaying.value = false;
   currentNoteId.value = null;
   lastPlayedMidi.value = null;
-  emit(PLAYER_STATE_EVENT, false);
-  emit(PLAYER_NOTE_EVENT, null);
 }
 
 /**
@@ -187,7 +170,6 @@ export function play(notes: ScoreNote[], bpm = DEFAULT_BPM, marks: RepeatMark[] 
   previewVoices = 0;
   lastStopReason = 'none';
   isPlaying.value = true;
-  emit(PLAYER_STATE_EVENT, true);
 
   void (async () => {
     try {
@@ -199,15 +181,18 @@ export function play(notes: ScoreNote[], bpm = DEFAULT_BPM, marks: RepeatMark[] 
       transport.stop();
       transport.cancel(0);
 
-      const part = new Tone.Part<{ time: number; event: PreviewEvent }>((time, value) => {
-        previewVoices += 1;
-        voice.triggerAttackRelease(
-          Tone.Frequency(value.event.midi, 'midi'),
-          value.event.durationSec,
-          time,
-          PREVIEW_VELOCITY,
-        );
-      }, events.map((event) => ({ time: event.time, event })));
+      const part = new Tone.Part<{ time: number; event: PreviewEvent }>(
+        (time, value) => {
+          previewVoices += 1;
+          voice.triggerAttackRelease(
+            Tone.Frequency(value.event.midi, 'midi'),
+            value.event.durationSec,
+            time,
+            PREVIEW_VELOCITY
+          );
+        },
+        events.map(event => ({ time: event.time, event }))
+      );
       part.start(0);
       transport.start('+0.05');
 
@@ -224,9 +209,9 @@ export function play(notes: ScoreNote[], bpm = DEFAULT_BPM, marks: RepeatMark[] 
           const event = current.timeline[index]!;
           currentNoteId.value = event.noteId;
           lastPlayedMidi.value = event.midi;
-          emit(PLAYER_NOTE_EVENT, event.noteId);
         }
-        if (elapsed >= current.totalSec + 0.2) stop(`end(elapsed=${elapsed.toFixed(2)}, total=${current.totalSec.toFixed(2)})`);
+        if (elapsed >= current.totalSec + 0.2)
+          stop(`end(elapsed=${elapsed.toFixed(2)}, total=${current.totalSec.toFixed(2)})`);
       }, 40);
 
       active = { part, transport, ticker, timeline: events, totalSec, cursor: -1 };
@@ -235,7 +220,6 @@ export function play(notes: ScoreNote[], bpm = DEFAULT_BPM, marks: RepeatMark[] 
       lastError = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
       isPlaying.value = false;
       currentNoteId.value = null;
-      emit(PLAYER_STATE_EVENT, false);
     }
   })();
 }
@@ -247,6 +231,6 @@ export function useTonePreview() {
     lastPlayedMidi: readonly(lastPlayedMidi),
     play,
     stop,
-    playNote,
+    playNote
   };
 }
