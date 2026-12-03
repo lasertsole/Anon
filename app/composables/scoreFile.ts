@@ -186,18 +186,28 @@ const ENDINGS: Array<NonNullable<RepeatMark['ending']>> = ['fine', 'coda'];
 const PART_IDS: Array<Part['id']> = ['up', 'down'];
 const DURATIONS = Object.keys(DURATION_BEATS) as NoteDuration[];
 
-/** 校验失败：用普通 Error + 附加 code / detail，避免依赖自定义 class（type stripping 友好）。 */
-interface ValidationError extends Error {
-  code: string;
-  detail: string;
+/**
+ * 校验失败：真正的 Error 子类，运行时对象自带 `code` / `detail`。
+ *
+ * 为什么不用 `new Error(...) as ValidationError`：那样只是骗过类型检查，运行时对象上
+ * 根本没有 `code` / `detail` 两个字段，`isValidationError` 会把它当成内部错误。
+ * 这里显式赋值，`instanceof Error` 与 `instanceof ValidationError` 同时成立。
+ */
+class ValidationError extends Error {
+  readonly code: string;
+  readonly detail: string;
+
+  constructor(code: string, detail: string) {
+    super(`${code}: ${detail}`);
+    this.name = 'ValidationError';
+    this.code = code;
+    this.detail = detail;
+  }
 }
 
 /** 抛出带错误码的校验失败。 */
 function invalid(code: string, detail: string): never {
-  const error = new Error(`${code}: ${detail}`) as ValidationError;
-  error.code = code;
-  error.detail = detail;
-  throw error;
+  throw new ValidationError(code, detail);
 }
 
 /** 判断一个异常是不是本模块抛出的校验失败。 */

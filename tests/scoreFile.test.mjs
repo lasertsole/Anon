@@ -34,6 +34,7 @@ import {
 import { createDynamicShape } from '../app/composables/dynamics.ts';
 import { measureCount } from '../app/composables/scoreModel.ts';
 import { buildPlaybackPlan } from '../app/composables/audio/playbackPlan.ts';
+import { loadPathetiqueScoreFile } from './lib/pathetiqueFixture.mjs';
 
 /** 项目根目录（本文件在 tests/ 下）。 */
 const ROOT = new URL('..', import.meta.url);
@@ -321,7 +322,8 @@ describe('内置谱文件（真实落盘）', () => {
   });
 
   it('《悲怆》Op.13 III：211 小节 / 2403 音 / ♩=216', () => {
-    const parsed = parseScoreFile(readText('./public/scores/pathetique-op13-m3.anon.json'));
+    // 从 `.ly` 现建（临时目录）再解析，不读已提交的 public/scores/*.anon.json
+    const parsed = parseScoreFile(loadPathetiqueScoreFile().text);
     assert.equal(parsed.ok, true, parsed.ok ? '' : `${parsed.error}: ${parsed.detail}`);
     assert.equal(parsed.file.kind, 'concert');
     const { score, stats, dynamics } = parsed.file.concert;
@@ -363,7 +365,8 @@ describe('内置谱文件（真实落盘）', () => {
   });
 
   it('《悲怆》文件自带力度：不传 velocityAt 也能得到真实力度分布', () => {
-    const parsed = parseScoreFile(readText('./public/scores/pathetique-op13-m3.anon.json'));
+    // 从 `.ly` 现建（临时目录）再解析，不读已提交的 public/scores/*.anon.json
+    const parsed = parseScoreFile(loadPathetiqueScoreFile().text);
     assert.equal(parsed.ok, true);
     // 完全不给力度提供器：播放计划只能读 event.velocity
     const plan = buildPlaybackPlan(parsed.file.concert.score);

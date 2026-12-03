@@ -15,16 +15,12 @@
  *     中途谱号图形，并且挂在正确的谱表（staff 0 / 1）上。
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { DEFAULT_LAYOUT, layoutScore, mergeGrandStaffSystems } from '../app/composables/render/scoreLayout.ts';
-import { parseScoreFile } from '../app/composables/scoreFile.ts';
+import { loadPathetiqueScore } from './lib/pathetiqueFixture.mjs';
 
-const SCORE_URL = new URL('../public/scores/pathetique-op13-m3.anon.json', import.meta.url);
-const parsed = parseScoreFile(readFileSync(SCORE_URL, 'utf8'));
-assert.equal(parsed.ok, true, '谱文件解析失败');
-
-const SCORE = parsed.file.concert.score;
+// 从 `.ly` 现建（临时目录），不依赖已提交的 public/scores/*.anon.json
+const SCORE = loadPathetiqueScore();
 const LAYOUT = layoutScore(SCORE, DEFAULT_LAYOUT);
 const SYSTEMS = mergeGrandStaffSystems(LAYOUT.systems.up, LAYOUT.systems.down);
 

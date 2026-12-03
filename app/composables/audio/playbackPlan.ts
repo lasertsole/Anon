@@ -91,7 +91,7 @@ function hasArticulation(articulations: Articulation[] | undefined, name: Articu
  */
 export function pedalSustainSec(
   durationSec: number,
-  pedal: { sustainRatio?: number; maxSustainSec?: number } = {},
+  pedal: { sustainRatio?: number; maxSustainSec?: number } = {}
 ): number {
   const ratio = pedal.sustainRatio ?? 0.5;
   const cap = pedal.maxSustainSec ?? 0.3;
@@ -181,8 +181,7 @@ export function buildPlaybackPlan(score: Score, options: PlaybackPlanOptions = {
       const base = measureStart.get(measure.index) ?? 0;
       for (const event of measure.events.flat()) {
         if (event.kind !== 'note') continue;
-        const velocity =
-          velocityAt?.(measure.index, event.offset, part.id) ?? event.velocity ?? 96;
+        const velocity = velocityAt?.(measure.index, event.offset, part.id) ?? event.velocity ?? 96;
         const startTick = base + event.offset;
         const ticks = fracToNumber(event.duration) * tpq;
         for (const pitch of event.pitches) {
@@ -195,7 +194,7 @@ export function buildPlaybackPlan(score: Score, options: PlaybackPlanOptions = {
             measureIndex: measure.index,
             articulations: event.articulations,
             tieToNext: pitch.tieToNext ?? false,
-            grace: event.grace?.pitches.map((item) => item.midi),
+            grace: event.grace?.pitches.map(item => item.midi)
           });
         }
       }
@@ -204,18 +203,23 @@ export function buildPlaybackPlan(score: Score, options: PlaybackPlanOptions = {
     raw.sort((a, b) => a.startTick - b.startTick || a.midi - b.midi);
 
     // 起音点集合：判断「下一个音是否正好接在本音末尾」（连奏）
-    const startTicks = new Set(raw.map((item) => Math.round(item.startTick)));
+    const startTicks = new Set(raw.map(item => Math.round(item.startTick)));
 
-    // 合并延音线：同音高、下一段起点等于当前段终点、且当前段带 tie 标记
+    // 合并延音线：同音高、下一段起点等于当前段终点、且当前段带 tie 标记。
+    // 用 Map<midi, RawVoiceNote> 保存「每个音高最近的一段」：O(1) 查找，行为与
+    // 原先「反向扫描 merged 找同音高」完全一致（原实现是 O(n²)）。
     const merged: RawVoiceNote[] = [];
+    const lastByMidi = new Map<number, RawVoiceNote>();
     for (const item of raw) {
-      const last = [...merged].reverse().find((candidate) => candidate.midi === item.midi);
+      const last = lastByMidi.get(item.midi);
       if (last && last.tieToNext && Math.abs(last.endTick - item.startTick) < 1) {
         last.endTick = item.endTick;
         last.tieToNext = item.tieToNext;
         continue;
       }
-      merged.push({ ...item });
+      const copy = { ...item };
+      merged.push(copy);
+      lastByMidi.set(item.midi, copy);
     }
 
     for (const item of merged) {
@@ -242,7 +246,7 @@ export function buildPlaybackPlan(score: Score, options: PlaybackPlanOptions = {
         staccato,
         fermata,
         legato,
-        sustainSec,
+        sustainSec
       });
 
       // 装饰音：抢占主音之前的时间，逐个提前，不改变主音时值
@@ -258,7 +262,7 @@ export function buildPlaybackPlan(score: Score, options: PlaybackPlanOptions = {
             velocity: Math.round(item.velocity * 0.85),
             part: part.id,
             measureIndex: item.measureIndex,
-            staccato: true,
+            staccato: true
           });
         }
       }
@@ -267,14 +271,15 @@ export function buildPlaybackPlan(score: Score, options: PlaybackPlanOptions = {
 
   notes.sort((a, b) => a.startSec - b.startSec || a.midi - b.midi);
   // 片段播放时，时长取到该片段最后一小节的末端
-  const endTick = measureRange
-    ? (measureStart.get(to + 1) ?? score.totalTicks)
-    : score.totalTicks;
+  const endTick = measureRange ? (measureStart.get(to + 1) ?? score.totalTicks) : score.totalTicks;
   const endSec = timeOf(endTick) - offsetSec;
 
   return {
     notes,
-    durationSec: Math.max(endSec, notes.reduce((max, note) => Math.max(max, note.startSec + note.durationSec), 0)),
-    noteCount: notes.length,
+    durationSec: Math.max(
+      endSec,
+      notes.reduce((max, note) => Math.max(max, note.startSec + note.durationSec), 0)
+    ),
+    noteCount: notes.length
   };
 }

@@ -32,11 +32,16 @@ type ToneTransport = ReturnType<ToneModule['getTransport']>;
 
 let synth: ToneSynth | null = null;
 let synthPromise: Promise<{ Tone: ToneModule; synth: ToneSynth }> | null = null;
+/** 与 synth 配对的 Tone 模块（避免每次触发都 await）。和 `synth` 同时建立、同时释放。 */
+let synthTone: ToneModule | null = null;
+/** 合成器「代号」：dispose 后递增，用来识别仍在飞行中的旧初始化。 */
+let synthGeneration = 0;
 
 /** 懒建单音合成器（只建一次，停止播放不销毁）。 */
 function ensureSynth(): Promise<{ Tone: ToneModule; synth: ToneSynth }> {
-  if (synth) return Promise.resolve({ Tone: synthTone!, synth });
+  if (synth && synthTone) return Promise.resolve({ Tone: synthTone, synth });
   if (!synthPromise) {
+    const generation = synthGeneration;
     synthPromise = (async () => {
       const Tone = await loadTone();
       const created = new Tone.Synth({
@@ -45,6 +50,15 @@ function ensureSynth(): Promise<{ Tone: ToneModule; synth: ToneSynth }> {
       });
       created.volume.value = -6;
       created.toDestination();
+      // 初始化期间可能已经被 dispose（组件卸载 / HMR）：扔掉刚建好的节点
+      if (generation !== synthGeneration) {
+        try {
+          created.dispose();
+        } catch {
+          // 上下文已关闭时忽略
+        }
+        throw new Error('tone preview synth was disposed during initialization');
+      }
       synth = created;
       synthTone = Tone;
       return { Tone, synth: created };
@@ -56,8 +70,40 @@ function ensureSynth(): Promise<{ Tone: ToneModule; synth: ToneSynth }> {
   return synthPromise;
 }
 
-/** 与 synth 配对的 Tone 模块（避免每次触发都 await）。 */
-let synthTone: ToneModule | null = null;
+/**
+ * 释放常驻预览合成器（`Tone.Synth` 节点及其到 Destination 的连接）。
+ *
+ * 由 `useTonePreview()` 的 scope 销毁时自动调用（引用计数归零），也可以手动调用。
+ * 下一次 `playNote()` / `play()` 会重新 `ensureSynth()`，不影响再次发声。
+ */
+export function disposePreviewSynth(): void {
+  const current = synth;
+  // 先停播放（清理 Part / ticker），再拆节点
+  stop();
+  synth = null;
+  synthTone = null;
+  synthGeneration += 1;
+  synthPromise = null;
+  if (!current) return;
+  try {
+    current.dispose();
+  } catch {
+    // 上下文已关闭时忽略
+  }
+}
+
+/** 当前有多少个 composable scope 正在使用这个模块级合成器。 */
+let previewUsers = 0;
+
+/** 把一个 scope 挂到合成器生命周期上：最后一个使用者销毁时释放。 */
+function retainSynth(): void {
+  if (!getCurrentScope()) return;
+  previewUsers += 1;
+  onScopeDispose(() => {
+    previewUsers = Math.max(0, previewUsers - 1);
+    if (previewUsers === 0) disposePreviewSynth();
+  });
+}
 
 /** 一次预览旋律播放的运行期状态。 */
 interface ActivePreview {
@@ -106,7 +152,6 @@ function installDiagnostics(): void {
 export function playNote(midi: number, duration: NoteDuration = 'quarter'): void {
   installDiagnostics();
   lastPlayedMidi.value = midi;
-  previewVoices += 1;
   const beats = DURATION_BEATS[duration] ?? DURATION_BEATS.quarter;
   const durationSec = Math.max(0.25, Math.min(beats * (60 / DEFAULT_BPM), 1.2));
   void (async () => {
@@ -114,6 +159,8 @@ export function playNote(midi: number, duration: NoteDuration = 'quarter'): void
       const { Tone, synth: voice } = await ensureSynth();
       await Tone.start();
       voice.triggerAttackRelease(Tone.Frequency(midi, 'midi'), durationSec, undefined, PREVIEW_VELOCITY);
+      // 只有真的发声成功才计数
+      previewVoices += 1;
     } catch {
       // 音频上下文不可用时静默降级（不阻断谱面编辑）
     }
@@ -135,7 +182,8 @@ export function stop(reason = 'manual'): void {
     }
     try {
       current.transport.stop();
-      current.transport.cancel(0);
+      // cancel() 不带参数 = 清空全部排程（与 useTonePlayback 一致，不依赖 cancel(0) 的隐含语义）
+      current.transport.cancel();
     } catch {
       // transport 已停止时忽略
     }
@@ -179,17 +227,18 @@ export function play(notes: ScoreNote[], bpm = DEFAULT_BPM, marks: RepeatMark[] 
 
       const transport = Tone.getTransport();
       transport.stop();
-      transport.cancel(0);
+      transport.cancel();
 
       const part = new Tone.Part<{ time: number; event: PreviewEvent }>(
         (time, value) => {
-          previewVoices += 1;
           voice.triggerAttackRelease(
             Tone.Frequency(value.event.midi, 'midi'),
             value.event.durationSec,
             time,
             PREVIEW_VELOCITY
           );
+          // 排到时间轴上且没抛错才算一次发声
+          previewVoices += 1;
         },
         events.map(event => ({ time: event.time, event }))
       );
@@ -225,12 +274,15 @@ export function play(notes: ScoreNote[], bpm = DEFAULT_BPM, marks: RepeatMark[] 
 }
 
 export function useTonePreview() {
+  // 把模块级合成器挂到当前 scope：最后一个使用者销毁时自动释放 AudioContext 节点
+  retainSynth();
   return {
     isPlaying: readonly(isPlaying),
     currentNoteId: readonly(currentNoteId),
     lastPlayedMidi: readonly(lastPlayedMidi),
     play,
     stop,
-    playNote
+    playNote,
+    disposePreviewSynth
   };
 }

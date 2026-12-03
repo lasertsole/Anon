@@ -6,6 +6,7 @@
       "title": "Unit — pure logic and pure data",
       "description": "One module under test, inputs are literals or a fixture parsed once at module load. No DOM, no network, no external service. File reads are fixture setup only (the .mid/.json asset), never the subject.",
       "files": [
+        "tests/audioLifecycle.test.mjs",
         "tests/beaming.test.mjs",
         "tests/clefAnchors.test.mjs",
         "tests/dynamics.test.mjs",

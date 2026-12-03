@@ -28,8 +28,15 @@ const isPlaying = ref(false);
 const positionSec = ref(0);
 const currentEventId = ref<string | null>(null);
 const activeMeasure = ref<number | null>(null);
-/** Salamander 采样是否已全部就绪（false 时走合成器兜底）。 */
-const samplesReady = ref(false);
+/**
+ * 采样器 `loaded` 状态的「变化版本号」。
+ *
+ * Tone 的 `Sampler.loaded` 是普通布尔字段（`get loaded() { return this._buffers.loaded }`），
+ * 不是 Vue 响应式对象，`computed` 追不到它。所以每次 onload / onerror / dispose 时
+ * 递增这个版本号，让下面的 `samplesReady` 重新读取真实值 —— 只有 `Sampler.loaded`
+ * 是真相源，`samplesReady` 永远是它的派生值，不再有两份状态。
+ */
+const samplerStateVersion = ref(0);
 /** 本次播放已经触发过的音符数（诊断 / 自动化验收用）。 */
 let triggeredNotes = 0;
 
@@ -50,11 +57,37 @@ interface ToneEngine {
 
 let engine: ToneEngine | null = null;
 let enginePromise: Promise<ToneEngine> | null = null;
+/** 引擎「代号」：dispose 后递增，用来识别仍在飞行中的旧初始化。 */
+let engineGeneration = 0;
+
+/**
+ * 采样器是否真的加载完成（唯一真相源是 Tone 的 `Sampler.loaded`）。
+ * 触发路径与对外暴露的 `samplesReady` 都走这里，避免「UI 说就绪、实际走合成器」。
+ */
+function samplerLoadedNow(): boolean {
+  return engine?.sampler.loaded === true;
+}
+
+/** 采样器 loaded 可能变化了 —— 让派生的 `samplesReady` 重新读一次。 */
+function bumpSamplerState(): void {
+  samplerStateVersion.value += 1;
+}
+
+/**
+ * 对外：Salamander 采样是否已全部就绪（false 时走合成器兜底）。
+ * 派生自 `Sampler.loaded` + `samplerStateVersion`，不保存第二份状态。
+ */
+const samplesReady = computed(() => {
+  // 读取版本号建立依赖；真实值仍然来自 Sampler。
+  void samplerStateVersion.value;
+  return samplerLoadedNow();
+});
 
 /** 建（或复用）Tone 乐器图。 */
 function ensureEngine(): Promise<ToneEngine> {
   if (engine) return Promise.resolve(engine);
   if (!enginePromise) {
+    const generation = engineGeneration;
     enginePromise = (async () => {
       const Tone = await loadTone();
       // 母带音量：给复音和留 headroom（旧引擎每音峰值 0.5，10 音和弦会顶到 0 dB）
@@ -63,7 +96,7 @@ function ensureEngine(): Promise<ToneEngine> {
       // 兜底合成器：三角波 + 长衰减，尽量接近「击弦」而不是「电子音」
       const synth = new Tone.PolySynth(Tone.Synth, {
         oscillator: { type: 'triangle' },
-        envelope: { attack: 0.004, decay: 1.8, sustain: 0.06, release: 1.1 },
+        envelope: { attack: 0.004, decay: 1.8, sustain: 0.06, release: 1.1 }
       });
       synth.maxPolyphony = 48;
       synth.volume.value = -6;
@@ -76,17 +109,30 @@ function ensureEngine(): Promise<ToneEngine> {
         attack: 0.002,
         release: 0.4,
         onload: () => {
-          samplesReady.value = true;
+          // 采样加载完成：真相源是 sampler.loaded，这里只通知派生值重读
+          bumpSamplerState();
         },
         onerror: () => {
           // 采样加载失败就继续用合成器；不抛错、不静音
-          samplesReady.value = false;
-        },
+          bumpSamplerState();
+        }
       });
       sampler.connect(master);
 
       const transport = Tone.getTransport();
       transport.loop = false;
+
+      // 初始化期间可能已经被 dispose（组件卸载 / HMR）：扔掉刚建好的节点，别复活引擎
+      if (generation !== engineGeneration) {
+        try {
+          sampler.dispose();
+          synth.dispose();
+          master.dispose();
+        } catch {
+          // 上下文已关闭时忽略
+        }
+        throw new Error('tone engine was disposed during initialization');
+      }
 
       engine = { Tone, master, sampler, synth, transport };
       return engine;
@@ -97,6 +143,68 @@ function ensureEngine(): Promise<ToneEngine> {
     });
   }
   return enginePromise;
+}
+
+/**
+ * 释放常驻乐器图（`Sampler` 的采样缓冲、`PolySynth`、母带 `Volume` 节点）。
+ *
+ * 由 `useTonePlayback()` 的 scope 销毁时自动调用（引用计数归零），也可以手动调用。
+ * `Transport` 是 Tone 的全局单例，不能 dispose，只清空排程。
+ * 下一次 `play()` 会重新 `ensureEngine()`，所以释放不影响再次播放。
+ */
+export function disposeEngine(): void {
+  const current = engine;
+  if (!current) {
+    // 连初始化都没完成：仍要作废在飞的那次初始化
+    engineGeneration += 1;
+    enginePromise = null;
+    return;
+  }
+  // 先停播放（清理 Part / ticker / 排程），再拆节点
+  stop();
+  engine = null;
+  engineGeneration += 1;
+  enginePromise = null;
+  bumpSamplerState();
+  try {
+    current.sampler.dispose();
+  } catch {
+    // 上下文已关闭时忽略
+  }
+  try {
+    current.synth.dispose();
+  } catch {
+    // 上下文已关闭时忽略
+  }
+  try {
+    current.master.dispose();
+  } catch {
+    // 上下文已关闭时忽略
+  }
+  try {
+    current.transport.cancel();
+  } catch {
+    // transport 已不可用时忽略
+  }
+}
+
+/** 当前有多少个 composable scope 正在使用这个模块级引擎。 */
+let engineUsers = 0;
+
+/**
+ * 把一个 scope 挂到引擎生命周期上：scope 销毁时释放引擎。
+ *
+ * 模块级单例被多个组件共享，所以用引用计数：最后一个使用者离开时才 dispose，
+ * 避免 A 组件卸载把 B 组件的播放一起掐掉。没有活跃 scope（脚本 / 探针 / SSR
+ * 之外的一次性调用）时不计入，由调用方自己负责。
+ */
+function retainEngine(): void {
+  if (!getCurrentScope()) return;
+  engineUsers += 1;
+  onScopeDispose(() => {
+    engineUsers = Math.max(0, engineUsers - 1);
+    if (engineUsers === 0) disposeEngine();
+  });
 }
 
 /** 一次播放的运行期状态。 */
@@ -120,13 +228,14 @@ function triggerNote(note: PlaybackNote, time: number): void {
   const durationSec = Math.max(0.03, playbackDamperSec(note));
   const velocity = velocityToGain(note.velocity);
   const pitch = engine.Tone.Frequency(note.midi, 'midi');
-  triggeredNotes += 1;
   try {
-    if (engine.sampler.loaded) {
+    if (samplerLoadedNow()) {
       engine.sampler.triggerAttackRelease(pitch, durationSec, time, velocity);
     } else {
       engine.synth.triggerAttackRelease(pitch, durationSec, time, velocity);
     }
+    // 只有真的触发成功才计数（抛错被 catch 时不能虚报）
+    triggeredNotes += 1;
   } catch {
     // 单个音触发失败不影响整曲（例如上下文被系统挂起）
   }
@@ -148,10 +257,10 @@ function installDiagnostics(): void {
     currentEventId: currentEventId.value,
     activeMeasure: activeMeasure.value,
     samplesReady: samplesReady.value,
-    samplerLoaded: engine?.sampler.loaded ?? false,
+    samplerLoaded: samplerLoadedNow(),
     triggeredNotes,
     transportSeconds: engine ? engine.transport.seconds : -1,
-    source: engine ? (engine.sampler.loaded ? 'sampler' : 'synth') : 'none',
+    source: engine ? (samplerLoadedNow() ? 'sampler' : 'synth') : 'none'
   });
 }
 
@@ -169,7 +278,8 @@ export function stop(): void {
     }
     try {
       engine?.transport.stop();
-      engine?.transport.cancel(0);
+      // cancel() 不带参数 = 从当前位置清空全部排程（不依赖「0 在过去」的隐含行为）
+      engine?.transport.cancel();
     } catch {
       // transport 已停止时忽略
     }
@@ -212,12 +322,13 @@ export async function play(plan: PlaybackPlan, fromSec = 0): Promise<void> {
 
     const transport = tone.transport;
     transport.stop();
-    transport.cancel(0);
+    // 同上：cancel() 清空历史排程，而不是靠 cancel(0) 的「0 已在过去」语义
+    transport.cancel();
 
     // 只把「还没过去」的音放进 Part，时间相对本次起点（避免依赖 Transport offset 语义）
     const events = plan.notes
-      .filter((note) => note.startSec >= start - 1e-6)
-      .map((note) => ({ time: Math.max(0, note.startSec - start), note }));
+      .filter(note => note.startSec >= start - 1e-6)
+      .map(note => ({ time: Math.max(0, note.startSec - start), note }));
     if (events.length === 0) {
       stop();
       return;
@@ -230,7 +341,7 @@ export async function play(plan: PlaybackPlan, fromSec = 0): Promise<void> {
     transport.start('+0.05');
 
     const remainingSec = Math.max(0.1, plan.durationSec - start);
-    const cursorBase = plan.notes.findIndex((note) => note.startSec >= start - 1e-6);
+    const cursorBase = plan.notes.findIndex(note => note.startSec >= start - 1e-6);
     const ticker = setInterval(() => {
       const current = active;
       if (!current) return;
@@ -259,7 +370,7 @@ export async function play(plan: PlaybackPlan, fromSec = 0): Promise<void> {
       fromSec: start,
       remainingSec,
       cursor: cursorBase < 0 ? -1 : cursorBase,
-      plan,
+      plan
     };
   } catch {
     // Tone 加载 / 启动失败：保持静音但不要把 UI 卡在「播放中」
@@ -276,13 +387,15 @@ export async function play(plan: PlaybackPlan, fromSec = 0): Promise<void> {
  */
 export async function preloadSamples(timeoutMs = 15000): Promise<boolean> {
   try {
-    const tone = await ensureEngine();
-    if (tone.sampler.loaded) return true;
+    await ensureEngine();
+    if (samplerLoadedNow()) return true;
     const started = Date.now();
-    while (!tone.sampler.loaded && Date.now() - started < timeoutMs) {
-      await new Promise((resolve) => setTimeout(resolve, 100));
+    while (!samplerLoadedNow() && Date.now() - started < timeoutMs) {
+      await new Promise(resolve => setTimeout(resolve, 100));
     }
-    return tone.sampler.loaded;
+    // 轮询期间 loaded 可能已经变了：通知派生值重读
+    bumpSamplerState();
+    return samplerLoadedNow();
   } catch {
     return false;
   }
@@ -290,6 +403,8 @@ export async function preloadSamples(timeoutMs = 15000): Promise<boolean> {
 
 /** 组件用的播放状态与操作。 */
 export function useTonePlayback() {
+  // 把模块级引擎挂到当前 scope：最后一个使用者销毁时自动释放 AudioContext 节点
+  retainEngine();
   return {
     isPlaying: readonly(isPlaying),
     positionSec: readonly(positionSec),
@@ -299,5 +414,6 @@ export function useTonePlayback() {
     play,
     stop,
     preloadSamples,
+    disposeEngine
   };
 }

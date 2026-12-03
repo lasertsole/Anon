@@ -15,12 +15,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { DEFAULT_LAYOUT, layoutScore, mergeGrandStaffSystems } from '../app/composables/render/scoreLayout.ts';
-import { parseScoreFile } from '../app/composables/scoreFile.ts';
+import { loadPathetiqueScoreFile } from './lib/pathetiqueFixture.mjs';
 
-const SCORE_URL = new URL('../public/scores/pathetique-op13-m3.anon.json', import.meta.url);
-const parsed = parseScoreFile(readFileSync(SCORE_URL, 'utf8'));
-assert.equal(parsed.ok, true, '谱文件解析失败');
-const SCORE = parsed.file.concert.score;
+// 每次运行都从 `.ly` 重建（写到临时目录），不读已提交的 public/scores/*.anon.json：
+// 否则改了源谱或解析器却忘了重建时，这些用例会对着陈旧产物变绿。
+const FIXTURE = loadPathetiqueScoreFile();
+const SCORE = FIXTURE.score;
 const LAYOUT = layoutScore(SCORE, DEFAULT_LAYOUT);
 const SYSTEMS = mergeGrandStaffSystems(LAYOUT.systems.up, LAYOUT.systems.down);
 
@@ -38,8 +38,10 @@ describe('悲怆 III：与原谱 PDF 的记谱对齐', () => {
 
   it('三连音是「真三连音」，不再满屏数字 3', () => {
     const tuplets = EVENTS.filter(event => event.tuplet);
-    // `.ly` 有 63 处 \times（60 个 2/3 + 4/5 + 4/7），共 482 个连音音符
-    assert.ok(tuplets.length > 400 && tuplets.length < 600, `连音事件 ${tuplets.length} 不在 400..600`);
+    // 精确值：`.ly` 有 63 处 \times（60 个 2/3 + 4/5 + 4/7）→ 482 个连音音符。
+    // 这个数字由 `tests/lib/pathetiqueFixture.mjs` 每次从 `.ly` 重建后数出来，
+    // 不是从已提交产物抄的；退化成「满屏 3」或漏解析都会立刻变红。
+    assert.equal(tuplets.length, 482, `连音事件 ${tuplets.length} != 482`);
     // 误标的特征是「整拍/整小节的普通时值也挂 2/3」：四分音符（1/1）绝不可能是连音
     const bogus = tuplets.filter(event => event.duration.num === 1 && event.duration.den === 1);
     assert.deepEqual(bogus, [], `有 ${bogus.length} 个四分音符被标成连音`);
@@ -90,7 +92,7 @@ describe('悲怆 III：与原谱 PDF 的记谱对齐', () => {
   });
 
   it('力度记号数量与原谱一致（70 条，含 Allegro / dolce / cresc.）', () => {
-    const dynamics = parsed.file.concert.dynamics;
+    const dynamics = FIXTURE.dynamics;
     assert.ok(dynamics, '谱文件里没有力度记号');
     assert.ok(dynamics.marks.length >= 69, `力度记号只有 ${dynamics.marks.length} 条`);
     const texts = new Set(dynamics.marks.map(mark => mark.text));

@@ -26,7 +26,7 @@ import {
   clefInkWidth
 } from '../app/composables/render/clefGeometry.ts';
 import { DEFAULT_LAYOUT, layoutScore, mergeGrandStaffSystems } from '../app/composables/render/scoreLayout.ts';
-import { parseScoreFile } from '../app/composables/scoreFile.ts';
+import { loadPathetiqueScore } from './lib/pathetiqueFixture.mjs';
 
 const EPS = 1e-9;
 
@@ -128,11 +128,9 @@ describe('锚点精确落在对应线上（任意 lineGap / staffLines）', () =
 });
 
 describe('接上真实排版：行首谱号不压调号 / 拍号 / 第一个音符', () => {
-  const parsed = parseScoreFile(
-    readFileSync(new URL('../public/scores/pathetique-op13-m3.anon.json', import.meta.url), 'utf8')
-  );
-  assert.equal(parsed.ok, true, '谱文件解析失败');
-  const layout = layoutScore(parsed.file.concert.score, DEFAULT_LAYOUT);
+  // 从 `.ly` 现建（临时目录），不依赖已提交的 public/scores/*.anon.json
+  const score = loadPathetiqueScore();
+  const layout = layoutScore(score, DEFAULT_LAYOUT);
   const systems = mergeGrandStaffSystems(layout.systems.up, layout.systems.down);
 
   it('谱号墨迹右边缘 < 调号 x < 拍号 x < 第一小节第一个事件 x', () => {

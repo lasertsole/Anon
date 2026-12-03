@@ -8,7 +8,7 @@
  * 记号位置来自 tools/extract_dynamics.py：`（小节号, 小节内四分音符偏移）`。
  * 合并时按 tick 就近匹配（容差 1/4 拍），匹配不到就丢弃并计数，绝不静默错配。
  */
-import type { Articulation, Score } from '../scoreModel.ts';
+import type { Articulation, NoteEvent, Score } from '../scoreModel.ts';
 
 /** 一条演奏法记号。 */
 export interface NotationInput {
@@ -60,7 +60,7 @@ export function applyNotations(score: Score, notations: NotationInput[]): Notati
   let missed = 0;
 
   for (const notation of notations) {
-    const part = score.parts.find((item) => item.id === notation.part);
+    const part = score.parts.find(item => item.id === notation.part);
     if (!part) {
       missed += 1;
       continue;
@@ -71,7 +71,7 @@ export function applyNotations(score: Score, notations: NotationInput[]): Notati
       continue;
     }
     const targetTicks = Math.round(notation.offset * tpq);
-    let target: { articulations?: Articulation[] } | undefined;
+    let target: NoteEvent | undefined;
     let bestDistance = Number.POSITIVE_INFINITY;
     for (const voice of measure.events) {
       for (const event of voice) {
@@ -87,9 +87,7 @@ export function applyNotations(score: Score, notations: NotationInput[]): Notati
       missed += 1;
       continue;
     }
-    const kinds = notation.kinds
-      .map(toArticulation)
-      .filter((kind): kind is Articulation => Boolean(kind));
+    const kinds = notation.kinds.map(toArticulation).filter((kind): kind is Articulation => Boolean(kind));
     if (kinds.length === 0) {
       missed += 1;
       continue;

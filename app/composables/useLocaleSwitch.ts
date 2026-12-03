@@ -19,6 +19,18 @@ export type LocaleCode = 'zh' | 'en' | 'ja' | 'ko';
 export const LOCALE_CODES: readonly LocaleCode[] = ['zh', 'en', 'ja', 'ko'];
 
 /**
+ * 默认语言：配置里读到非法语言码时退回它。
+ * 必须与 `nuxt.config.ts` 的 `i18n.defaultLocale: 'en'` 保持一致，否则「脏配置」
+ * 会把界面从原来的兜底语言改成另一种语言。
+ */
+const DEFAULT_LOCALE: LocaleCode = 'en';
+
+/** 语言码守卫：把任意字符串窄化成 `LocaleCode`，不靠 `as` 断言。 */
+export function isLocaleCode(value: string): value is LocaleCode {
+  return LOCALE_CODES.some(code => code === value);
+}
+
+/**
  * 可选的界面语言，每种都用**它自己的语言**命名。
  * 想找自己语言的人不该先读懂当前界面语言。
  */
@@ -26,7 +38,7 @@ export const LOCALE_OPTIONS: ReadonlyArray<{ code: LocaleCode; name: string }> =
   { code: 'zh', name: '简体中文' },
   { code: 'en', name: 'English' },
   { code: 'ja', name: '日本語' },
-  { code: 'ko', name: '한국어' },
+  { code: 'ko', name: '한국어' }
 ];
 
 /**
@@ -39,7 +51,7 @@ export const LOCALE_PREF_COOKIE = 'i18n_redirected';
 export const LOCALE_PREF_COOKIE_OPTIONS: CookieOptions = {
   path: '/',
   maxAge: 60 * 60 * 24 * 365,
-  sameSite: 'lax',
+  sameSite: 'lax'
 };
 
 /**
@@ -51,7 +63,11 @@ export const LOCALE_PREF_COOKIE_OPTIONS: CookieOptions = {
 export function useLocaleSwitch() {
   const { locale, setLocale } = useI18n();
   /** 当前语言（只取主语言标签，兼容 zh-CN 这类带地区的值）。 */
-  const current = computed<LocaleCode>(() => String(locale.value).slice(0, 2) as LocaleCode);
+  const current = computed<LocaleCode>(() => {
+    const tag = String(locale.value).slice(0, 2);
+    // 配置里出现非法语言码时退回默认语言，绝不把脏值当成 LocaleCode 用。
+    return isLocaleCode(tag) ? tag : DEFAULT_LOCALE;
+  });
   const preference = useCookie<string | null>(LOCALE_PREF_COOKIE, LOCALE_PREF_COOKIE_OPTIONS);
 
   /**

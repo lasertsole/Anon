@@ -574,8 +574,3 @@ export function mergeGrandStaffSystems(upper: SystemPlacement[], lower: SystemPl
     };
   });
 }
-
-/** 事件时值（四分音符数）。 */
-export function durationInQuarters(event: NoteEvent): number {
-  return fracToNumber(event.duration);
-}

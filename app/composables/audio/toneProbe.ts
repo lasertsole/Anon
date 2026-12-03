@@ -11,6 +11,9 @@
  * 结果通过 `runToneProbe()` 返回，页面上以 JSON 呈现（`/tone-probe`）。
  */
 
+import type { ToneAudioNode } from 'tone';
+import { loadTone, type ToneModule } from './toneClient';
+
 /** 单条能力的探测结果。 */
 export interface ProbeItem {
   name: string;
@@ -19,6 +22,43 @@ export interface ProbeItem {
   detail: string;
   /** 耗时（毫秒）。 */
   ms: number;
+}
+
+/**
+ * `window.__ANON_TONE_PLAYBACK__()` 返回的播放诊断快照。
+ *
+ * 字段全部可选：探针只读它关心的几个，且该全局钩子由 `useTonePlayback`
+ * 提供，形状可能随版本变化——缺字段时按「未提供」处理，不抛错。
+ */
+export interface PlaybackDiagnostics {
+  isPlaying?: boolean;
+  positionSec?: number;
+  triggeredNotes?: number;
+  [key: string]: unknown;
+}
+
+/** 真实播放链路烟测的结果（`ToneProbeReport.playback`）。 */
+export interface PlaybackProbeResult {
+  /** 3 秒内位置推进且触发了音符。 */
+  ok: boolean;
+  /** 第 1–8 小节的播放计划摘要。 */
+  plan?: { notes: number; durationSec: number; measures: number };
+  /** 播放 3 秒后的诊断快照（钩子不存在时为 null）。 */
+  diag?: PlaybackDiagnostics | null;
+  /** 可选的全曲覆盖模式（`?full=1` / `?fast=1`）。 */
+  full?: {
+    ok: boolean;
+    measures: number;
+    planNotes: number;
+    planDurationSec: number;
+    triggeredNotes: number;
+    lastPositionSec: number;
+    elapsedMs: number;
+    scale: number;
+    realtime: boolean;
+  };
+  /** 播放链路抛错时的原因。 */
+  error?: string;
 }
 
 /** 整份探针报告。 */
@@ -36,26 +76,30 @@ export interface ToneProbeReport {
   /** 首响相关的实测（毫秒）。 */
   latency: Record<string, number>;
   /** 真实播放链路烟测（导入 MIDI → buildPlaybackPlan → useTonePlayback）。 */
-  playback: Record<string, unknown>;
+  playback: PlaybackProbeResult;
 }
 
-/** 效果器的最小可用面（探针只关心这几个方法）。 */
-interface ProbeEffect {
-  connect: (node: never) => unknown;
-  toDestination: () => unknown;
-  dispose: () => void;
-}
+/**
+ * 效果器的最小可用面（探针只关心这几个方法）。
+ *
+ * 直接复用 Tone 自己的 `ToneAudioNode` 作为类型：探针用到的
+ * `connect()` / `toDestination()` / `dispose()` 三个方法都是它的成员，
+ * 所以 `synth.connect(fx)` 完全在类型系统内，不需要 `as never` 关掉校验。
+ * `connect` 的入参就是 Tone 的 `InputNode`（= `ToneAudioNode | AudioNode |
+ * Param | AudioParam`），与 `ToneAudioNode.connect(destination: InputNode)` 一致。
+ */
+type ProbeEffect = ToneAudioNode;
 
 /** 等待若干毫秒（让 worklet 线程有机会抛错）。 */
 function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 /** 探测一个 Tone 效果：构造 + 接合成器 + 触发一个音 + 释放。 */
 async function probeEffect(
   name: string,
-  create: (tone: typeof import('tone')) => ProbeEffect,
-  Tone: typeof import('tone'),
+  create: (tone: ToneModule) => ProbeEffect,
+  Tone: ToneModule
 ): Promise<ProbeItem> {
   const started = performance.now();
   let synth: InstanceType<typeof Tone.Synth> | null = null;
@@ -64,9 +108,9 @@ async function probeEffect(
     fx = create(Tone);
     synth = new Tone.Synth({
       oscillator: { type: 'sine' },
-      envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.05 },
+      envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.05 }
     });
-    synth.connect(fx as never);
+    synth.connect(fx);
     fx.toDestination();
     await sleep(30);
     synth.triggerAttackRelease('C4', 0.05);
@@ -77,7 +121,7 @@ async function probeEffect(
       name,
       ok: false,
       detail: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
-      ms: Math.round(performance.now() - started),
+      ms: Math.round(performance.now() - started)
     };
   } finally {
     try {
@@ -109,11 +153,11 @@ export async function runToneProbe(): Promise<ToneProbeReport> {
     isSecureContext: window.isSecureContext,
     sampleRate: 0,
     baseLatency: -1,
-    outputLatency: -1,
+    outputLatency: -1
   };
   const items: ProbeItem[] = [];
   const latency: Record<string, number> = {};
-  const playback: Record<string, unknown> = { ok: false };
+  const playback: PlaybackProbeResult = { ok: false };
 
   try {
     // 1) 原生 AudioWorklet.addModule（绕过 Tone，确认地基）
@@ -138,14 +182,14 @@ export async function runToneProbe(): Promise<ToneProbeReport> {
           name: 'AudioWorklet.addModule(blob)',
           ok: true,
           detail: 'native worklet module loaded',
-          ms: Math.round(performance.now() - workletAt),
+          ms: Math.round(performance.now() - workletAt)
         });
       } catch (error) {
         items.push({
           name: 'AudioWorklet.addModule(blob)',
           ok: false,
           detail: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
-          ms: Math.round(performance.now() - workletAt),
+          ms: Math.round(performance.now() - workletAt)
         });
       } finally {
         try {
@@ -155,12 +199,17 @@ export async function runToneProbe(): Promise<ToneProbeReport> {
         }
       }
     } else {
-      items.push({ name: 'AudioWorklet.addModule(blob)', ok: false, detail: 'AudioWorklet unavailable in this engine', ms: 0 });
+      items.push({
+        name: 'AudioWorklet.addModule(blob)',
+        ok: false,
+        detail: 'AudioWorklet unavailable in this engine',
+        ms: 0
+      });
     }
 
     // 2) Tone 本体 + 音频上下文启动耗时
     const importAt = performance.now();
-    const Tone = await import('tone');
+    const Tone = await loadTone();
     latency.toneImportMs = Math.round(performance.now() - importAt);
     const startAt = performance.now();
     await Tone.start();
@@ -168,40 +217,58 @@ export async function runToneProbe(): Promise<ToneProbeReport> {
 
     // 3) Sampler 加载耗时（首响准备时间的主体）
     const samplerAt = performance.now();
-    const samplerLoaded = await new Promise<boolean>((resolve) => {
+    const samplerLoaded = await new Promise<boolean>(resolve => {
+      // 只结算一次：onload / onerror / 8s 超时谁先到谁说了算，
+      // 后到的回调（尤其是超时之后才 load 完的）不能再 resolve 一次，
+      // 也不能把已经 dispose 的 Sampler 留在内存里。
+      let settled = false;
+      let timer: ReturnType<typeof setTimeout> | null = null;
       const sampler = new Tone.Sampler({
         urls: { C4: 'C4.mp3' },
         baseUrl: '/samples/piano/',
-        onload: () => {
-          sampler.dispose();
-          resolve(true);
-        },
-        onerror: () => {
-          sampler.dispose();
-          resolve(false);
-        },
+        onload: () => finish(true),
+        onerror: () => finish(false)
       });
-      setTimeout(() => resolve(false), 8000);
+      function finish(value: boolean): void {
+        if (settled) return;
+        settled = true;
+        if (timer !== null) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        try {
+          sampler.dispose();
+        } catch {
+          // 清理失败不影响结论
+        }
+        resolve(value);
+      }
+      timer = setTimeout(() => finish(false), 8000);
+      // 极端情况下 onload 在定时器赋值前就同步触发过：别把 8s 定时器留在那里
+      if (settled && timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
     });
     latency.samplerOneNoteLoadMs = Math.round(performance.now() - samplerAt);
     items.push({
       name: 'Tone.Sampler loads 1 sample',
       ok: samplerLoaded,
       detail: samplerLoaded ? 'C4.mp3 decoded' : 'not loaded within 8s',
-      ms: latency.samplerOneNoteLoadMs,
+      ms: latency.samplerOneNoteLoadMs
     });
 
     // 4) 走 worklet / 原生节点的效果器逐个烟测（给 P5 的清单）
-    const effectProbes: Array<[string, (tone: typeof import('tone')) => ProbeEffect]> = [
-      ['Tone.BitCrusher', (T) => new T.BitCrusher({ bits: 4 }) as unknown as ProbeEffect],
-      ['Tone.Freeverb', (T) => new T.Freeverb({ roomSize: 0.5 }) as unknown as ProbeEffect],
-      ['Tone.PitchShift', (T) => new T.PitchShift({ pitch: 2 }) as unknown as ProbeEffect],
-      ['Tone.FeedbackCombFilter', (T) => new T.FeedbackCombFilter({ delayTime: 0.1 }) as unknown as ProbeEffect],
-      ['Tone.Chebyshev', (T) => new T.Chebyshev({ order: 2 }) as unknown as ProbeEffect],
-      ['Tone.Chorus', (T) => new T.Chorus({ frequency: 1, delayTime: 3 }) as unknown as ProbeEffect],
-      ['Tone.Distortion', (T) => new T.Distortion({ distortion: 0.4 }) as unknown as ProbeEffect],
-      ['Tone.Compressor', (T) => new T.Compressor({ threshold: -12 }) as unknown as ProbeEffect],
-      ['Tone.Reverb', (T) => new T.Reverb({ decay: 0.4, preDelay: 0.01 }) as unknown as ProbeEffect],
+    const effectProbes: Array<[string, (tone: ToneModule) => ProbeEffect]> = [
+      ['Tone.BitCrusher', T => new T.BitCrusher({ bits: 4 })],
+      ['Tone.Freeverb', T => new T.Freeverb({ roomSize: 0.5 })],
+      ['Tone.PitchShift', T => new T.PitchShift({ pitch: 2 })],
+      ['Tone.FeedbackCombFilter', T => new T.FeedbackCombFilter({ delayTime: 0.1 })],
+      ['Tone.Chebyshev', T => new T.Chebyshev({ order: 2 })],
+      ['Tone.Chorus', T => new T.Chorus({ frequency: 1, delayTime: 3 })],
+      ['Tone.Distortion', T => new T.Distortion({ distortion: 0.4 })],
+      ['Tone.Compressor', T => new T.Compressor({ threshold: -12 })],
+      ['Tone.Reverb', T => new T.Reverb({ decay: 0.4, preDelay: 0.01 })]
     ];
     for (const [name, factory] of effectProbes) {
       items.push(await probeEffect(name, factory, Tone));
@@ -211,13 +278,13 @@ export async function runToneProbe(): Promise<ToneProbeReport> {
     const offsets: number[] = [];
     const transport = Tone.getTransport();
     const synth = new Tone.Synth().toDestination();
-    await new Promise<void>((resolve) => {
+    await new Promise<void>(resolve => {
       const part = new Tone.Part<{ time: number }>(
-        (time) => {
+        time => {
           offsets.push((time as number) - Tone.getContext().currentTime);
           synth.triggerAttackRelease('C4', 0.02, time);
         },
-        [{ time: 0.2 }],
+        [{ time: 0.2 }]
       );
       part.start(0);
       transport.stop();
@@ -238,7 +305,7 @@ export async function runToneProbe(): Promise<ToneProbeReport> {
       const [importer, planModule, playbackModule] = await Promise.all([
         import('../import/midiImporter'),
         import('./playbackPlan'),
-        import('./useTonePlayback'),
+        import('./useTonePlayback')
       ]);
       const response = await fetch('/scores/pathetique-3.mid');
       const bytes = new Uint8Array(await response.arrayBuffer());
@@ -248,8 +315,7 @@ export async function runToneProbe(): Promise<ToneProbeReport> {
       const playStarted = performance.now();
       await player.play(plan, 0);
       await sleep(3000);
-      const diag = (window as unknown as { __ANON_TONE_PLAYBACK__?: () => Record<string, unknown> })
-        .__ANON_TONE_PLAYBACK__?.() ?? null;
+      const diag = readPlaybackDiagnostics();
       playback.plan = { notes: plan.noteCount, durationSec: plan.durationSec, measures: 8 };
       playback.diag = diag;
       playback.ok = Boolean(diag && Number(diag.triggeredNotes) > 0 && Number(diag.positionSec) > 1);
@@ -268,26 +334,25 @@ export async function runToneProbe(): Promise<ToneProbeReport> {
         const fullPlan = planModule.buildPlaybackPlan(score);
         const scale = realtime ? 1 : 20;
         const fastPlan = {
-          notes: fullPlan.notes.map((note) => ({
+          notes: fullPlan.notes.map(note => ({
             ...note,
             startSec: note.startSec / scale,
-            durationSec: Math.max(0.02, note.durationSec / scale),
+            durationSec: Math.max(0.02, note.durationSec / scale)
           })),
           durationSec: fullPlan.durationSec / scale,
-          noteCount: fullPlan.noteCount,
+          noteCount: fullPlan.noteCount
         };
         const fullStarted = performance.now();
         await player.play(fastPlan, 0);
         const expectedNotes = fullPlan.noteCount;
         const deadline = Date.now() + Math.ceil(fastPlan.durationSec * 1000) + (realtime ? 15000 : 4000);
-        let fullDiag: Record<string, unknown> | null = null;
+        let fullDiag: PlaybackDiagnostics | null = null;
         while (Date.now() < deadline) {
           await sleep(250);
-          fullDiag = (window as unknown as { __ANON_TONE_PLAYBACK__?: () => Record<string, unknown> })
-            .__ANON_TONE_PLAYBACK__?.() ?? null;
+          fullDiag = readPlaybackDiagnostics();
           if (fullDiag && !fullDiag.isPlaying) break;
         }
-        playback.full = {
+        const full: NonNullable<PlaybackProbeResult['full']> = {
           ok: Boolean(fullDiag && Number(fullDiag.triggeredNotes) >= expectedNotes * 0.98),
           measures: score.parts[0]?.measures.length ?? 0,
           planNotes: expectedNotes,
@@ -296,14 +361,15 @@ export async function runToneProbe(): Promise<ToneProbeReport> {
           lastPositionSec: fullDiag ? Number(fullDiag.positionSec) : -1,
           elapsedMs: Math.round(performance.now() - fullStarted),
           scale,
-          realtime,
+          realtime
         };
+        playback.full = full;
         player.stop();
         items.push({
           name: realtime ? 'full 210-bar real-time playback' : 'full 210-bar coverage (20x, debug only)',
-          ok: Boolean((playback.full as { ok: boolean }).ok),
-          detail: `${(playback.full as { triggeredNotes: number }).triggeredNotes}/${expectedNotes} notes triggered`,
-          ms: (playback.full as { elapsedMs: number }).elapsedMs,
+          ok: full.ok,
+          detail: `${full.triggeredNotes}/${expectedNotes} notes triggered`,
+          ms: full.elapsedMs
         });
       }
     } catch (error) {
@@ -312,8 +378,10 @@ export async function runToneProbe(): Promise<ToneProbeReport> {
     items.push({
       name: 'Tone playback: 3rd mvt bars 1-8',
       ok: Boolean(playback.ok),
-      detail: playback.ok ? 'position advanced and notes triggered within 3s' : String(playback.error ?? 'position did not advance'),
-      ms: Number(latency.playbackFirst3sMs ?? 0),
+      detail: playback.ok
+        ? 'position advanced and notes triggered within 3s'
+        : String(playback.error ?? 'position did not advance'),
+      ms: Number(latency.playbackFirst3sMs ?? 0)
     });
   } finally {
     window.removeEventListener('unhandledrejection', onRejection);
@@ -329,6 +397,13 @@ export async function runToneProbe(): Promise<ToneProbeReport> {
     items,
     errors,
     latency,
-    playback,
+    playback
   };
+}
+
+/** 读取 `window.__ANON_TONE_PLAYBACK__()` 的诊断快照（钩子不存在时为 null）。 */
+function readPlaybackDiagnostics(): PlaybackDiagnostics | null {
+  const hook = (window as unknown as { __ANON_TONE_PLAYBACK__?: () => PlaybackDiagnostics | null })
+    .__ANON_TONE_PLAYBACK__;
+  return hook?.() ?? null;
 }

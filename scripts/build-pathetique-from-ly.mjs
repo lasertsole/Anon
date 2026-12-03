@@ -8,70 +8,31 @@
  *  - 谱号仍用 `pathetique-notation.json` 的 22 条记录合并（与页面运行时同一条路径）。
  *  - 力度：`.ly` 抽出的 70 条记号 → 力度曲线 → 写进每个事件的 velocity。
  *
+ * 构建逻辑本身在 `scripts/lib/build-pathetique.mjs`（测试也调它，见
+ * `tests/lib/pathetiqueFixture.mjs`），这里只负责「落盘 + 自检打印」。
+ *
  * 用法：
  *   node scripts/build-pathetique-from-ly.mjs
  *   SCORE_FILE_SAVED_AT=$(date -Iseconds) node scripts/build-pathetique-from-ly.mjs
+ *   node scripts/build-pathetique-from-ly.mjs --out /tmp/x.anon.json   # 可选：换输出路径
  *
  * 默认时间戳固定，产物可重复（便于 review 与 diff）。
  */
-import { readFileSync, writeFileSync } from 'node:fs';
-import { parseLy } from '../app/composables/import/lyParser.ts';
-import { applyClefMarks } from '../app/composables/import/lyNotation.ts';
-import { createDynamicShape } from '../app/composables/dynamics.ts';
-import { createConcertScoreFile, deriveScoreStats, serializeScoreFile } from '../app/composables/scoreFile.ts';
-import { readMidiNotes, snapPitchesToMidi } from './lib/read-midi-notes.mjs';
+import { DEFAULT_OUT_URL, DEFAULT_SAVED_AT, writePathetiqueScoreFile } from './lib/build-pathetique.mjs';
 
-const LY_URL = new URL('../scores/pathetique-op13-m3/pathetique-3.ly', import.meta.url);
-const MIDI_URL = new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url);
-const OUT_URL = new URL('../public/scores/pathetique-op13-m3.anon.json', import.meta.url);
-const SAVED_AT = process.env.SCORE_FILE_SAVED_AT ?? '2026-12-03T00:00:00.000Z';
-
-const source = readFileSync(LY_URL, 'utf8');
-const parsed = parseLy(source);
-const { score, dynamics, clefs, stats } = parsed;
-
-// `\relative` 的八度推断在少数和弦上会差八度：用 LilyPond 导出的 MIDI 按音级对齐
-const midiNotes = readMidiNotes(new Uint8Array(readFileSync(MIDI_URL))).notes;
-const snap = snapPitchesToMidi(score, midiNotes);
-
-const clefStats = applyClefMarks(score, clefs);
-
-// 力度曲线：和页面运行时（score.vue → createDynamicShape）同一套算法
-const measureStartTicks = [];
-let tick = 0;
-for (const measure of score.parts[0].measures) {
-  measureStartTicks.push(tick);
-  tick += measure.lengthTicks;
-}
-const shape = createDynamicShape(dynamics.marks, {
-  ticksPerQuarter: score.ticksPerQuarter,
-  measureStartTicks
-});
-
-for (const part of score.parts) {
-  for (const measure of part.measures) {
-    for (const voice of measure.events) {
-      for (const event of voice) {
-        if (event.kind !== 'note') continue;
-        event.velocity = Math.max(1, Math.min(127, Math.round(shape.velocityFor(event.onset))));
-      }
-    }
-  }
+/** `--out <path>` 覆盖输出路径（默认仍是 public/scores/ 下的产物）。 */
+function resolveOutUrl(argv) {
+  const index = argv.indexOf('--out');
+  if (index === -1) return DEFAULT_OUT_URL;
+  const value = argv[index + 1];
+  if (!value) throw new Error('--out 需要一个路径参数');
+  return value;
 }
 
-const derived = deriveScoreStats(score);
-const file = createConcertScoreFile(
-  { score, stats: derived, dynamics },
-  {
-    title: score.title,
-    savedAt: SAVED_AT,
-    source: 'scores/pathetique-op13-m3/pathetique-3.ly',
-    summary: `${derived.measureCount} bars · ${derived.noteCount} notes · ♩=${derived.bpm}`
-  }
-);
+const OUT_URL = resolveOutUrl(process.argv.slice(2));
+const SAVED_AT = process.env.SCORE_FILE_SAVED_AT ?? DEFAULT_SAVED_AT;
 
-const text = serializeScoreFile(file, { indent: 0 });
-writeFileSync(OUT_URL, text);
+const { text, stats, derived, snap, clefStats } = writePathetiqueScoreFile(OUT_URL, { savedAt: SAVED_AT });
 
 // ---- 自检：全部打印出来，构建失败一眼可见 ----
 const checks = [];
@@ -88,7 +49,7 @@ checks.push(`warnings=${stats.warnings.length} measureIssues=${stats.measureIssu
 if (stats.warnings.length) checks.push(`  warnings: ${stats.warnings.slice(0, 5).join(' | ')}`);
 if (stats.measureIssues.length) checks.push(`  issues: ${stats.measureIssues.slice(0, 5).join(' | ')}`);
 checks.push(`stats: ${JSON.stringify(derived)}`);
-checks.push(`written ${Buffer.byteLength(text)} bytes -> ${OUT_URL.pathname}`);
+checks.push(`written ${Buffer.byteLength(text)} bytes -> ${OUT_URL}`);
 console.log(checks.join('\n'));
 
 const hardFailures = [];
