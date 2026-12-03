@@ -10,6 +10,7 @@ import { describe, it } from 'node:test';
 import { importMidi } from '../app/composables/import/midiImporter.ts';
 import { applyClefMarks } from '../app/composables/import/lyNotation.ts';
 import { clefAtTick, layoutPart, staffStep } from '../app/composables/render/scoreLayout.ts';
+import { countStepsWhere, isAbsurdStep } from '../app/composables/render/ledgerSteps.ts';
 
 const DATA = new Uint8Array(readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)));
 const NOTATION = JSON.parse(
@@ -126,22 +127,8 @@ describe('纵向位置：换谱号后不再是一堆荒谬的加线', () => {
   });
 
   it('全曲「荒谬加线」的数量下降（< -8 或 > 18 的步进）', () => {
-    const countAbsurd = score => {
-      let count = 0;
-      for (const part of score.parts) {
-        for (const measure of part.measures) {
-          for (const voice of measure.events) {
-            for (const event of voice) {
-              for (const pitch of event.pitches) {
-                const step = staffStep(pitch.midi, measure.clef, measure.keySignature, pitch.spelling);
-                if (step < -8 || step > 18) count += 1;
-              }
-            }
-          }
-        }
-      }
-      return count;
-    };
+    // 判定与遍历与 P3 报告共用 `ledgerSteps.ts`，避免报告与守卫各写一份阈值。
+    const countAbsurd = score => countStepsWhere(score, isAbsurdStep);
     const before = freshScore();
     const after = freshScore();
     applyClefMarks(after, NOTATION.clefs);

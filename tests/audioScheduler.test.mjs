@@ -16,6 +16,7 @@ import { importMidi } from '../app/composables/import/midiImporter.ts';
 import { applyNotations } from '../app/composables/import/articulations.ts';
 import { buildPlaybackPlan } from '../app/composables/audio/playbackPlan.ts';
 import { createDynamicShape, LEVEL_VELOCITY } from '../app/composables/dynamics.ts';
+import { measureStartTicks } from '../app/composables/scoreModel.ts';
 import { totalSeconds } from '../app/composables/scoreTimeline.ts';
 
 const DATA = new Uint8Array(readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)));
@@ -27,14 +28,7 @@ const { score, stats } = importMidi(DATA);
 const merge = applyNotations(score, DYNAMICS.notations);
 
 /** 每个小节的起始 tick（用于把「小节 + 偏移」换算成绝对 tick）。 */
-const measureStarts = [];
-{
-  let tick = 0;
-  for (const measure of score.parts[0].measures) {
-    measureStarts.push(tick);
-    tick += measure.lengthTicks;
-  }
-}
+const measureStarts = measureStartTicks(score);
 
 const shape = createDynamicShape(DYNAMICS.marks, {
   ticksPerQuarter: score.ticksPerQuarter,

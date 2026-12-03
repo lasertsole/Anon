@@ -17,19 +17,13 @@ import {
   tickOfMark
 } from '../app/composables/dynamics.ts';
 import { importMidi } from '../app/composables/import/midiImporter.ts';
+import { measureStartTicks } from '../app/composables/scoreModel.ts';
 
 const FILE = JSON.parse(readFileSync(new URL('../app/assets/data/pathetique-dynamics.json', import.meta.url), 'utf8'));
 const DATA = new Uint8Array(readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)));
 const { score } = importMidi(DATA);
 
-const measureStarts = [];
-{
-  let tick = 0;
-  for (const measure of score.parts[0].measures) {
-    measureStarts.push(tick);
-    tick += measure.lengthTicks;
-  }
-}
+const measureStarts = measureStartTicks(score);
 const shape = createDynamicShape(FILE.marks, {
   ticksPerQuarter: score.ticksPerQuarter,
   measureStartTicks: measureStarts

@@ -32,7 +32,7 @@ import {
   serializeScoreFile
 } from '../app/composables/scoreFile.ts';
 import { createDynamicShape } from '../app/composables/dynamics.ts';
-import { measureCount } from '../app/composables/scoreModel.ts';
+import { measureCount, measureStartTicks } from '../app/composables/scoreModel.ts';
 import { buildPlaybackPlan } from '../app/composables/audio/playbackPlan.ts';
 import { loadPathetiqueScoreFile } from './lib/pathetiqueFixture.mjs';
 
@@ -174,12 +174,7 @@ describe('真实钢琴谱文件：往返（前 8 小节 fixture）', () => {
     assert.deepEqual(parsed.file.concert.dynamics.marks, dynamics.marks);
     assert.equal(parsed.file.concert.dynamics.count, 2);
 
-    const starts = [];
-    let tick = 0;
-    for (const measure of score.parts[0].measures) {
-      starts.push(tick);
-      tick += measure.lengthTicks;
-    }
+    const starts = measureStartTicks(score);
     const shape = createDynamicShape(parsed.file.concert.dynamics.marks, {
       ticksPerQuarter: score.ticksPerQuarter,
       measureStartTicks: starts

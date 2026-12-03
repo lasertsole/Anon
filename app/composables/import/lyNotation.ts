@@ -11,6 +11,7 @@
  */
 import type { Clef, Measure, Pitch, Score } from '../scoreModel.ts';
 import { LETTER_PC, accidentalOf, keySignatureAlter, spellPitch } from '../pitchSpelling.ts';
+import { visitNoteMarks } from './scoreMarkVisitor.ts';
 
 /** 一条 `.ly` 谱号事件（measure 是 1-based，offset 是小节内四分音符数）。 */
 export interface ClefMarkInput {
@@ -155,67 +156,36 @@ function spellingDiffers(pitch: Pitch, fifths: number, letter: number, alter: nu
  * `Pitch.spelling`，并按调号决定要不要画临时记号。
  */
 export function applySpellingMarks(score: Score, marks: SpellingMarkInput[]): SpellingApplyStats {
-  const ticksPerQuarter = score.ticksPerQuarter;
-  const stats: SpellingApplyStats = { applied: 0, missed: 0, changed: 0 };
+  let changed = 0;
 
-  for (const part of score.parts) {
-    const byIndex = new Map<number, SpellingMarkInput[]>();
-    for (const mark of marks) {
-      if (mark.part !== part.id) continue;
-      const index = mark.measure - 1;
-      if (index < 0 || index >= part.measures.length) {
-        stats.missed += 1;
-        continue;
+  const { applied, missed } = visitNoteMarks(score, marks, {
+    tolerance: SPELLING_TOLERANCE + SPELLING_EXTRA_TOLERANCE,
+    // 拼写合并的历史口径：声部不存在时静默丢弃，不计 missed（与演奏法不同）
+    missOnUnknownPart: false,
+    // 只有当事件里存在与记号音级相同的音高时才算「可匹配」
+    accept: (event, mark) =>
+      event.pitches.some(pitch => {
+        const pc = ((pitch.midi % 12) + 12) % 12;
+        return mark.notes.some(note => pitchClassOf(note.letter, note.alter) === pc);
+      }),
+    onHit: (mark, hit) => {
+      const fifths = hit.measure.keySignature;
+      for (const pitch of hit.event.pitches) {
+        const pc = ((pitch.midi % 12) + 12) % 12;
+        const match = mark.notes.find(note => pitchClassOf(note.letter, note.alter) === pc);
+        if (!match) continue;
+        if (spellingDiffers(pitch, fifths, match.letter, match.alter)) {
+          pitch.spelling = { letter: match.letter, alter: match.alter };
+          const expected = keySignatureAlter(match.letter, fifths);
+          pitch.accidental = match.alter === expected ? undefined : (accidentalOf(match.alter) ?? 'natural');
+          changed += 1;
+        }
       }
-      const list = byIndex.get(index) ?? [];
-      list.push(mark);
-      byIndex.set(index, list);
+      return true;
     }
+  });
 
-    for (const measure of part.measures) {
-      const list = byIndex.get(measure.index);
-      if (!list?.length) continue;
-      const fifths = measure.keySignature;
-      // 先把本小节的事件摊平（含 offset），拼写事件只在其中找「最近的那个起点」
-      const events = measure.events.flat().filter(event => event.kind === 'note');
-      for (const mark of list) {
-        const tick = Math.round(mark.offset * ticksPerQuarter);
-        let best: (typeof events)[number] | null = null;
-        let bestDistance = Number.POSITIVE_INFINITY;
-        for (const event of events) {
-          const distance = Math.abs(event.offset - tick);
-          if (distance > SPELLING_TOLERANCE + SPELLING_EXTRA_TOLERANCE) continue;
-          const hasPitchClass = event.pitches.some(pitch => {
-            const pc = ((pitch.midi % 12) + 12) % 12;
-            return mark.notes.some(note => pitchClassOf(note.letter, note.alter) === pc);
-          });
-          if (!hasPitchClass) continue;
-          if (distance < bestDistance) {
-            bestDistance = distance;
-            best = event;
-          }
-        }
-        if (!best) {
-          stats.missed += 1;
-          continue;
-        }
-        for (const pitch of best.pitches) {
-          const pc = ((pitch.midi % 12) + 12) % 12;
-          const match = mark.notes.find(note => pitchClassOf(note.letter, note.alter) === pc);
-          if (!match) continue;
-          if (spellingDiffers(pitch, fifths, match.letter, match.alter)) {
-            pitch.spelling = { letter: match.letter, alter: match.alter };
-            const expected = keySignatureAlter(match.letter, fifths);
-            pitch.accidental = match.alter === expected ? undefined : (accidentalOf(match.alter) ?? 'natural');
-            stats.changed += 1;
-          }
-        }
-        stats.applied += 1;
-      }
-    }
-  }
-
-  return stats;
+  return { applied, missed, changed };
 }
 
 /** 供测试 / 报告用：（小节, tick）文本键。 */

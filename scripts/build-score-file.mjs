@@ -23,6 +23,7 @@ import { applyClefMarks, applySpellingMarks } from '../app/composables/import/ly
 import { applyNotations } from '../app/composables/import/articulations.ts';
 import { createDynamicShape } from '../app/composables/dynamics.ts';
 import { createSampleMelody } from '../app/composables/score.ts';
+import { measureStartTicks } from '../app/composables/scoreModel.ts';
 import { buildPlaybackPlan } from '../app/composables/audio/playbackPlan.ts';
 import { DEFAULT_LAYOUT, layoutPart } from '../app/composables/render/scoreLayout.ts';
 import {
@@ -31,7 +32,7 @@ import {
   createConcertScoreFile,
   createEditorScoreFile,
   deriveScoreStats,
-  serializeScoreFile,
+  serializeScoreFile
 } from '../app/composables/scoreFile.ts';
 
 const SAVED_AT = process.env.SCORE_FILE_SAVED_AT ?? '2026-11-30T00:00:00.000Z';
@@ -53,17 +54,6 @@ function writeText(url, text) {
   return Buffer.byteLength(text);
 }
 
-/** 每个小节（0-based）的起始 tick。 */
-function measureStartTicks(score) {
-  const starts = [];
-  let tick = 0;
-  for (const measure of score.parts[0]?.measures ?? []) {
-    starts.push(tick);
-    tick += measure.lengthTicks;
-  }
-  return starts;
-}
-
 // ---------------------------------------------------------------------------
 // 1) 《悲怆》Op.13 III：与页面同一条加载链路
 // ---------------------------------------------------------------------------
@@ -72,7 +62,7 @@ const dynamicsFile = readJson(new URL('../app/assets/data/pathetique-dynamics.js
 const notationFile = readJson(new URL('../app/assets/data/pathetique-notation.json', import.meta.url));
 
 const { score, stats: importStats } = importMidi(new Uint8Array(readFileSync(MIDI_URL)), {
-  title: 'Pathétique Op.13 · III',
+  title: 'Pathétique Op.13 · III'
 });
 score.composer = 'Ludwig van Beethoven';
 score.source = 'scores/pathetique-op13-m3/pathetique-3.mid';
@@ -84,7 +74,7 @@ applyNotations(score, dynamicsFile.notations ?? []);
 const starts = measureStartTicks(score);
 const shape = createDynamicShape(dynamicsFile.marks, {
   ticksPerQuarter: score.ticksPerQuarter,
-  measureStartTicks: starts,
+  measureStartTicks: starts
 });
 
 // 力度写进事件本身：0-127 整数，休止符不写。
@@ -115,7 +105,7 @@ const noteEvents = fileStats.noteCount;
 
 // 播放计划只用来核对「文件里的力度真的能被播放器用上」（这里不传 velocityAt）。
 const plan = buildPlaybackPlan(score);
-const plannedVelocities = new Set(plan.notes.map((note) => note.velocity));
+const plannedVelocities = new Set(plan.notes.map(note => note.velocity));
 
 const concertFile = createConcertScoreFile(
   {
@@ -125,15 +115,15 @@ const concertFile = createConcertScoreFile(
       source: dynamicsFile.source,
       count: dynamicsFile.marks.length,
       counts: dynamicsFile.counts ?? {},
-      marks: dynamicsFile.marks,
-    },
+      marks: dynamicsFile.marks
+    }
   },
   {
     title: 'Pathétique Op.13 · III',
     savedAt: SAVED_AT,
     source: 'scores/pathetique-op13-m3/pathetique-3.mid',
-    summary: `${bars} bars · ${noteEvents} notes · ♩=${bpm}`,
-  },
+    summary: `${bars} bars · ${noteEvents} notes · ♩=${bpm}`
+  }
 );
 const concertBytes = writeText(CONCERT_URL, serializeScoreFile(concertFile));
 
@@ -148,8 +138,8 @@ const editorFile = createEditorScoreFile(
     title: 'Sample Melody',
     savedAt: SAVED_AT,
     source: 'app/composables/score.ts#createSampleMelody',
-    summary: `${sampleNotes.length} notes · ♩=120 · 5 durations`,
-  },
+    summary: `${sampleNotes.length} notes · ♩=120 · 5 durations`
+  }
 );
 const editorBytes = writeText(EDITOR_URL, serializeScoreFile(editorFile));
 
@@ -168,16 +158,16 @@ const index = {
       kind: 'concert',
       path: '/scores/pathetique-op13-m3.anon.json',
       summary: `${bars} bars · ${noteEvents} notes · ♩=${bpm}`,
-      composer: 'Ludwig van Beethoven',
+      composer: 'Ludwig van Beethoven'
     },
     {
       id: 'sample-melody',
       title: 'Sample Melody',
       kind: 'editor',
       path: '/scores/sample-melody.anon.json',
-      summary: `${sampleNotes.length} notes · ♩=120 · 5 durations`,
-    },
-  ],
+      summary: `${sampleNotes.length} notes · ♩=120 · 5 durations`
+    }
+  ]
 };
 const indexBytes = writeText(INDEX_URL, `${JSON.stringify(index, null, 2)}\n`);
 
@@ -185,11 +175,11 @@ const indexBytes = writeText(INDEX_URL, `${JSON.stringify(index, null, 2)}\n`);
 const upSystems = layoutPart(score.parts[0].measures, 'treble', -3, DEFAULT_LAYOUT, score.ticksPerQuarter);
 const downSystems = layoutPart(score.parts[1].measures, 'bass', -3, DEFAULT_LAYOUT, score.ticksPerQuarter);
 const beamCount = [...upSystems, ...downSystems]
-  .flatMap((system) => system.measures)
+  .flatMap(system => system.measures)
   .reduce((sum, measure) => sum + measure.beams.length, 0);
 const clefChanges = score.parts.reduce(
-  (sum, part) => sum + part.measures.filter((measure) => measure.clefChange).length,
-  0,
+  (sum, part) => sum + part.measures.filter(measure => measure.clefChange).length,
+  0
 );
 
 console.log(
@@ -213,13 +203,13 @@ console.log(
         clefChanges,
         beams: beamCount,
         importedNoteOns: importStats.noteOns,
-        derivedNoteCount: deriveScoreStats(score).noteCount,
+        derivedNoteCount: deriveScoreStats(score).noteCount
       },
       editor: { path: EDITOR_URL.pathname, bytes: editorBytes, notes: sampleNotes.length, bpm: 120 },
       index: { path: INDEX_URL.pathname, bytes: indexBytes, entries: index.files.length },
-      savedAt: SAVED_AT,
+      savedAt: SAVED_AT
     },
     null,
-    1,
-  ),
+    1
+  )
 );

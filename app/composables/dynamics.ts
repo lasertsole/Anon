@@ -101,6 +101,90 @@ export function stepLevel(level: string, direction: 1 | -1): string {
   return LEVEL_ORDER[next]!;
 }
 
+/** 已定位到绝对 tick 的记号。 */
+type PlacedMark = DynamicMarkInput & { tick: number };
+
+/**
+ * 记号策略的运行上下文：策略就地读写这些字段。
+ *
+ * 三个数组是「输出累积器」，`currentLevel` 是唯一跨记号状态：
+ * 档位记号覆盖它，找不到后继档位的渐变把它推一档。
+ */
+interface MarkRuntime {
+  readonly tpq: number;
+  readonly fallbackMeasures: number;
+  readonly placed: PlacedMark[];
+  readonly points: Array<{ tick: number; velocity: number }>;
+  readonly accents: Array<{ tick: number; velocity: number }>;
+  currentLevel: string;
+}
+
+/** 一种记号种类的处理方式（`createDynamicShape` 主循环查表分派）。 */
+interface MarkStrategy {
+  apply(mark: PlacedMark, index: number, runtime: MarkRuntime): void;
+}
+
+/** 档位记号（p / f / pp / ff …）：直接改档，并在记号处落一个控制点。 */
+const levelStrategy: MarkStrategy = {
+  apply(mark, _index, runtime) {
+    if (LEVEL_VELOCITY[mark.text] === undefined) return;
+    runtime.currentLevel = mark.text;
+    runtime.points.push({ tick: mark.tick, velocity: LEVEL_VELOCITY[mark.text]! });
+  }
+};
+
+/** 突强记号：`sf` 只抬当前音；`fp` 强后即弱（半个四分音符后回落）。 */
+const accentStrategy: MarkStrategy = {
+  apply(mark, _index, runtime) {
+    if (mark.text === 'fp') {
+      runtime.accents.push({ tick: mark.tick, velocity: FP_ATTACK_VELOCITY });
+      // 强后即弱：记号处强，半个四分音符后回落到「弱」档（fp 的 p 是字面意思）
+      runtime.points.push({ tick: mark.tick, velocity: FP_ATTACK_VELOCITY });
+      const dropTo = Math.min(LEVEL_VELOCITY[runtime.currentLevel] ?? 80, LEVEL_VELOCITY.p ?? 50);
+      runtime.points.push({ tick: mark.tick + Math.round(runtime.tpq / 2), velocity: dropTo });
+      return;
+    }
+    runtime.accents.push({ tick: mark.tick, velocity: ACCENT_VELOCITY });
+  }
+};
+
+/** 文字渐变：`cresc.` 升、其余（`decresc.` / `calando`）降；目标为下一个档位记号。 */
+const rampStrategy: MarkStrategy = {
+  apply(mark, index, runtime) {
+    const direction: 1 | -1 = mark.text === 'cresc.' ? 1 : -1;
+    // 渐变目标：下一个「档位」记号，否则按默认小节数推一档
+    const nextLevel = runtime.placed.slice(index + 1).find(candidate => candidate.kind === 'level');
+    const startVelocity = LEVEL_VELOCITY[runtime.currentLevel] ?? 80;
+    const endTick = nextLevel ? nextLevel.tick : mark.tick + runtime.fallbackMeasures * Math.round(runtime.tpq * 4);
+    const endLevel = nextLevel ? nextLevel.text : stepLevel(runtime.currentLevel, direction);
+    let endVelocity = LEVEL_VELOCITY[endLevel] ?? startVelocity;
+    // cresc. 必须真的变强：若下一个档位不高（例如谱面又写回 p），退一档处理
+    if (direction === 1 && endVelocity <= startVelocity) {
+      endVelocity = LEVEL_VELOCITY[stepLevel(runtime.currentLevel, 1)] ?? startVelocity + 16;
+    } else if (direction === -1 && endVelocity >= startVelocity) {
+      endVelocity = LEVEL_VELOCITY[stepLevel(runtime.currentLevel, -1)] ?? Math.max(startVelocity - 16, 0);
+    }
+    runtime.points.push({ tick: mark.tick, velocity: startVelocity });
+    if (endTick > mark.tick) runtime.points.push({ tick: endTick, velocity: endVelocity });
+    if (!nextLevel) runtime.currentLevel = endLevel;
+  }
+};
+
+/** 文本记号（dolce / Allegro）：不改变力度，只做标注。 */
+const textStrategy: MarkStrategy = {
+  apply() {
+    // 位置/文本已由 `createDynamicShape` 记入 placements，这里不产生控制点
+  }
+};
+
+/** 记号种类 -> 策略。新增种类只需在这里加一条，不再往主循环里堆 `if`。 */
+const MARK_STRATEGIES: Record<DynamicMarkInput['kind'], MarkStrategy> = {
+  level: levelStrategy,
+  accent: accentStrategy,
+  ramp: rampStrategy,
+  text: textStrategy
+};
+
 /**
  * 由记号列表构造力度曲线。
  *
@@ -118,51 +202,14 @@ export function createDynamicShape(marks: DynamicMarkInput[], options: DynamicSh
   const accents: Array<{ tick: number; velocity: number }> = [];
   const placements: Array<{ tick: number; text: string; kind: DynamicMarkInput['kind'] }> = [];
   const markTexts: Array<{ tick: number; text: string }> = [];
-  let currentLevel = defaultLevel;
+  const runtime: MarkRuntime = { tpq, fallbackMeasures, placed, points, accents, currentLevel: defaultLevel };
 
   for (let i = 0; i < placed.length; i += 1) {
     const mark = placed[i]!;
     placements.push({ tick: mark.tick, text: mark.text, kind: mark.kind });
     markTexts.push({ tick: mark.tick, text: mark.text });
-
-    if (mark.kind === 'level' && LEVEL_VELOCITY[mark.text] !== undefined) {
-      currentLevel = mark.text;
-      points.push({ tick: mark.tick, velocity: LEVEL_VELOCITY[mark.text]! });
-      continue;
-    }
-
-    if (mark.kind === 'accent') {
-      if (mark.text === 'fp') {
-        accents.push({ tick: mark.tick, velocity: FP_ATTACK_VELOCITY });
-        // 强后即弱：记号处强，半个四分音符后回落到「弱」档（fp 的 p 是字面意思）
-        points.push({ tick: mark.tick, velocity: FP_ATTACK_VELOCITY });
-        const dropTo = Math.min(LEVEL_VELOCITY[currentLevel] ?? 80, LEVEL_VELOCITY.p ?? 50);
-        points.push({ tick: mark.tick + Math.round(tpq / 2), velocity: dropTo });
-      } else {
-        accents.push({ tick: mark.tick, velocity: ACCENT_VELOCITY });
-      }
-      continue;
-    }
-
-    if (mark.kind === 'ramp') {
-      const direction: 1 | -1 = mark.text === 'cresc.' ? 1 : -1;
-      // 渐变目标：下一个「档位」记号，否则按默认小节数推一档
-      const nextLevel = placed.slice(i + 1).find(candidate => candidate.kind === 'level');
-      const startVelocity = LEVEL_VELOCITY[currentLevel] ?? 80;
-      const endTick = nextLevel ? nextLevel.tick : mark.tick + fallbackMeasures * Math.round(tpq * 4);
-      const endLevel = nextLevel ? nextLevel.text : stepLevel(currentLevel, direction);
-      let endVelocity = LEVEL_VELOCITY[endLevel] ?? startVelocity;
-      // cresc. 必须真的变强：若下一个档位不高（例如谱面又写回 p），退一档处理
-      if (direction === 1 && endVelocity <= startVelocity) {
-        endVelocity = LEVEL_VELOCITY[stepLevel(currentLevel, 1)] ?? startVelocity + 16;
-      } else if (direction === -1 && endVelocity >= startVelocity) {
-        endVelocity = LEVEL_VELOCITY[stepLevel(currentLevel, -1)] ?? Math.max(startVelocity - 16, 0);
-      }
-      points.push({ tick: mark.tick, velocity: startVelocity });
-      if (endTick > mark.tick) points.push({ tick: endTick, velocity: endVelocity });
-      if (!nextLevel) currentLevel = endLevel;
-    }
-    // 文本记号（dolce / Allegro）不改变力度，只做标注
+    // 查表分派：各类记号的读写都在自己的策略里，主循环只剩「定位 + 记账 + 调用」。
+    MARK_STRATEGIES[mark.kind].apply(mark, i, runtime);
   }
 
   points.sort((a, b) => a.tick - b.tick);

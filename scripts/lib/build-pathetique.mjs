@@ -21,6 +21,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { parseLy } from '../../app/composables/import/lyParser.ts';
 import { applyClefMarks } from '../../app/composables/import/lyNotation.ts';
 import { createDynamicShape } from '../../app/composables/dynamics.ts';
+import { measureStartTicks } from '../../app/composables/scoreModel.ts';
 import { createConcertScoreFile, deriveScoreStats, serializeScoreFile } from '../../app/composables/scoreFile.ts';
 import { readMidiNotes, snapPitchesToMidi } from './read-midi-notes.mjs';
 
@@ -52,15 +53,10 @@ export function buildPathetiqueScoreFile({ savedAt = DEFAULT_SAVED_AT } = {}) {
   const clefStats = applyClefMarks(score, clefs);
 
   // 力度曲线：和页面运行时（score.vue → createDynamicShape）同一套算法
-  const measureStartTicks = [];
-  let tick = 0;
-  for (const measure of score.parts[0].measures) {
-    measureStartTicks.push(tick);
-    tick += measure.lengthTicks;
-  }
+  const starts = measureStartTicks(score);
   const shape = createDynamicShape(dynamics.marks, {
     ticksPerQuarter: score.ticksPerQuarter,
-    measureStartTicks
+    measureStartTicks: starts
   });
 
   for (const part of score.parts) {

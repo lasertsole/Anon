@@ -8,7 +8,8 @@
  * 记号位置来自 tools/extract_dynamics.py：`（小节号, 小节内四分音符偏移）`。
  * 合并时按 tick 就近匹配（容差 1/4 拍），匹配不到就丢弃并计数，绝不静默错配。
  */
-import type { Articulation, NoteEvent, Score } from '../scoreModel.ts';
+import type { Articulation, Score } from '../scoreModel.ts';
+import { visitNoteMarks } from './scoreMarkVisitor.ts';
 
 /** 一条演奏法记号。 */
 export interface NotationInput {
@@ -54,49 +55,17 @@ function toArticulation(kind: string): Articulation | undefined {
  * @param notations 记号列表
  */
 export function applyNotations(score: Score, notations: NotationInput[]): NotationMergeResult {
-  const tpq = score.ticksPerQuarter;
-  const tolerance = Math.max(1, Math.round(tpq / 4));
-  let applied = 0;
-  let missed = 0;
+  const tolerance = Math.max(1, Math.round(score.ticksPerQuarter / 4));
 
-  for (const notation of notations) {
-    const part = score.parts.find(item => item.id === notation.part);
-    if (!part) {
-      missed += 1;
-      continue;
+  return visitNoteMarks(score, notations, {
+    tolerance,
+    onHit: (notation, hit) => {
+      const kinds = notation.kinds.map(toArticulation).filter((kind): kind is Articulation => Boolean(kind));
+      if (kinds.length === 0) return false;
+      const existing = new Set(hit.event.articulations ?? []);
+      for (const kind of kinds) existing.add(kind);
+      hit.event.articulations = [...existing];
+      return true;
     }
-    const measure = part.measures[notation.measure - 1];
-    if (!measure) {
-      missed += 1;
-      continue;
-    }
-    const targetTicks = Math.round(notation.offset * tpq);
-    let target: NoteEvent | undefined;
-    let bestDistance = Number.POSITIVE_INFINITY;
-    for (const voice of measure.events) {
-      for (const event of voice) {
-        if (event.kind !== 'note') continue;
-        const distance = Math.abs(event.offset - targetTicks);
-        if (distance <= tolerance && distance < bestDistance) {
-          bestDistance = distance;
-          target = event;
-        }
-      }
-    }
-    if (!target) {
-      missed += 1;
-      continue;
-    }
-    const kinds = notation.kinds.map(toArticulation).filter((kind): kind is Articulation => Boolean(kind));
-    if (kinds.length === 0) {
-      missed += 1;
-      continue;
-    }
-    const existing = new Set(target.articulations ?? []);
-    for (const kind of kinds) existing.add(kind);
-    target.articulations = [...existing];
-    applied += 1;
-  }
-
-  return { applied, missed };
+  });
 }
