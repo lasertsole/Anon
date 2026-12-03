@@ -246,8 +246,10 @@ export function timeSignatureTicks(time: TimeSignature, ticksPerQuarter: number)
 /** 小节在整曲中的起点 tick（按各小节实际长度累加）。 */
 export function measureStartTick(score: Score, index: number): number {
   let tick = 0;
-  const limit = Math.min(index, firstPartMeasures(score).length);
-  for (let i = 0; i < limit; i += 1) tick += firstPartMeasures(score)[i]!.lengthTicks;
+  // 缓存小节数组：循环条件与循环体曾各调一次 firstPartMeasures()，对同一份乐谱重复取值。
+  const measures = firstPartMeasures(score);
+  const limit = Math.min(index, measures.length);
+  for (let i = 0; i < limit; i += 1) tick += measures[i]!.lengthTicks;
   return tick;
 }
 
@@ -406,11 +408,12 @@ export function noteSymbol(duration: Fraction, tuplet?: TupletMark): NoteSymbol 
  * 记谱层的连音编号一律来自 `.ly` 的 `\times`。
  */
 export function inferTuplet(duration: Fraction): TupletMark | undefined {
+  // 候选按顺序尝试。{ num: 4, den: 6 } 与 { num: 2, den: 3 } 既约后等价，
+  // 且 2/3 在前面先命中，因此 4/6 是永远走不到的死分支，已删除。
   const candidates: TupletMark[] = [
     { num: 2, den: 3 },
     { num: 4, den: 5 },
-    { num: 4, den: 7 },
-    { num: 4, den: 6 }
+    { num: 4, den: 7 }
   ];
   for (const candidate of candidates) {
     const written = fracMul(duration, frac(candidate.den, candidate.num));

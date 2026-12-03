@@ -13,9 +13,10 @@ import {
   frac,
   fracAdd,
   fracEquals,
+  inferTuplet,
   measureStartTick,
   noteSymbol,
-  timeSignatureTicks,
+  timeSignatureTicks
 } from '../app/composables/scoreModel.ts';
 import { measureTimings } from '../app/composables/scoreTimeline.ts';
 
@@ -23,7 +24,7 @@ const FIXTURE = JSON.parse(readFileSync(new URL('./data/pathetique-m1-8.json', i
 
 /** 拍平 fixture 的全部事件。 */
 function allEvents(score) {
-  return score.parts.flatMap((part) => part.measures.flatMap((measure) => measure.events.flat()));
+  return score.parts.flatMap(part => part.measures.flatMap(measure => measure.events.flat()));
 }
 
 describe('前 8 小节 fixture：结构', () => {
@@ -59,9 +60,18 @@ describe('前 8 小节 fixture：结构', () => {
 
   it('和弦、休止、装饰音都在模型里表达出来了', () => {
     const events = allEvents(FIXTURE);
-    assert.ok(events.some((event) => event.pitches.length >= 2), '没有和弦');
-    assert.ok(events.some((event) => event.kind === 'rest'), '没有休止符');
-    assert.ok(events.some((event) => event.grace && event.grace.pitches.length > 0), '没有装饰音');
+    assert.ok(
+      events.some(event => event.pitches.length >= 2),
+      '没有和弦'
+    );
+    assert.ok(
+      events.some(event => event.kind === 'rest'),
+      '没有休止符'
+    );
+    assert.ok(
+      events.some(event => event.grace && event.grace.pitches.length > 0),
+      '没有装饰音'
+    );
   });
 
   it('每个声部的小节时值都被填满（无空洞、无重叠）', () => {
@@ -75,7 +85,7 @@ describe('前 8 小节 fixture：结构', () => {
           }
           assert.ok(
             Math.abs(cursor - measure.lengthTicks) < 1,
-            `m${measure.index + 1} 声部时值合 ${cursor}，小节长度 ${measure.lengthTicks}`,
+            `m${measure.index + 1} 声部时值合 ${cursor}，小节长度 ${measure.lengthTicks}`
           );
         }
       }
@@ -87,10 +97,10 @@ describe('时值与附点解析', () => {
   it('分数运算是精确的（三连音不会漂）', () => {
     assert.ok(fracEquals(frac(1, 3), frac(2, 6)));
     const triplet = frac(1, 3);
-    const sum = [1, 2, 3].reduce((acc) => fracAdd(acc, triplet), frac(0));
+    const sum = [1, 2, 3].reduce(acc => fracAdd(acc, triplet), frac(0));
     assert.ok(fracEquals(sum, frac(1, 1)), '三个三连音八分音符应正好等于一拍');
     // 4/7 连音同样精确（浮点累加做不到这一点）
-    const septTuplet = [1, 2, 3, 4].reduce((acc) => fracAdd(acc, frac(4, 7 * 4)), frac(0));
+    const septTuplet = [1, 2, 3, 4].reduce(acc => fracAdd(acc, frac(4, 7 * 4)), frac(0));
     assert.ok(fracEquals(septTuplet, frac(4, 7)), '4/7 连音的四个音应正好等于 4/7 拍');
   });
 
@@ -114,7 +124,7 @@ describe('时间轴（216 BPM 恒定）', () => {
     for (let i = 0; i < expected.length; i += 1) {
       assert.ok(
         Math.abs(timings[i].startSec - expected[i]) < 0.002,
-        `第 ${i + 1} 小节起点 ${timings[i].startSec.toFixed(3)} != ${expected[i]}`,
+        `第 ${i + 1} 小节起点 ${timings[i].startSec.toFixed(3)} != ${expected[i]}`
       );
     }
   });
@@ -132,8 +142,35 @@ describe('时间轴（216 BPM 恒定）', () => {
   it('音数统计与事件里的音高数一致，拍号换算正确', () => {
     assert.equal(
       countPitches(FIXTURE),
-      allEvents(FIXTURE).reduce((sum, event) => sum + event.pitches.length, 0),
+      allEvents(FIXTURE).reduce((sum, event) => sum + event.pitches.length, 0)
     );
     assert.equal(timeSignatureTicks({ num: 2, den: 2 }, 384), 1536);
+  });
+});
+
+describe('inferTuplet：连音推断（锁住 {2,3} 行为，4/6 死分支已删）', () => {
+  /** 标准基础时值（写成时值必须正好等于其中之一）。 */
+  const BASE_DURATIONS = [frac(1, 1), frac(1, 2), frac(1, 4), frac(1, 8), frac(1, 16), frac(1, 32)];
+
+  it('1/3 拍推断为 2/3 三连音', () => {
+    assert.deepEqual(inferTuplet(frac(1, 3)), { num: 2, den: 3 });
+  });
+
+  it('2/5 拍推断为 4/5，4/7 拍推断为 4/7', () => {
+    assert.deepEqual(inferTuplet(frac(2, 5)), { num: 4, den: 5 });
+    assert.deepEqual(inferTuplet(frac(4, 7)), { num: 4, den: 7 });
+  });
+
+  it('普通基础时值不会被误判成连音', () => {
+    for (const duration of BASE_DURATIONS) assert.equal(inferTuplet(duration), undefined);
+  });
+
+  it('任何输入都不会返回已删除的 {4,6} 死分支', () => {
+    for (const duration of BASE_DURATIONS) {
+      const result = inferTuplet(duration);
+      assert.ok(!(result && result.num === 4 && result.den === 6), '不应再返回 4/6');
+    }
+    const third = inferTuplet(frac(1, 3));
+    assert.ok(!(third && third.num === 4 && third.den === 6));
   });
 });

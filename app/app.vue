@@ -1,8 +1,9 @@
 <template>
   <NuxtLayout>
-    <NuxtPage keepalive/>
+    <!-- 逐页用 definePageMeta 控制 keepalive；score 页不保活（210 小节/2375 音常驻会长期占用内存），其余页保活 -->
+    <NuxtPage />
     <!-- 语言切换入口：固定在右侧、四语各用自身语言显示，点击即切换 -->
-    <DomI18nPanel/>
+    <DomI18nPanel />
   </NuxtLayout>
 </template>
 
@@ -18,7 +19,12 @@
  *
  * 本组件是根组件，它的文案（如果有）必须放中央字典：根组件上的 SFC <i18n> 局部块不生效。
  */
-import { LOCALE_CODES, LOCALE_PREF_COOKIE, LOCALE_PREF_COOKIE_OPTIONS, type LocaleCode } from '@/composables/useLocaleSwitch';
+import {
+  LOCALE_CODES,
+  LOCALE_PREF_COOKIE,
+  LOCALE_PREF_COOKIE_OPTIONS,
+  type LocaleCode
+} from '@/composables/useLocaleSwitch';
 
 const { setLocale, locale, t } = useI18n();
 const preference = useCookie<string | null>(LOCALE_PREF_COOKIE, LOCALE_PREF_COOKIE_OPTIONS);
@@ -37,7 +43,7 @@ const DEFAULT_LOCALE: LocaleCode = 'en';
  */
 useHead(() => ({
   htmlAttrs: { lang: String(locale.value).slice(0, 2) },
-  title: t('app.title'),
+  title: t('app.title')
 }));
 
 /** 把任意字符串收窄成合法语言码（取前两位，兼容 zh-CN / en-US）。 */
@@ -64,6 +70,4 @@ onMounted(async () => {
 });
 </script>
 
-<style lang="scss" scoped>
-  
-</style>
+<style lang="scss" scoped></style>

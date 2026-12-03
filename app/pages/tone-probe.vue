@@ -58,6 +58,8 @@
  */
 import { runToneProbe, type ToneProbeReport } from '@/composables/audio/toneProbe';
 
+definePageMeta({ keepalive: true });
+
 const report = ref<ToneProbeReport | null>(null);
 const json = ref('running...');
 const status = ref('running');

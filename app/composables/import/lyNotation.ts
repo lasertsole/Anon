@@ -52,7 +52,7 @@ export interface SpellingApplyStats {
 
 /** 音名 -> 音级（0-11）。 */
 function pitchClassOf(letter: number, alter: number): number {
-  return (((LETTER_PC[letter] ?? 0) + alter) % 12 + 12) % 12;
+  return ((((LETTER_PC[letter] ?? 0) + alter) % 12) + 12) % 12;
 }
 
 /**
@@ -62,6 +62,13 @@ function pitchClassOf(letter: number, alter: number): number {
  * 又远小于任何真实音符间距（最短 1/7 拍 = 54 tick）。
  */
 export const SPELLING_TOLERANCE = 8;
+
+/**
+ * 超出基础容差的额外余量（tick）。SPELLING_TOLERANCE 只覆盖 LilyPond 的 4 tick 偏移；
+ * 拼写标记与事件起点之间可能出现更大的量化偏差，因此额外放宽 24 tick（= 1/16 拍），
+ * 但仍远小于最短真实音符间距（1/7 拍 ≈ 54 tick）。
+ */
+export const SPELLING_EXTRA_TOLERANCE = 24;
 
 /**
  * 合并换谱号事件。
@@ -170,17 +177,17 @@ export function applySpellingMarks(score: Score, marks: SpellingMarkInput[]): Sp
       if (!list?.length) continue;
       const fifths = measure.keySignature;
       // 先把本小节的事件摊平（含 offset），拼写事件只在其中找「最近的那个起点」
-      const events = measure.events.flat().filter((event) => event.kind === 'note');
+      const events = measure.events.flat().filter(event => event.kind === 'note');
       for (const mark of list) {
         const tick = Math.round(mark.offset * ticksPerQuarter);
         let best: (typeof events)[number] | null = null;
         let bestDistance = Number.POSITIVE_INFINITY;
         for (const event of events) {
           const distance = Math.abs(event.offset - tick);
-          if (distance > SPELLING_TOLERANCE + 24) continue;
-          const hasPitchClass = event.pitches.some((pitch) => {
+          if (distance > SPELLING_TOLERANCE + SPELLING_EXTRA_TOLERANCE) continue;
+          const hasPitchClass = event.pitches.some(pitch => {
             const pc = ((pitch.midi % 12) + 12) % 12;
-            return mark.notes.some((note) => pitchClassOf(note.letter, note.alter) === pc);
+            return mark.notes.some(note => pitchClassOf(note.letter, note.alter) === pc);
           });
           if (!hasPitchClass) continue;
           if (distance < bestDistance) {
@@ -194,13 +201,12 @@ export function applySpellingMarks(score: Score, marks: SpellingMarkInput[]): Sp
         }
         for (const pitch of best.pitches) {
           const pc = ((pitch.midi % 12) + 12) % 12;
-          const match = mark.notes.find((note) => pitchClassOf(note.letter, note.alter) === pc);
+          const match = mark.notes.find(note => pitchClassOf(note.letter, note.alter) === pc);
           if (!match) continue;
           if (spellingDiffers(pitch, fifths, match.letter, match.alter)) {
             pitch.spelling = { letter: match.letter, alter: match.alter };
             const expected = keySignatureAlter(match.letter, fifths);
-            pitch.accidental =
-              match.alter === expected ? undefined : (accidentalOf(match.alter) ?? 'natural');
+            pitch.accidental = match.alter === expected ? undefined : (accidentalOf(match.alter) ?? 'natural');
             stats.changed += 1;
           }
         }

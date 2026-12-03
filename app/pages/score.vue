@@ -18,7 +18,7 @@
       <span class="toolbar__spacer"></span>
       <span
         class="toolbar__notice"
-        :class="`toolbar__notice--${notice.kind}`"
+        :class="`toolbar__notice--${noticeKind}`"
         role="status"
         aria-live="polite">
         {{ noticeText }}
@@ -58,13 +58,13 @@
     <p
       v-else-if="status === 'failed'"
       class="hint hint--error">
-      {{ t(errorKey) }}
+      {{ t(feedback.key) }}
     </p>
     <div
-      v-else
+      v-else-if="score"
       class="paper">
       <SvgScorePage
-        :score="score!"
+        :score="score"
         :from-system="(page - 1) * systemsPerPage"
         :systems-per-page="systemsPerPage"
         :dynamics="dynamicPlacements"
@@ -114,6 +114,9 @@ import { downloadTextFile } from '@/composables/downloadFile';
 import dynamicsFile from '@/assets/data/pathetique-dynamics.json';
 import notationFile from '@/assets/data/pathetique-notation.json';
 
+// 不保活：210 小节 / 2375 音的谱面与播放计划常驻会长期占用内存。
+definePageMeta({ keepalive: false });
+
 const { t } = useI18n();
 const route = useRoute();
 const { isPlaying, currentEventId, activeMeasure, play, stop } = useTonePlayback();
@@ -122,7 +125,25 @@ const { isPlaying, currentEventId, activeMeasure, play, stop } = useTonePlayback
 const systemsPerPage = 4;
 const measuresPerPage = systemsPerPage * 4;
 
-const status = ref<'loading' | 'ready' | 'failed'>('loading');
+/**
+ * 页面反馈的唯一状态源。
+ *
+ * 以前 `status`（加载态）、`errorKey`（失败文案）、`notice`（保存/加载即时提示）
+ * 三套状态各改各的，失败路径有的只改 status、有的只改 notice，提示不一致。
+ * 现在所有路径只写 `feedback`，模板从它派生 status / noticeKind / noticeText。
+ */
+type FeedbackKind = 'loading' | 'ready' | 'load-error' | 'save-success' | 'save-error';
+
+interface Feedback {
+  kind: FeedbackKind;
+  /** i18n 词条 key；loading / ready 时为空。 */
+  key: string;
+  params?: Record<string, string>;
+  /** 机器可读的失败细节（同时写进 console，便于排查）。 */
+  detail?: string;
+}
+
+const feedback = ref<Feedback>({ kind: 'loading', key: 'scorePage.loading' });
 const score = ref<Score | null>(null);
 const plan = ref<PlaybackPlan | null>(null);
 const page = ref(1);
@@ -132,16 +153,24 @@ const dynamicMarkCount = ref(0);
 const currentFileName = ref('');
 /** 当前谱所用的力度记号文件（保存当前谱时一并写进文件）。 */
 const currentDynamics = ref<DynamicMarkFile | null>(null);
-/** 加载失败时要显示的错误词条（`?file=` 与默认路径失败原因不同）。 */
-const errorKey = ref('scorePage.failed');
-/** 保存 / 加载的即时反馈。 */
-const notice = ref<{ kind: 'idle' | 'success' | 'error'; key: string; params: Record<string, string> }>({
-  kind: 'idle',
-  key: '',
-  params: {}
+
+/** 页面加载态：只有 loading / failed 会挡住谱面，保存失败不影响已加载的谱。 */
+const status = computed<'loading' | 'ready' | 'failed'>(() => {
+  if (feedback.value.kind === 'loading') return 'loading';
+  if (feedback.value.kind === 'load-error') return 'failed';
+  return 'ready';
 });
 
-const noticeText = computed<string>(() => (notice.value.key ? t(notice.value.key, notice.value.params) : ''));
+/** 工具栏提示的视觉类型（保存成功 / 任意失败）。 */
+const noticeKind = computed<'idle' | 'success' | 'error'>(() => {
+  if (feedback.value.kind === 'save-success') return 'success';
+  if (feedback.value.kind === 'load-error' || feedback.value.kind === 'save-error') return 'error';
+  return 'idle';
+});
+
+const noticeText = computed<string>(() =>
+  noticeKind.value === 'idle' ? '' : t(feedback.value.key, feedback.value.params ?? {})
+);
 
 const measureTotal = computed(() => score.value?.parts[0]?.measures.length ?? 0);
 const totalPages = computed(() => Math.max(1, Math.ceil(measureTotal.value / measuresPerPage)));
@@ -205,7 +234,7 @@ function applyScore(next: Score, dynamics: DynamicMarkFile | null): void {
   score.value = next;
   currentDynamics.value = dynamics;
   page.value = 1;
-  status.value = 'ready';
+  feedback.value = { kind: 'ready', key: '' };
 }
 
 /** 默认路径：MIDI + `.ly` 谱号/拼写/演奏法 + 力度记号。 */
@@ -225,25 +254,21 @@ async function loadDefaultScore(): Promise<void> {
 
 /** `?file=` 路径：只接受 concert 文件。 */
 async function loadScoreFile(path: string): Promise<void> {
-  // 文件路径失败与「默认 MIDI 导不进」是两件事，提示要分开
-  errorKey.value = 'scorePage.fileLoadFailed';
   const response = await fetch(path);
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (!response.ok) throw new Error(`HTTP ${response.status}: ${path}`);
   const parsed = parseScoreFile(await response.text());
   if (!parsed.ok) {
-    errorKey.value = 'scorePage.fileLoadFailed';
-    notice.value = {
-      kind: 'error',
-      key: 'scorePage.fileLoadFailed',
-      params: {}
-    };
-    throw new Error(`${parsed.error}${parsed.detail ? `: ${parsed.detail}` : ''}`);
+    const detail = `${parsed.error}${parsed.detail ? `: ${parsed.detail}` : ''}`;
+    feedback.value = { kind: 'load-error', key: 'scorePage.fileLoadFailed', detail };
+    throw new Error(detail);
   }
   // 编辑器谱属于 `/`（那里才有音符编辑器），在乐谱页打开只会是一张空白谱。
   if (parsed.file.kind !== 'concert') {
-    errorKey.value = 'scorePage.fileNeedsEditor';
-    notice.value = { kind: 'error', key: 'scorePage.fileNeedsEditor', params: {} };
-    status.value = 'failed';
+    feedback.value = {
+      kind: 'load-error',
+      key: 'scorePage.fileNeedsEditor',
+      detail: `unexpected file kind: ${parsed.file.kind}`
+    };
     return;
   }
   applyScore(parsed.file.concert.score, parsed.file.concert.dynamics ?? null);
@@ -264,28 +289,42 @@ function saveCurrentFile(): void {
   );
   const fileName = buildScoreFileName(title);
   const ok = downloadTextFile(serializeScoreFile(file), fileName);
-  notice.value = ok
-    ? { kind: 'success', key: 'scorePage.saveSuccess', params: { name: fileName } }
-    : { kind: 'error', key: 'scorePage.saveFailed', params: {} };
+  feedback.value = ok
+    ? { kind: 'save-success', key: 'scorePage.saveSuccess', params: { name: fileName } }
+    : { kind: 'save-error', key: 'scorePage.saveFailed' };
 }
 
 onMounted(async () => {
+  const query = route.query.file;
+  const requested = Array.isArray(query) ? query[0] : query;
   try {
-    const query = route.query.file;
-    const requested = Array.isArray(query) ? query[0] : query;
     if (requested !== undefined) {
       // 参数来自 URL：只放行内置谱目录下的 JSON，别的一律当坏参数。
       if (!isScoreFilePath(requested)) {
-        errorKey.value = 'scorePage.fileLoadFailed';
-        status.value = 'failed';
+        feedback.value = {
+          kind: 'load-error',
+          key: 'scorePage.fileLoadFailed',
+          detail: `rejected file query: ${String(requested)}`
+        };
+        console.error('[score] rejected file query', { requested });
         return;
       }
       await loadScoreFile(requested);
       return;
     }
     await loadDefaultScore();
-  } catch {
-    status.value = 'failed';
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    // 具体原因已由 loadScoreFile 写入（fileLoadFailed / fileNeedsEditor）时保留它；
+    // 否则用默认词条——默认 MIDI 路径失败与文件路径失败是两件事。
+    if (feedback.value.kind !== 'load-error') {
+      feedback.value = {
+        kind: 'load-error',
+        key: requested !== undefined ? 'scorePage.fileLoadFailed' : 'scorePage.failed',
+        detail
+      };
+    }
+    console.error('[score] failed to load score', { requested, error });
   }
 });
 

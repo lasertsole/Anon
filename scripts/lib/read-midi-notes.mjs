@@ -83,11 +83,27 @@ export function snapPitchesToMidi(score, notes, windowTicks = 24) {
     byTick.set(note.tick, list);
   }
   const ticks = [...byTick.keys()].sort((a, b) => a - b);
+  /**
+   * 收集 [tick - windowTicks, tick + windowTicks] 内所有 tick 的音高。
+   *
+   * `ticks` 已升序，用二分找下界（第一个 >= tick - windowTicks 的下标），
+   * 再从那里顺序收集到上界为止——结果与原来的线性扫描逐项相同
+   * （同一 tick 内的音高顺序仍按 `byTick` 里的插入顺序）。
+   */
   const near = tick => {
+    const low = tick - windowTicks;
+    const high = tick + windowTicks;
+    let lo = 0;
+    let hi = ticks.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (ticks[mid] < low) lo = mid + 1;
+      else hi = mid;
+    }
     const out = [];
-    for (const candidate of ticks) {
-      if (candidate < tick - windowTicks) continue;
-      if (candidate > tick + windowTicks) break;
+    for (let i = lo; i < ticks.length; i += 1) {
+      const candidate = ticks[i];
+      if (candidate > high) break;
       out.push(...byTick.get(candidate));
     }
     return out;

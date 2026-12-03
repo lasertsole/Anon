@@ -298,6 +298,18 @@ function barTicks(time: TimeSignature, ticksPerQuarter: number): number {
 }
 
 /**
+ * 弱起推断的打分权重（见 `detectPickupTicks`）。
+ * 音符正好落在候选弱起的强拍网格上得分最高，其次是两拍（二分音符）网格，
+ * 再次是单拍（四分音符）网格。
+ */
+/** 音符正好落在候选弱起网格的强拍（relative === 0）。 */
+const PICKUP_WEIGHT_ON_GRID = 4;
+/** 音符落在两拍（二分音符）网格上（relative 是 2 拍的整数倍）。 */
+const PICKUP_WEIGHT_HALF_NOTE = 2;
+/** 音符落在单拍（四分音符）网格上。 */
+const PICKUP_WEIGHT_BEAT = 1;
+
+/**
  * 推断弱起小节长度。
  *
  * 以十六分音符为步长枚举候选弱起长度，按「有多少音符正好落在候选网格的强拍上」
@@ -315,9 +327,9 @@ export function detectPickupTicks(notes: RawNote[], bar: number, ticksPerQuarter
     for (const note of notes) {
       if (note.start < candidate) continue;
       const relative = (note.start - candidate) % bar;
-      if (relative === 0) score += 4;
-      else if (relative % (beat * 2) === 0) score += 2;
-      else if (relative % beat === 0) score += 1;
+      if (relative === 0) score += PICKUP_WEIGHT_ON_GRID;
+      else if (relative % (beat * 2) === 0) score += PICKUP_WEIGHT_HALF_NOTE;
+      else if (relative % beat === 0) score += PICKUP_WEIGHT_BEAT;
     }
     // 越短的弱起越常见；用微小偏置打破平分
     const adjusted = score - candidate / bar;
@@ -358,11 +370,19 @@ function groupNotesByPart(parsed: ParsedMidi): Map<'up' | 'down', RawNote[]> {
   return groups;
 }
 
+/**
+ * 休止符切分用的标准时值（单位：四分音符），从长到短。
+ *
+ * 刻意与 `scoreModel.BASE_VALUES` 分开：后者是乐谱模型的时值域（分数/不同单位），
+ * 这里是导入器内部的「四分音符倍数」贪心切分表，两者单位与用途不同，不要合并。
+ */
+const REST_CHUNK_QUARTER_VALUES = [4, 3, 2, 1.5, 1, 0.75, 0.5, 0.375, 0.25, 0.125];
+
 /** 把一段空隙切成若干标准时值的休止符（不跨越拍点）。 */
 function restChunks(start: number, end: number, ticksPerQuarter: number): Array<{ offset: number; ticks: number }> {
   const chunks: Array<{ offset: number; ticks: number }> = [];
   const beat = ticksPerQuarter;
-  const values = [4, 3, 2, 1.5, 1, 0.75, 0.5, 0.375, 0.25, 0.125].map(quarters => quarters * ticksPerQuarter);
+  const values = REST_CHUNK_QUARTER_VALUES.map(quarters => quarters * ticksPerQuarter);
   let cursor = start;
   let guard = 0;
   while (cursor < end && guard < 256) {

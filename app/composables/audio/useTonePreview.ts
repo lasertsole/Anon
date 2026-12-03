@@ -12,9 +12,10 @@
  * 反复记号仍然交给 `buildPlaybackOrder()`（数据层）；延音线合并逻辑原样保留：
  * 播放顺序里紧邻、同音高、前一个带 tieToNext 时只击弦一次、时值相加。
  */
-import { DURATION_BEATS, type NoteDuration, type RepeatMark, type ScoreNote } from '@/composables/score';
-import { buildPreviewTimeline, DEFAULT_PREVIEW_BPM, type PreviewEvent } from './previewTimeline';
-import { loadTone, type ToneModule } from './toneClient';
+import { readonly, ref } from 'vue';
+import { DURATION_BEATS, type NoteDuration, type RepeatMark, type ScoreNote } from '../score.ts';
+import { buildPreviewTimeline, DEFAULT_PREVIEW_BPM, type PreviewEvent } from './previewTimeline.ts';
+import { loadTone, type ToneModule } from './toneClient.ts';
 
 /** 预览音量（0..1 的 Tone velocity）。 */
 const PREVIEW_VELOCITY = 0.72;

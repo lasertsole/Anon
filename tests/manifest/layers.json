@@ -13,10 +13,13 @@
         "tests/grandStaffClefs.test.mjs",
         "tests/i18n.test.mjs",
         "tests/lyParser.test.mjs",
+        "tests/pitchSpelling.test.mjs",
         "tests/scoreLayout.test.mjs",
         "tests/scoreModel.test.mjs",
+        "tests/staffConfig.test.mjs",
         "tests/sustainPedal.test.mjs",
-        "tests/toneSamples.test.mjs"
+        "tests/toneSamples.test.mjs",
+        "tests/useScore.test.mjs"
       ],
       "scripts": ["tests/repeatNavigation.test.mjs"]
     },
@@ -38,7 +41,12 @@
       "name": "system",
       "title": "System — assembled-app contracts",
       "description": "The subject is the assembled app rather than one module: the ScorePage.vue template contract (read as text, no Vue runtime) and the editor preview timeline wiring (ties + repeats + scheduling).",
-      "files": ["tests/previewTimeline.test.mjs", "tests/scorePageTemplate.test.mjs"],
+      "files": [
+        "tests/pageKeepalive.test.mjs",
+        "tests/previewTimeline.test.mjs",
+        "tests/scoreFeedback.test.mjs",
+        "tests/scorePageTemplate.test.mjs"
+      ],
       "scripts": []
     }
   ]

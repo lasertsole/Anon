@@ -3,6 +3,7 @@
  * 谱面渲染、拖动编辑、键盘弹奏、播放都读写同一份音符数组。
  * 每份乐谱有自己的 BPM（随谱面持久化到 localStorage）。
  */
+import { readonly, ref, type Ref } from 'vue';
 import {
   SCALE,
   createSampleMelody,
@@ -12,10 +13,10 @@ import {
   type RepeatEnding,
   type RepeatMark,
   type RepeatMarkType,
-  type ScoreNote,
-} from '@/composables/score';
-import { playNote } from '@/composables/audio/useTonePreview';
-import { canonEditorContent, type EditorScoreContent } from '@/composables/scoreFile';
+  type ScoreNote
+} from './score.ts';
+import { playNote } from './audio/useTonePreview.ts';
+import { canonEditorContent, SCORE_FILE_BPM_MAX, SCORE_FILE_BPM_MIN, type EditorScoreContent } from './scoreFile.ts';
 
 const DEFAULT_BPM = 120;
 const BPM_STORAGE_KEY = 'anon-score-bpm';
@@ -58,7 +59,7 @@ function loadNotes(): ScoreNote[] {
         n !== null &&
         typeof n.id === 'string' &&
         typeof n.midi === 'number' &&
-        typeof n.duration === 'string',
+        typeof n.duration === 'string'
     );
     return valid ? parsed : createSampleMelody();
   } catch {
@@ -67,7 +68,15 @@ function loadNotes(): ScoreNote[] {
 }
 
 const VALID_MARK_TYPES: RepeatMarkType[] = [
-  'repeatStart', 'repeatEnd', 'volta', 'segno', 'coda', 'toCoda', 'fine', 'dc', 'ds',
+  'repeatStart',
+  'repeatEnd',
+  'volta',
+  'segno',
+  'coda',
+  'toCoda',
+  'fine',
+  'dc',
+  'ds'
 ];
 
 /** 读取持久化的反复记号，过滤掉字段缺失/类型非法的脏数据。 */
@@ -75,12 +84,13 @@ function loadMarks(): RepeatMark[] {
   try {
     const parsed: unknown = JSON.parse(storageGet(MARKS_STORAGE_KEY) ?? 'null');
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((m): m is RepeatMark =>
-      typeof m === 'object' &&
-      m !== null &&
-      typeof (m as RepeatMark).id === 'string' &&
-      typeof (m as RepeatMark).index === 'number' &&
-      VALID_MARK_TYPES.includes((m as RepeatMark).type),
+    return parsed.filter(
+      (m): m is RepeatMark =>
+        typeof m === 'object' &&
+        m !== null &&
+        typeof (m as RepeatMark).id === 'string' &&
+        typeof (m as RepeatMark).index === 'number' &&
+        VALID_MARK_TYPES.includes((m as RepeatMark).type)
     );
   } catch {
     return [];
@@ -117,7 +127,7 @@ function select(id: string | null): void {
 function setBpm(value: number): void {
   const next = Math.round(value);
   if (!Number.isFinite(next)) return;
-  bpm.value = Math.min(300, Math.max(40, next));
+  bpm.value = Math.min(SCORE_FILE_BPM_MAX, Math.max(SCORE_FILE_BPM_MIN, next));
   storageSet(BPM_STORAGE_KEY, String(bpm.value));
 }
 
@@ -126,7 +136,7 @@ function addNote(midi: number = 60, duration?: NoteDuration): ScoreNote {
   const note: ScoreNote = {
     id: nextNoteId(),
     midi: clampMidi(midi),
-    duration: duration ?? selectedDuration.value,
+    duration: duration ?? selectedDuration.value
   };
   notes.value.push(note);
   selectedId.value = note.id;
@@ -137,13 +147,13 @@ function addNote(midi: number = 60, duration?: NoteDuration): ScoreNote {
 
 /** 删除音符。 */
 function removeNote(id: string): void {
-  const index = notes.value.findIndex((n) => n.id === id);
+  const index = notes.value.findIndex(n => n.id === id);
   if (index < 0) return;
   notes.value.splice(index, 1);
   // 若删除的是连音起点/终点，清掉上游残留的连音标记
   if (index > 0) delete notes.value[index - 1]!.tieToNext;
   // 反复记号是位置锚点：被删音符之后的记号整体左移一格
-  marks.value.forEach((mark) => {
+  marks.value.forEach(mark => {
     if (mark.index > index) mark.index = Math.max(0, mark.index - 1);
   });
   if (selectedId.value === id) selectedId.value = null;
@@ -152,7 +162,7 @@ function removeNote(id: string): void {
 
 /** 更新音符音高（拖动用）。 */
 function setNoteMidi(id: string, midi: number): void {
-  const note = notes.value.find((n) => n.id === id);
+  const note = notes.value.find(n => n.id === id);
   if (!note) return;
   note.midi = clampMidi(midi);
   normalizeTies();
@@ -161,7 +171,7 @@ function setNoteMidi(id: string, midi: number): void {
 
 /** 更新音符时值。 */
 function setNoteDuration(id: string, duration: NoteDuration): void {
-  const note = notes.value.find((n) => n.id === id);
+  const note = notes.value.find(n => n.id === id);
   if (note) {
     note.duration = duration;
     persist();
@@ -170,7 +180,7 @@ function setNoteDuration(id: string, duration: NoteDuration): void {
 
 /** 把音符移动到指定下标（左右拖动改顺序）。 */
 function moveNote(id: string, toIndex: number): void {
-  const from = notes.value.findIndex((n) => n.id === id);
+  const from = notes.value.findIndex(n => n.id === id);
   if (from < 0) return;
   const target = Math.max(0, Math.min(notes.value.length - 1, toIndex));
   if (from === target) return;
@@ -194,7 +204,7 @@ function normalizeTies(): void {
 
 /** 当前音符能否与后一个音符连音（相邻且同音高）。 */
 function canToggleTie(id: string): boolean {
-  const index = notes.value.findIndex((n) => n.id === id);
+  const index = notes.value.findIndex(n => n.id === id);
   if (index < 0) return false;
   const note = notes.value[index]!;
   const next = notes.value[index + 1];
@@ -204,7 +214,7 @@ function canToggleTie(id: string): boolean {
 /** 切换连音：只有相邻同音高才允许，返回是否成功。 */
 function toggleTie(id: string): boolean {
   if (!canToggleTie(id)) return false;
-  const note = notes.value.find((n) => n.id === id)!;
+  const note = notes.value.find(n => n.id === id)!;
   if (note.tieToNext) delete note.tieToNext;
   else note.tieToNext = true;
   persist();
@@ -235,7 +245,7 @@ function addMark(input: {
   const mark: RepeatMark = {
     id: nextMarkId(),
     type: input.type,
-    index: clampMarkIndex(input.index),
+    index: clampMarkIndex(input.index)
   };
   if (input.type === 'volta') mark.value = Math.max(1, Math.round(input.value ?? 1));
   if (input.type === 'dc' || input.type === 'ds') {
@@ -249,7 +259,7 @@ function addMark(input: {
 
 /** 删除指定 id 的记号。 */
 function removeMark(id: string): void {
-  const index = marks.value.findIndex((m) => m.id === id);
+  const index = marks.value.findIndex(m => m.id === id);
   if (index < 0) return;
   marks.value.splice(index, 1);
   persist();
@@ -269,15 +279,13 @@ function clearMarks(): void {
 function toggleMark(
   type: RepeatMarkType,
   index: number,
-  extra: { value?: number; ending?: RepeatEnding; times?: number } = {},
+  extra: { value?: number; ending?: RepeatEnding; times?: number } = {}
 ): RepeatMark | null {
   const target = clampMarkIndex(index);
   const sameKind = marks.value.filter(
-    (m) =>
-      m.type === type &&
-      (type !== 'volta' || (m.value ?? 1) === Math.max(1, extra.value ?? 1)),
+    m => m.type === type && (type !== 'volta' || (m.value ?? 1) === Math.max(1, extra.value ?? 1))
   );
-  const hit = sameKind.find((m) => m.index === target);
+  const hit = sameKind.find(m => m.index === target);
   if (hit) {
     removeMark(hit.id);
     return null;
@@ -306,21 +314,21 @@ function reset(): void {
  */
 function snapshot(): EditorScoreContent {
   return {
-    notes: notes.value.map((note) => ({
+    notes: notes.value.map(note => ({
       id: note.id,
       midi: note.midi,
       duration: note.duration,
-      ...(note.tieToNext !== undefined ? { tieToNext: note.tieToNext } : {}),
+      ...(note.tieToNext !== undefined ? { tieToNext: note.tieToNext } : {})
     })),
-    marks: marks.value.map((mark) => ({
+    marks: marks.value.map(mark => ({
       id: mark.id,
       type: mark.type,
       index: mark.index,
       ...(mark.value !== undefined ? { value: mark.value } : {}),
       ...(mark.ending !== undefined ? { ending: mark.ending } : {}),
-      ...(mark.times !== undefined ? { times: mark.times } : {}),
+      ...(mark.times !== undefined ? { times: mark.times } : {})
     })),
-    bpm: bpm.value,
+    bpm: bpm.value
   };
 }
 
@@ -339,7 +347,7 @@ function restore(input: unknown): boolean {
   }
   notes.value = content.notes;
   marks.value = content.marks;
-  bpm.value = Math.min(300, Math.max(40, Math.round(content.bpm)));
+  bpm.value = Math.min(SCORE_FILE_BPM_MAX, Math.max(SCORE_FILE_BPM_MIN, Math.round(content.bpm)));
   selectedId.value = null;
   persist();
   return true;
@@ -368,6 +376,6 @@ export function useScore() {
     clearMarks,
     reset,
     snapshot,
-    restore,
+    restore
   };
 }

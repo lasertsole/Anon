@@ -11,7 +11,7 @@ import { DEFAULT_LAYOUT, layoutScore } from '../app/composables/render/scoreLayo
 const midi = new Uint8Array(readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)));
 const { score, stats } = importMidi(midi);
 const notationFile = JSON.parse(
-  readFileSync(new URL('../app/assets/data/pathetique-dynamics.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../app/assets/data/pathetique-dynamics.json', import.meta.url), 'utf8')
 );
 const merge = applyNotations(score, notationFile.notations);
 
@@ -21,9 +21,12 @@ for (const measure of score.parts[0].measures) {
   starts.push(tick);
   tick += measure.lengthTicks;
 }
-const shape = createDynamicShape(notationFile.marks, { ticksPerQuarter: 384, measureStartTicks: starts });
+const shape = createDynamicShape(notationFile.marks, {
+  ticksPerQuarter: score.ticksPerQuarter,
+  measureStartTicks: starts
+});
 const plan = buildPlaybackPlan(score, {
-  velocityAt: (measureIndex, offset) => shape.velocityFor(starts[measureIndex] + offset),
+  velocityAt: (measureIndex, offset) => shape.velocityFor(starts[measureIndex] + offset)
 });
 const slice = buildPlaybackPlan(score, { measureRange: { from: 1, to: 8 } });
 
@@ -35,7 +38,7 @@ for (const part of score.parts) {
 }
 
 const layout = layoutScore(score, DEFAULT_LAYOUT);
-const velocities = plan.notes.map((note) => note.velocity);
+const velocities = plan.notes.map(note => note.velocity);
 
 console.log(
   JSON.stringify(
@@ -56,21 +59,21 @@ console.log(
         durationSec: plan.durationSec,
         velocityMin: Math.min(...velocities),
         velocityMax: Math.max(...velocities),
-        eightMeasuresSec: slice.durationSec,
+        eightMeasuresSec: slice.durationSec
       },
       peaks: {
         pp: velocityToGain(LEVEL_VELOCITY.pp).toFixed(4),
         p: velocityToGain(LEVEL_VELOCITY.p).toFixed(4),
         f: velocityToGain(LEVEL_VELOCITY.f).toFixed(4),
         ff: velocityToGain(LEVEL_VELOCITY.ff).toFixed(4),
-        ratioPtoFF: (velocityToGain(LEVEL_VELOCITY.p) / velocityToGain(LEVEL_VELOCITY.ff)).toFixed(3),
+        ratioPtoFF: (velocityToGain(LEVEL_VELOCITY.p) / velocityToGain(LEVEL_VELOCITY.ff)).toFixed(3)
       },
       layout: {
         systems: layout.systems.up.length,
-        systemHeight: layout.systemHeight,
-      },
+        systemHeight: layout.systemHeight
+      }
     },
     null,
-    1,
-  ),
+    1
+  )
 );

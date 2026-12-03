@@ -47,6 +47,12 @@ export const LEVEL_VELOCITY: Record<string, number> = {
 /** 档位排序（用于计算「上一档 / 下一档」），必须与 `LEVEL_VELOCITY` 的强弱顺序一致。 */
 const LEVEL_ORDER = ['pp', 'p', 'mp', 'mf', 'f', 'ff'];
 
+/**
+ * 记号匹配窗口的分母：匹配窗口 = 一个四分音符 / 该分母（即 1/16 拍容差）。
+ * 用于吸收和弦内的 tick 抖动。
+ */
+export const MARK_MATCH_WINDOW_DENOM = 4;
+
 /** 突强（sf）力度。 */
 const ACCENT_VELOCITY = 112;
 /** fp 的起音力度。 */
@@ -182,7 +188,7 @@ export function createDynamicShape(marks: DynamicMarkInput[], options: DynamicSh
   const velocityFor = (tick: number): number => {
     const base = velocityAt(tick);
     // 突强只作用于记号处的那个音（容差 1/16 拍，兼容和弦内的 tick 抖动）
-    const accent = accents.find(item => Math.abs(item.tick - tick) <= Math.round(tpq / 4));
+    const accent = accents.find(item => Math.abs(item.tick - tick) <= Math.round(tpq / MARK_MATCH_WINDOW_DENOM));
     return accent ? Math.max(base, accent.velocity) : base;
   };
 
@@ -191,7 +197,8 @@ export function createDynamicShape(marks: DynamicMarkInput[], options: DynamicSh
     accents,
     velocityAt,
     velocityFor,
-    markAt: (tick: number) => markTexts.find(item => Math.abs(item.tick - tick) <= Math.round(tpq / 4))?.text,
+    markAt: (tick: number) =>
+      markTexts.find(item => Math.abs(item.tick - tick) <= Math.round(tpq / MARK_MATCH_WINDOW_DENOM))?.text,
     placements
   };
 }

@@ -18,6 +18,13 @@ logs
 .fleet
 .idea
 
+# TypeScript 增量构建信息
+*.tsbuildinfo
+
+# Tauri 构建产物 / 生成的 schema（src-tauri/.gitignore 里也有，这里兜底）
+src-tauri/target
+src-tauri/gen/schemas
+
 # Local env files
 .env
 .env.*
