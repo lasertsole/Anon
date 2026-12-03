@@ -15,13 +15,11 @@ import {
   layoutPart,
   layoutScore,
   ledgerSteps,
-  staffStep,
+  staffStep
 } from '../app/composables/render/scoreLayout.ts';
 import { importMidi } from '../app/composables/import/midiImporter.ts';
 
-const DATA = new Uint8Array(
-  readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)),
-);
+const DATA = new Uint8Array(readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)));
 const { score } = importMidi(DATA);
 const upMeasures = score.parts[0].measures;
 
@@ -61,9 +59,10 @@ describe('音高 -> 五线谱位置', () => {
 });
 
 describe('小节横向排版', () => {
-  it('8 个小节切成 4 个系统（每系统 2 小节），共 8 个小节框', () => {
+  it('8 个小节切成 2 个系统（每系统 4 小节，与原谱一致），共 8 个小节框', () => {
     const systems = layoutPart(upMeasures.slice(0, 8), 'treble', -3, DEFAULT_LAYOUT);
-    assert.equal(systems.length, 4);
+    assert.equal(systems.length, 2);
+    for (const system of systems) assert.equal(system.measures.length, 4);
     const total = systems.reduce((sum, system) => sum + system.measures.length, 0);
     assert.equal(total, 8);
   });
@@ -79,7 +78,7 @@ describe('小节横向排版', () => {
   it('同系统里两个满小节等宽', () => {
     const systems = layoutPart(upMeasures.slice(1, 5), 'treble', -3, DEFAULT_LAYOUT);
     for (const system of systems) {
-      const widths = system.measures.map((measure) => measure.width);
+      const widths = system.measures.map(measure => measure.width);
       assert.ok(Math.abs(widths[0] - widths[1]) < 0.5, `同系统小节宽度不等：${widths}`);
     }
   });
@@ -87,7 +86,7 @@ describe('小节横向排版', () => {
   it('小节内事件的 x 随 offset 单调递增，且不越出小节', () => {
     for (const system of layoutPart(upMeasures.slice(0, 8), 'treble', -3, DEFAULT_LAYOUT)) {
       for (const measure of system.measures) {
-        const voice0 = measure.events.filter((event) => event.voice === 0);
+        const voice0 = measure.events.filter(event => event.voice === 0);
         for (let i = 1; i < voice0.length; i += 1) {
           assert.ok(voice0[i].x > voice0[i - 1].x, `m${measure.index + 1} 第 ${i} 个事件没有右移`);
         }
@@ -100,7 +99,7 @@ describe('小节横向排版', () => {
 
   it('每个小节都有右小节线，末小节是终止线', () => {
     const systems = layoutPart(upMeasures, 'treble', -3, DEFAULT_LAYOUT);
-    const measures = systems.flatMap((system) => system.measures);
+    const measures = systems.flatMap(system => system.measures);
     assert.equal(measures.length, 210);
     for (const measure of measures) assert.ok(measure.barlineX > measure.x);
     assert.equal(measures[measures.length - 1].barlineRight, 'final');
@@ -108,8 +107,9 @@ describe('小节横向排版', () => {
 
   it('整谱排版同时给出上下两个声部的系统', () => {
     const layout = layoutScore(score, DEFAULT_LAYOUT);
-    assert.equal(layout.systems.up.length, 105);
-    assert.equal(layout.systems.down.length, 105);
+    // 211 小节 / 每行 4 小节 = 53 行（两声部行数必须一致才能合并成大谱表）
+    assert.equal(layout.systems.up.length, 53);
+    assert.equal(layout.systems.down.length, 53);
     assert.equal(layout.clefs.up, 'treble');
     assert.equal(layout.clefs.down, 'bass');
     // 下谱表的线永远在上谱表下面
@@ -122,9 +122,9 @@ describe('小节横向排版', () => {
     // 左手第 1 小节（弱起）是一个整小节休止，正好用来验证休止符的排版
     const systems = layoutPart(score.parts[1].measures.slice(0, 8), 'bass', -3, DEFAULT_LAYOUT);
     const rests = systems
-      .flatMap((system) => system.measures)
-      .flatMap((measure) => measure.events)
-      .filter((event) => event.event.kind === 'rest');
+      .flatMap(system => system.measures)
+      .flatMap(measure => measure.events)
+      .filter(event => event.event.kind === 'rest');
     assert.ok(rests.length > 0, '前 8 小节没有任何休止符被排版');
   });
 });

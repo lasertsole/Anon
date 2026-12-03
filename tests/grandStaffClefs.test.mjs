@@ -88,30 +88,30 @@ describe('换谱号小节仍然正确', () => {
     SYSTEMS.find(system => system.measures.some(measure => measure.index === measureIndex));
 
   it('下声部 m33 的 bass→treble 仍产出下谱表的中途谱号', () => {
+    // `.ly` 把 `\clef treble` 写在 m33 的第 2 拍（offset 384），重建数据后挂在 m33 上
     assert.equal(downClefChanges.get(33), 'treble', '样本数据变了：m33 不再是 bass→treble');
     const measure = systemWithMeasure(33)?.measures.find(item => item.index === 33);
     assert.ok(measure, '没找到 m33 所在的小节');
-    const glyph = measure.clefGlyphs.find(item => item.clef === 'treble');
+    const glyph = measure.clefGlyphs.find(item => item.clef === 'treble' && item.tick > 0);
     assert.ok(glyph, 'm33 的换谱号图形丢了');
     assert.equal(glyph.staff, 1, 'm33 的换谱号画到了上谱表');
-    assert.ok(glyph.tick > 0, 'm33 的换谱号不该被当成行首谱号');
   });
 
   it('下声部 m53 的 treble→bass 仍产出下谱表的中途谱号', () => {
     assert.equal(downClefChanges.get(53), 'bass', '样本数据变了：m53 不再是 treble→bass');
     const measure = systemWithMeasure(53)?.measures.find(item => item.index === 53);
     assert.ok(measure, '没找到 m53 所在的小节');
-    const glyph = measure.clefGlyphs.find(item => item.clef === 'bass');
+    const glyph = measure.clefGlyphs.find(item => item.clef === 'bass' && item.tick > 0);
     assert.ok(glyph, 'm53 的换谱号图形丢了');
     assert.equal(glyph.staff, 1, 'm53 的换谱号画到了上谱表');
   });
 
-  it('上声部 m199 的 treble→bass 仍产出上谱表的中途谱号', () => {
-    assert.equal(upClefChanges.get(199), 'bass', '样本数据变了：m199 不再是 treble→bass');
-    const measure = systemWithMeasure(199)?.measures.find(item => item.index === 199);
-    assert.ok(measure, '没找到 m199 所在的小节');
+  it('上声部 m200 的 treble→bass 仍产出上谱表的中途谱号', () => {
+    assert.equal(upClefChanges.get(200), 'bass', '样本数据变了：m200 不再是 treble→bass');
+    const measure = systemWithMeasure(200)?.measures.find(item => item.index === 200);
+    assert.ok(measure, '没找到 m200 所在的小节');
     const glyph = measure.clefGlyphs.find(item => item.clef === 'bass' && item.staff === 0);
-    assert.ok(glyph, 'm199 的上谱表中途谱号丢了');
+    assert.ok(glyph, 'm200 的上谱表中途谱号丢了');
   });
 
   it('行首谱号等于该行首小节本声部的实际谱号（换谱号后立刻跟上）', () => {
@@ -125,15 +125,16 @@ describe('换谱号小节仍然正确', () => {
     }
   });
 
-  it('m33 的换谱号会带进下一行的行首（下一行起下谱表是 treble）', () => {
-    const next = SYSTEMS.find(system => system.measures[0].index === 34);
-    assert.ok(next, '样本里没有以 measures[34] 起头的系统');
+  it('m34 的换谱号会带进下一行的行首（下一行起下谱表是 treble）', () => {
+    // 一行 4 小节后，m34 所在行的下一行从 m36 起（换谱号在 m34 中途，之后一直是 treble）
+    const next = SYSTEMS.find(system => system.measures[0].index === 36);
+    assert.ok(next, '样本里没有以 measures[36] 起头的系统');
     assert.equal(next.clefs.lower, 'treble');
   });
 
-  it('m53 的换谱号会带进下一行的行首（下一行起下谱表回到 bass）', () => {
-    const next = SYSTEMS.find(system => system.measures[0].index === 54);
-    assert.ok(next, '样本里没有以 measures[54] 起头的系统');
+  it('m54 的换谱号会带进下一行的行首（下一行起下谱表回到 bass）', () => {
+    const next = SYSTEMS.find(system => system.measures[0].index === 56);
+    assert.ok(next, '样本里没有以 measures[56] 起头的系统');
     assert.equal(next.clefs.lower, 'bass');
   });
 });

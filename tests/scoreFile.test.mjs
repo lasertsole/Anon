@@ -29,7 +29,7 @@ import {
   isScoreFilePath,
   parseScoreFile,
   parseScoreIndex,
-  serializeScoreFile,
+  serializeScoreFile
 } from '../app/composables/scoreFile.ts';
 import { createDynamicShape } from '../app/composables/dynamics.ts';
 import { measureCount } from '../app/composables/scoreModel.ts';
@@ -64,7 +64,7 @@ function fixtureScore() {
     ticksPerQuarter: fixture.ticksPerQuarter,
     totalTicks,
     pickupTicks: fixture.pickupTicks,
-    source: 'tests/data/pathetique-m1-8.json',
+    source: 'tests/data/pathetique-m1-8.json'
   };
 }
 
@@ -79,15 +79,15 @@ function sampleEditorContent() {
       { id: 'note-5', midi: 65, duration: 'eighth' },
       { id: 'note-6', midi: 67, duration: 'eighth' },
       { id: 'note-7', midi: 69, duration: 'sixteenth' },
-      { id: 'note-8', midi: 72, duration: 'quarter' },
+      { id: 'note-8', midi: 72, duration: 'quarter' }
     ],
     marks: [
       { id: 'mark-1', type: 'repeatStart', index: 0 },
       { id: 'mark-2', type: 'volta', index: 4, value: 1 },
       { id: 'mark-3', type: 'repeatEnd', index: 8, times: 3 },
-      { id: 'mark-4', type: 'dc', index: 8, ending: 'fine' },
+      { id: 'mark-4', type: 'dc', index: 8, ending: 'fine' }
     ],
-    bpm: 132,
+    bpm: 132
   };
 }
 
@@ -104,7 +104,7 @@ describe('编辑器谱文件：往返', () => {
   it('notes / marks / bpm 完全一致（含可选字段）', () => {
     const content = sampleEditorContent();
     const parsed = parseScoreFile(
-      serializeScoreFile(createEditorScoreFile(content, { title: '示例 谱', savedAt: '2026-11-30T00:00:00.000Z' })),
+      serializeScoreFile(createEditorScoreFile(content, { title: '示例 谱', savedAt: '2026-11-30T00:00:00.000Z' }))
     );
     assert.equal(parsed.ok, true);
     assert.equal(parsed.file.kind, 'editor');
@@ -119,7 +119,7 @@ describe('编辑器谱文件：往返', () => {
   it('parse 的结果是深拷贝，改结果不会影响输入内容', () => {
     const content = sampleEditorContent();
     const parsed = parseScoreFile(
-      serializeScoreFile(createEditorScoreFile(content, { title: 't', savedAt: '2026-11-30T00:00:00.000Z' })),
+      serializeScoreFile(createEditorScoreFile(content, { title: 't', savedAt: '2026-11-30T00:00:00.000Z' }))
     );
     assert.equal(parsed.ok, true);
     parsed.file.editor.notes[0].midi = 1;
@@ -133,7 +133,7 @@ describe('真实钢琴谱文件：往返（前 8 小节 fixture）', () => {
   it('小节数 / 音数 / 分辨率 / tempo 都不变', () => {
     const file = createConcertScoreFile(
       { score, stats: deriveScoreStats(score) },
-      { title: 'Pathétique 前 8 小节', savedAt: '2026-11-30T00:00:00.000Z' },
+      { title: 'Pathétique 前 8 小节', savedAt: '2026-11-30T00:00:00.000Z' }
     );
     const text = serializeScoreFile(file);
     const parsed = parseScoreFile(text);
@@ -161,12 +161,12 @@ describe('真实钢琴谱文件：往返（前 8 小节 fixture）', () => {
       counts: { mf: 1, 'cresc.': 1 },
       marks: [
         { part: 'up', measure: 1, offset: 0, text: 'mf', kind: 'level' },
-        { part: 'up', measure: 3, offset: 0, text: 'cresc.', kind: 'ramp' },
-      ],
+        { part: 'up', measure: 3, offset: 0, text: 'cresc.', kind: 'ramp' }
+      ]
     };
     const file = createConcertScoreFile(
       { score, stats: deriveScoreStats(score), dynamics },
-      { title: 'dynamics 往返', savedAt: '2026-11-30T00:00:00.000Z' },
+      { title: 'dynamics 往返', savedAt: '2026-11-30T00:00:00.000Z' }
     );
     const parsed = parseScoreFile(serializeScoreFile(file));
     assert.equal(parsed.ok, true);
@@ -181,7 +181,7 @@ describe('真实钢琴谱文件：往返（前 8 小节 fixture）', () => {
     }
     const shape = createDynamicShape(parsed.file.concert.dynamics.marks, {
       ticksPerQuarter: score.ticksPerQuarter,
-      measureStartTicks: starts,
+      measureStartTicks: starts
     });
     assert.equal(shape.placements.length, 2);
     assert.equal(shape.placements[0].text, 'mf');
@@ -202,7 +202,7 @@ describe('真实钢琴谱文件：往返（前 8 小节 fixture）', () => {
 describe('坏文件：一律拒绝且不抛异常', () => {
   const good = createEditorScoreFile(sampleEditorContent(), {
     title: 'good',
-    savedAt: '2026-11-30T00:00:00.000Z',
+    savedAt: '2026-11-30T00:00:00.000Z'
   });
 
   /** 用 patch 改一份合法文件，返回解析结果。 */
@@ -217,61 +217,61 @@ describe('坏文件：一律拒绝且不抛异常', () => {
   });
 
   it('format 不是 anon-score', () => {
-    const result = parsePatched((file) => ({ ...file, format: 'other-format' }));
+    const result = parsePatched(file => ({ ...file, format: 'other-format' }));
     assert.equal(result.ok, false);
     assert.equal(result.error, SCORE_FILE_ERROR.formatMismatch);
   });
 
   it('version 不受支持', () => {
-    const result = parsePatched((file) => ({ ...file, version: 2 }));
+    const result = parsePatched(file => ({ ...file, version: 2 }));
     assert.equal(result.ok, false);
     assert.equal(result.error, SCORE_FILE_ERROR.versionUnsupported);
   });
 
   it('kind 非法', () => {
-    const result = parsePatched((file) => ({ ...file, kind: 'mystery' }));
+    const result = parsePatched(file => ({ ...file, kind: 'mystery' }));
     assert.equal(result.ok, false);
     assert.equal(result.error, SCORE_FILE_ERROR.kindInvalid);
   });
 
   it('notes 的 midi 越界（200）', () => {
-    const result = parsePatched((file) => ({
+    const result = parsePatched(file => ({
       ...file,
-      editor: { ...file.editor, notes: [{ id: 'x', midi: 200, duration: 'quarter' }] },
+      editor: { ...file.editor, notes: [{ id: 'x', midi: 200, duration: 'quarter' }] }
     }));
     assert.equal(result.ok, false);
     assert.equal(result.error, SCORE_FILE_ERROR.notesInvalid);
   });
 
   it('notes 的时值非法', () => {
-    const result = parsePatched((file) => ({
+    const result = parsePatched(file => ({
       ...file,
-      editor: { ...file.editor, notes: [{ id: 'x', midi: 60, duration: 'triple-whole' }] },
+      editor: { ...file.editor, notes: [{ id: 'x', midi: 60, duration: 'triple-whole' }] }
     }));
     assert.equal(result.ok, false);
     assert.equal(result.error, SCORE_FILE_ERROR.notesInvalid);
   });
 
   it('marks 的 type 非法', () => {
-    const result = parsePatched((file) => ({
+    const result = parsePatched(file => ({
       ...file,
-      editor: { ...file.editor, marks: [{ id: 'm', type: 'jump', index: 0 }] },
+      editor: { ...file.editor, marks: [{ id: 'm', type: 'jump', index: 0 }] }
     }));
     assert.equal(result.ok, false);
     assert.equal(result.error, SCORE_FILE_ERROR.marksInvalid);
   });
 
   it('marks 的 index 越过音符数', () => {
-    const result = parsePatched((file) => ({
+    const result = parsePatched(file => ({
       ...file,
-      editor: { ...file.editor, marks: [{ id: 'm', type: 'fine', index: 99 }] },
+      editor: { ...file.editor, marks: [{ id: 'm', type: 'fine', index: 99 }] }
     }));
     assert.equal(result.ok, false);
     assert.equal(result.error, SCORE_FILE_ERROR.marksInvalid);
   });
 
   it('bpm 超出 40..300', () => {
-    const result = parsePatched((file) => ({ ...file, editor: { ...file.editor, bpm: 9999 } }));
+    const result = parsePatched(file => ({ ...file, editor: { ...file.editor, bpm: 9999 } }));
     assert.equal(result.ok, false);
     assert.equal(result.error, SCORE_FILE_ERROR.bpmInvalid);
   });
@@ -285,7 +285,7 @@ describe('坏文件：一律拒绝且不抛异常', () => {
   it('concert 的 tempoMap 为空', () => {
     const file = createConcertScoreFile(
       { score: { ...fixtureScore(), tempoMap: [] } },
-      { title: 'bad tempo', savedAt: '2026-11-30T00:00:00.000Z' },
+      { title: 'bad tempo', savedAt: '2026-11-30T00:00:00.000Z' }
     );
     const result = parseScoreFile(JSON.stringify(file));
     assert.equal(result.ok, false);
@@ -315,39 +315,38 @@ describe('内置谱文件（真实落盘）', () => {
       assert.ok(isScoreFilePath(entry.path), `路径必须落在 /scores/ 下：${entry.path}`);
       assert.ok(entry.summary.length > 0);
     }
-    const ids = parsed.files.map((entry) => entry.id);
+    const ids = parsed.files.map(entry => entry.id);
     assert.ok(ids.includes('pathetique-op13-m3'));
     assert.ok(ids.includes('sample-melody'));
   });
 
-  it('《悲怆》Op.13 III：210 小节 / 2375 音 / ♩=216', () => {
+  it('《悲怆》Op.13 III：211 小节 / 2404 音 / ♩=216', () => {
     const parsed = parseScoreFile(readText('./public/scores/pathetique-op13-m3.anon.json'));
     assert.equal(parsed.ok, true, parsed.ok ? '' : `${parsed.error}: ${parsed.detail}`);
     assert.equal(parsed.file.kind, 'concert');
     const { score, stats, dynamics } = parsed.file.concert;
 
-    assert.equal(measureCount(score), 210);
+    assert.equal(measureCount(score), 211);
     assert.equal(score.parts.length, 2);
     assert.equal(score.ticksPerQuarter, 384);
-    assert.equal(stats.measureCount, 210);
-    assert.equal(stats.noteCount, 2375);
+    assert.equal(stats.measureCount, 211);
+    assert.equal(stats.noteCount, 2404);
     assert.equal(stats.bpm, 216);
 
-    // 文件自述的统计必须与「真的数一遍谱」一致（noteCount 例外，见下）
+    // 文件自述的统计必须与「真的数一遍谱」一致（改为 .ly 重建后两边完全对齐：
+    // 不再有 MIDI note-on 与模型重建之间的 +4 差值）
     const derived = deriveScoreStats(score);
     assert.equal(derived.measureCount, stats.measureCount);
     assert.equal(derived.pitchCount, stats.pitchCount);
     assert.equal(derived.maxChord, stats.maxChord);
     assert.equal(derived.tiedCount, stats.tiedCount);
     assert.equal(derived.ticksPerQuarter, stats.ticksPerQuarter);
-    // 差值 = 4：`noteCount` 取导入器实测的 MIDI note-on（2375），
-    // 而模型侧重建延音线/装饰音后只能还原到 2371（详见 SCORE_FILES_REPORT.md）。
-    assert.equal(stats.noteCount - derived.noteCount, 4);
+    assert.equal(derived.noteCount, stats.noteCount);
 
-    // 力度：69 个力度记号随文件一起存下来（22 处换谱号已经落进小节）
+    // 力度：70 个力度记号随文件一起存下来（22 处换谱号已经落进小节）
     assert.ok(dynamics, 'concert 文件必须带 dynamics');
-    assert.equal(dynamics.marks.length, 69);
-    assert.equal(stats.pitchCount, 2391);
+    assert.equal(dynamics.marks.length, 70);
+    assert.equal(stats.pitchCount, 2414);
   });
 
   it('示例旋律：kind=editor / 8 个音 / BPM 120 / 无反复记号', () => {
@@ -369,7 +368,7 @@ describe('内置谱文件（真实落盘）', () => {
     // 完全不给力度提供器：播放计划只能读 event.velocity
     const plan = buildPlaybackPlan(parsed.file.concert.score);
     assert.ok(plan.noteCount > 2000, `播放表只有 ${plan.noteCount} 个音`);
-    const velocities = [...new Set(plan.notes.map((note) => note.velocity))];
+    const velocities = [...new Set(plan.notes.map(note => note.velocity))];
     assert.ok(velocities.length > 10, `力度档位只有 ${velocities.length} 种，疑似没读到 event.velocity`);
     assert.ok(Math.min(...velocities) >= 26);
     assert.ok(Math.max(...velocities) <= 118);
@@ -388,7 +387,7 @@ describe('内置谱文件（真实落盘）', () => {
 
 describe('页面接线（防止功能被悄悄摘掉）', () => {
   /** 读一个 SFC 的源码（只做字符串级接线断言，渲染行为不在这里验证）。 */
-  const sfc = (relative) => readText(relative);
+  const sfc = relative => readText(relative);
 
   it('编辑器页挂了谱文件面板', () => {
     const source = sfc('./app/pages/index.vue');

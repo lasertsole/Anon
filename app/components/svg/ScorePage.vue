@@ -5,10 +5,65 @@
     preserveAspectRatio="xMidYMin meet"
     role="img"
     :aria-label="ariaLabel">
+    <!-- 标题区（只画在第一页第一行上方） -->
+    <g
+      v-if="showTitle"
+      class="title-block">
+      <text
+        :x="width / 2"
+        :y="lineGap * 3.2"
+        text-anchor="middle"
+        :font-size="lineGap * 2.9"
+        class="title">
+        {{ score.title }}
+      </text>
+      <text
+        v-if="score.subtitle"
+        :x="width / 2"
+        :y="lineGap * 5.6"
+        text-anchor="middle"
+        :font-size="lineGap * 1.35">
+        {{ score.subtitle }}
+      </text>
+      <text
+        v-if="movementLabel"
+        :x="headerWidth"
+        :y="lineGap * 8.4"
+        :font-size="lineGap * 1.5"
+        class="piece">
+        {{ movementLabel }}
+      </text>
+      <text
+        v-if="tempoLabel"
+        :x="headerWidth + lineGap * 6.4"
+        :y="lineGap * 8.4"
+        :font-size="lineGap * 1.5"
+        class="tempo-word">
+        {{ tempoLabel }}
+      </text>
+      <text
+        v-if="score.composer"
+        :x="width - marginRight"
+        :y="lineGap * 7.2"
+        text-anchor="end"
+        :font-size="lineGap * 1.35">
+        {{ score.composer }}
+      </text>
+      <text
+        v-if="score.opus"
+        :x="width - marginRight"
+        :y="lineGap * 9"
+        text-anchor="end"
+        :font-size="lineGap * 1.35">
+        {{ score.opus }}
+      </text>
+    </g>
+
     <!-- 系统：一行大谱表 -->
     <g
       v-for="system in systems"
-      :key="`sys-${system.index}`">
+      :key="`sys-${system.index}`"
+      :transform="`translate(0 ${topOffset})`">
       <!-- 五线谱（上 / 下） -->
       <line
         v-for="y in system.staffLines.upper"
@@ -74,8 +129,8 @@
         </text>
       </template>
 
-      <!-- 拍号 2/2（上下谱表各写一次） -->
-      <template v-if="system.showsClef">
+      <!-- 拍号 2/2（只在第一行行首；原谱后续各行只有调号） -->
+      <template v-if="system.showsTimeSignature">
         <template
           v-for="staff in [0, 1]"
           :key="`ts-${system.index}-${staff}`">
@@ -126,12 +181,12 @@
           stroke="#000"
           :stroke-width="lineStroke * 1.4" />
         <text
-          v-if="showMeasureNumbers"
+          v-if="showMeasureNumbers && measure.index === system.measures[0]?.index && measure.index > 0"
           :x="measure.numberX"
           :y="system.staffLines.upper[0] - lineGap * 0.9"
           class="measure-number"
           :font-size="lineGap * 1.05">
-          {{ measure.index + 1 }}
+          {{ measure.index }}
         </text>
       </g>
 
@@ -268,14 +323,24 @@
         </template>
       </g>
 
+      <!-- 连音线（slur）：同一系统内画一条弧，跨系统时在行尾/行首各画半条 -->
+      <path
+        v-for="(arc, arcIndex) in slurArcs(system)"
+        :key="`slur-${system.index}-${arcIndex}`"
+        :d="arc"
+        fill="none"
+        stroke="#000"
+        :stroke-width="lineStroke * 1.15" />
+
       <!-- 力度记号 -->
       <text
         v-for="(dynamic, index) in dynamicsIn(system)"
         :key="`dyn-${system.index}-${index}`"
         :x="dynamic.x"
-        :y="system.staffLines.lower[4] + lineGap * 2.1"
+        :y="dynamic.y"
         class="glyph dynamic"
-        :font-size="lineGap * 1.5">
+        :font-size="lineGap * 1.5"
+        :text-anchor="dynamic.anchor">
         {{ dynamic.text }}
       </text>
     </g>
@@ -310,8 +375,11 @@ const props = defineProps({
   fromSystem: { type: Number, default: 0 },
   /** 一页显示几个系统。 */
   systemsPerPage: { type: Number, default: 4 },
-  /** 绝对 tick -> 力度记号文本（来自 dynamics.ts）。 */
-  dynamics: { type: Array as PropType<Array<{ tick: number; text: string }>>, default: () => [] },
+  /** 绝对 tick -> 力度记号文本（来自 dynamics.ts）。`part` 决定画在上/下谱表之间还是下方。 */
+  dynamics: {
+    type: Array as PropType<Array<{ tick: number; text: string; part?: 'up' | 'down' }>>,
+    default: () => []
+  },
   /** 当前高亮的事件 id。 */
   highlighted: { type: Array as PropType<string[]>, default: () => [] },
   /** 是否显示小节号。 */
@@ -357,7 +425,23 @@ const systems = computed<GrandStaffSystem[]>(() => {
   const to = from + props.systemsPerPage;
   return mergeGrandStaffSystems(layout.value.systems.up.slice(from, to), layout.value.systems.down.slice(from, to));
 });
-const height = computed(() => systems.value.length * layout.value.systemHeight + lineGap.value * 3);
+const height = computed(() => systems.value.length * layout.value.systemHeight + lineGap.value * 3 + topOffset.value);
+/** 标题区只在第一页（从第 0 行开始）画，并给它留出上方空间。 */
+const showTitle = computed(() => props.fromSystem === 0);
+const topOffset = computed(() => (showTitle.value ? lineGap.value * 11 : lineGap.value));
+
+/**
+ * 标题区的两个起始文字：乐章名（`piece`，原谱写作 "Rondo"）与速度记号（"Allegro"）。
+ *
+ * `Allegro` 在 `.ly` 里是附在第一小节上的 `\markup \bold "Allegro"`，导入后落在
+ * `dynamics.marks` 的 `kind: 'text'` 里；标题区把它提到第一行上方显示（与原谱一致），
+ * 谱面上就不再重复画一遍（见 `dynamicsIn`）。
+ */
+const movementLabel = computed(() => (props.score.piece ? props.score.piece.toUpperCase() : ''));
+const tempoLabel = computed(() => {
+  const words = props.dynamics.filter(mark => /^[A-Z][a-z]+$/.test(mark.text.trim()));
+  return words[0]?.text.trim() ?? '';
+});
 const ariaLabel = computed(() => t('scorePage.aria', { from: props.fromSystem + 1 }));
 
 /** 小节号 -> 起始 tick（用于定位力度记号）。 */
@@ -582,21 +666,116 @@ function findNextX(placement: EventPlacement, system: SystemPlacement): number |
   return measure ? measure.barlineX : null;
 }
 
-/** 系统里的力度记号（按 tick 定位到 x）。 */
-function dynamicsIn(system: SystemPlacement): Array<{ x: number; text: string }> {
+/**
+ * 连音线（slur）配对：按时间顺序用栈把 slurStart / slurEnd 连起来。
+ *
+ * 数据里只存「这个音开始/结束一条连音线」（与 `.ly` 的 `(` `)` 对应），
+ * 这里配成对，再折算成每个系统内的二次贝塞尔弧线；跨系统的连音线在行尾 /
+ * 行首各画半条（原谱也是这样处理的）。
+ */
+const slurPaths = computed<Record<number, string[]>>(() => {
+  interface Node {
+    onset: number;
+    x: number;
+    staff: number;
+    step: number;
+    voice: number;
+    system: number;
+    start: boolean;
+    end: boolean;
+  }
+  const nodes: Node[] = [];
+  for (const system of systems.value) {
+    for (const measure of system.measures) {
+      for (const placement of measure.events) {
+        const start = placement.event.slurStart === true;
+        const end = placement.event.slurEnd === true;
+        if (!start && !end) continue;
+        const step = placement.pitches.length ? Math.max(...placement.pitches.map(pitch => pitch.step)) : 4;
+        nodes.push({
+          onset: placement.event.onset,
+          x: placement.x,
+          staff: placement.staff,
+          step,
+          voice: placement.voice,
+          system: system.index,
+          start,
+          end
+        });
+      }
+    }
+  }
+  nodes.sort((a, b) => a.onset - b.onset || a.voice - b.voice || a.x - b.x);
+
+  const out: Record<number, string[]> = {};
+  const push = (system: number, path: string): void => {
+    (out[system] ??= []).push(path);
+  };
+  const stack: Node[] = [];
+  for (const node of nodes) {
+    if (node.start) {
+      stack.push(node);
+      continue;
+    }
+    const open = stack.pop();
+    if (!open) continue;
+    const above = open.voice === 0;
+    const yOf = (n: Node): number => {
+      const system = systems.value.find(item => item.index === n.system)!;
+      const top = system.staffLines[n.staff === 0 ? 'upper' : 'lower'][0]!;
+      const base = top + (8 - n.step) * (lineGap.value / 2);
+      return base + (above ? -lineGap.value * 1.25 : lineGap.value * 1.25);
+    };
+    const y1 = yOf(open);
+    const y2 = yOf(node);
+    const lift = lineGap.value * (above ? 1.5 : -1.5);
+    if (open.system === node.system) {
+      const x1 = open.x + lineGap.value * 0.7;
+      const x2 = node.x - lineGap.value * 0.7;
+      if (x2 <= x1) continue;
+      push(open.system, `M ${x1} ${y1} Q ${(x1 + x2) / 2} ${(y1 + y2) / 2 + lift} ${x2} ${y2}`);
+    } else {
+      const right = width.value - marginRight.value;
+      push(
+        open.system,
+        `M ${open.x + lineGap.value * 0.7} ${y1} Q ${(open.x + right) / 2} ${y1 + lift} ${right - 2} ${y1 + lift * 0.4}`
+      );
+      const left = headerWidth.value + 4;
+      push(
+        node.system,
+        `M ${left} ${y2 + lift * 0.4} Q ${(left + node.x) / 2} ${y2 + lift} ${node.x - lineGap.value * 0.7} ${y2}`
+      );
+    }
+  }
+  return out;
+});
+
+/** 某个系统里要画的连音线路径。 */
+function slurArcs(system: SystemPlacement): string[] {
+  return slurPaths.value[system.index] ?? [];
+}
+
+/** 系统里的力度记号（按 tick 定位到 x；上声部的记号画在两谱表之间，下声部画在下方）。 */
+function dynamicsIn(system: SystemPlacement): Array<{ x: number; y: number; text: string; anchor: string }> {
   const starts = measureStarts.value;
   const measures = props.score.parts[0]?.measures ?? [];
-  const out: Array<{ x: number; text: string }> = [];
+  const out: Array<{ x: number; y: number; text: string; anchor: string }> = [];
   for (const mark of props.dynamics) {
+    // 速度文字（Allegro）已经提到标题区显示，谱面上不再重复画一遍
+    if (tempoLabel.value && mark.text.trim() === tempoLabel.value) continue;
     for (const measure of system.measures) {
       const start = starts[measure.index] ?? 0;
       const length = measures[measure.index]?.lengthTicks ?? 1;
       if (mark.tick < start || mark.tick >= start + length) continue;
-      if (measure.index !== system.measures[0]?.index && !system.measures.includes(measure)) continue;
       const ratio = (mark.tick - start) / length;
+      const betweenStaves = mark.part === 'up' || mark.part === undefined;
       out.push({
         x: measure.x + DEFAULT_LAYOUT.measurePadding + ratio * (measure.width - DEFAULT_LAYOUT.measurePadding * 2),
-        text: mark.text
+        y: betweenStaves
+          ? system.staffLines.lower[0] - lineGap.value * 1.1
+          : system.staffLines.lower[4] + lineGap.value * 2.2,
+        text: mark.text,
+        anchor: 'middle'
       });
       break;
     }
@@ -640,6 +819,24 @@ defineExpose({ layout, systems, width, height });
     fill: #888;
     font-family: 'Segoe UI', sans-serif;
     user-select: none;
+  }
+
+  .title,
+  .piece,
+  .tempo-word {
+    font-family: 'Times New Roman', serif;
+    fill: #000;
+    user-select: none;
+  }
+
+  .title {
+    font-weight: 600;
+  }
+
+  .piece,
+  .tempo-word {
+    font-weight: 700;
+    letter-spacing: 0.08em;
   }
 
   .time {

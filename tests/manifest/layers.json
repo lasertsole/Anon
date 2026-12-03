@@ -25,6 +25,7 @@
         "tests/audioScheduler.test.mjs",
         "tests/clefImport.test.mjs",
         "tests/midiImport.test.mjs",
+        "tests/pathetiqueParity.test.mjs",
         "tests/scoreFile.test.mjs",
         "tests/spellingOverride.test.mjs"
       ],

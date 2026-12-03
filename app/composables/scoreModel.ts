@@ -220,6 +220,10 @@ export interface Score {
   title: string;
   subtitle?: string;
   composer?: string;
+  /** 作品号（谱面标题区用，例如 `Op. 13`）。 */
+  opus?: string;
+  /** 曲式 / 体裁文字（谱面标题区用，例如 `Rondo`）。 */
+  piece?: string;
   /** 声部（本曲 = 2 个：右手 up / 左手 down）。 */
   parts: Part[];
   /** 速度表（本曲只有 1 项：♩=216）。 */
@@ -273,7 +277,7 @@ export function flattenScore(score: Score): NoteEvent[] {
 
 /** 全曲音符（不含休止符）的事件数。 */
 export function countNoteEvents(score: Score): number {
-  return flattenScore(score).filter((event) => event.kind === 'note').length;
+  return flattenScore(score).filter(event => event.kind === 'note').length;
 }
 
 /** 全曲发声的音高总数（和弦按音高个数计）。 */
@@ -333,7 +337,7 @@ const BASE_VALUES: Array<{ name: NoteValueName; value: Fraction; flags: number }
   { name: 'eighth', value: frac(1, 2), flags: 1 },
   { name: 'sixteenth', value: frac(1, 4), flags: 2 },
   { name: 'thirty-second', value: frac(1, 8), flags: 3 },
-  { name: 'sixty-fourth', value: frac(1, 16), flags: 4 },
+  { name: 'sixty-fourth', value: frac(1, 16), flags: 4 }
 ];
 
 /** 渲染用的时值解析结果。 */
@@ -357,11 +361,21 @@ export function noteSymbol(duration: Fraction, tuplet?: TupletMark): NoteSymbol 
   const written = tuplet ? fracMul(duration, frac(tuplet.den, tuplet.num)) : duration;
   for (const base of BASE_VALUES) {
     if (fracEquals(written, base.value)) {
-      return { name: base.name, dots: 0, flags: base.flags, hollow: base.flags === 0 && (base.name === 'whole' || base.name === 'half') };
+      return {
+        name: base.name,
+        dots: 0,
+        flags: base.flags,
+        hollow: base.flags === 0 && (base.name === 'whole' || base.name === 'half')
+      };
     }
     const dotted = fracMul(base.value, frac(3, 2));
     if (fracEquals(written, dotted)) {
-      return { name: base.name, dots: 1, flags: base.flags, hollow: base.flags === 0 && (base.name === 'whole' || base.name === 'half') };
+      return {
+        name: base.name,
+        dots: 1,
+        flags: base.flags,
+        hollow: base.flags === 0 && (base.name === 'whole' || base.name === 'half')
+      };
     }
   }
   // 兜底：按最接近的基础时值渲染（装饰音等不规则时值会走到这里）
@@ -379,22 +393,30 @@ export function noteSymbol(duration: Fraction, tuplet?: TupletMark): NoteSymbol 
     name: best.name,
     dots: 0,
     flags: best.flags,
-    hollow: best.flags === 0 && (best.name === 'whole' || best.name === 'half'),
+    hollow: best.flags === 0 && (best.name === 'whole' || best.name === 'half')
   };
 }
 
-/** 由实际时值反推连音标记（2/3 三连音、4/5、4/7 …），用于 MIDI 导入时补出 "3" 数字。 */
+/**
+ * 由实际时值反推连音标记（2/3 三连音、4/5、4/7 …）。
+ *
+ * **注意**：只在「写成时值正好是一个基础时值」时才成立。早先的实现还允许
+ * 「写成时值 = 基础时值 × 3/2」，于是普通八分音符（1/2 × 3/2 = 3/4 = 附点八分）
+ * 被判成 2/3 三连音，2503 个事件里 1872 个挂上了「3」。MIDI 导入已不再调用它；
+ * 记谱层的连音编号一律来自 `.ly` 的 `\times`。
+ */
 export function inferTuplet(duration: Fraction): TupletMark | undefined {
   const candidates: TupletMark[] = [
     { num: 2, den: 3 },
     { num: 4, den: 5 },
     { num: 4, den: 7 },
-    { num: 4, den: 6 },
+    { num: 4, den: 6 }
   ];
   for (const candidate of candidates) {
     const written = fracMul(duration, frac(candidate.den, candidate.num));
     for (const base of BASE_VALUES) {
-      if (fracEquals(written, base.value) || fracEquals(written, fracMul(base.value, frac(3, 2)))) {
+      // 只接受「写成时值 = 基础时值」，不再接受附点写法（那会把八分判成三连音）
+      if (fracEquals(written, base.value)) {
         return candidate;
       }
     }

@@ -12,7 +12,6 @@
  */
 import {
   frac,
-  inferTuplet,
   type Clef,
   type Measure,
   type NoteEvent,
@@ -20,7 +19,7 @@ import {
   type Pitch,
   type Score,
   type TempoEvent,
-  type TimeSignature,
+  type TimeSignature
 } from '../scoreModel.ts';
 import { accidentalOf, keySignatureAlter, spellPitch } from '../pitchSpelling.ts';
 
@@ -112,7 +111,9 @@ function read16(data: Uint8Array, pos: number): number {
 
 /** 读取大端 32 位整数。 */
 function read32(data: Uint8Array, pos: number): number {
-  return (((data[pos] ?? 0) << 24) | ((data[pos + 1] ?? 0) << 16) | ((data[pos + 2] ?? 0) << 8) | (data[pos + 3] ?? 0)) >>> 0;
+  return (
+    (((data[pos] ?? 0) << 24) | ((data[pos + 1] ?? 0) << 16) | ((data[pos + 2] ?? 0) << 8) | (data[pos + 3] ?? 0)) >>> 0
+  );
 }
 
 /** 读取 ASCII 串。 */
@@ -194,7 +195,7 @@ function parseTrack(data: Uint8Array, start: number, end: number, trackIndex: nu
             midi,
             velocity: onset.velocity,
             channel,
-            track: trackIndex,
+            track: trackIndex
           });
         }
       }
@@ -219,7 +220,7 @@ function parseTrack(data: Uint8Array, start: number, end: number, trackIndex: nu
         midi: Number(midiText),
         velocity: onset.velocity,
         channel: Number(channelText),
-        track: trackIndex,
+        track: trackIndex
       });
     }
   }
@@ -233,7 +234,7 @@ function parseMidi(data: Uint8Array): ParsedMidi {
     division: 480,
     notes: [],
     metas: [],
-    trackNames: [],
+    trackNames: []
   };
   let pos = 0;
   let trackIndex = 0;
@@ -259,7 +260,7 @@ function parseMidi(data: Uint8Array): ParsedMidi {
 
 /** 取第一个 time signature 元事件。 */
 function firstTimeSignature(metas: MetaEvent[]): TimeSignature {
-  const meta = metas.find((item) => item.type === 0x58);
+  const meta = metas.find(item => item.type === 0x58);
   if (!meta || meta.bytes.length < 2) return { num: 4, den: 4 };
   const den = 2 ** meta.bytes[1]!;
   return { num: meta.bytes[0]!, den: den > 0 ? den : 4 };
@@ -267,7 +268,7 @@ function firstTimeSignature(metas: MetaEvent[]): TimeSignature {
 
 /** 取第一个 key signature 元事件（带符号的五度圈位置）。 */
 function firstKeySignature(metas: MetaEvent[]): number {
-  const meta = metas.find((item) => item.type === 0x59);
+  const meta = metas.find(item => item.type === 0x59);
   if (!meta || meta.bytes.length < 1) return 0;
   const raw = meta.bytes[0]!;
   return raw > 127 ? raw - 256 : raw;
@@ -280,7 +281,7 @@ function collectTempoMap(metas: MetaEvent[]): TempoEvent[] {
     if (meta.type !== 0x51 || meta.bytes.length < 3) continue;
     const usPerQuarter = ((meta.bytes[0]! << 16) | (meta.bytes[1]! << 8) | meta.bytes[2]!) >>> 0;
     if (usPerQuarter <= 0) continue;
-    if (events.some((event) => event.tick === meta.tick)) continue;
+    if (events.some(event => event.tick === meta.tick)) continue;
     events.push({ tick: meta.tick, usPerQuarter });
   }
   events.sort((a, b) => a.tick - b.tick);
@@ -346,7 +347,7 @@ function groupNotesByPart(parsed: ParsedMidi): Map<'up' | 'down', RawNote[]> {
   }
   for (const trackIndex of [...byTrack.keys()].sort((a, b) => a - b)) {
     const notes = byTrack.get(trackIndex)!;
-    const channels = [...new Set(notes.map((note) => note.channel))].sort((a, b) => a - b);
+    const channels = [...new Set(notes.map(note => note.channel))].sort((a, b) => a - b);
     const id = partIdOfTrack(trackIndex, parsed.trackNames[trackIndex], channels);
     const list = groups.get(id) ?? [];
     list.push(...notes);
@@ -359,7 +360,7 @@ function groupNotesByPart(parsed: ParsedMidi): Map<'up' | 'down', RawNote[]> {
 function restChunks(start: number, end: number, ticksPerQuarter: number): Array<{ offset: number; ticks: number }> {
   const chunks: Array<{ offset: number; ticks: number }> = [];
   const beat = ticksPerQuarter;
-  const values = [4, 3, 2, 1.5, 1, 0.75, 0.5, 0.375, 0.25, 0.125].map((quarters) => quarters * ticksPerQuarter);
+  const values = [4, 3, 2, 1.5, 1, 0.75, 0.5, 0.375, 0.25, 0.125].map(quarters => quarters * ticksPerQuarter);
   let cursor = start;
   let guard = 0;
   while (cursor < end && guard < 256) {
@@ -539,7 +540,8 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
   };
 
   const groups = groupNotesByPart(parsed);
-  const partOrder: Array<'up' | 'down'> = groups.has('up') && groups.has('down') ? ['up', 'down'] : groups.has('up') ? ['up'] : ['down'];
+  const partOrder: Array<'up' | 'down'> =
+    groups.has('up') && groups.has('down') ? ['up', 'down'] : groups.has('up') ? ['up'] : ['down'];
   const maxVoices = options.maxVoices ?? 4;
   const parts: Part[] = [];
   let segmentsTotal = 0;
@@ -558,7 +560,7 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
       list.push(grace.midi);
       gracePitchesOf.set(target, list);
     }
-    const soundingNotes = partNotes.filter((note) => !graceTargets.has(note));
+    const soundingNotes = partNotes.filter(note => !graceTargets.has(note));
 
     // 1) 按小节线切开（跨小节的首段带 tieToNext）
     interface Segment {
@@ -588,7 +590,7 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
           midi: note.midi,
           velocity: note.velocity,
           tie: segEnd < end,
-          gracePitches: cursor === note.start ? (gracePitchesOf.get(note) ?? []) : [],
+          gracePitches: cursor === note.start ? (gracePitchesOf.get(note) ?? []) : []
         });
         if (segEnd < end) tiedTotal += 1;
         cursor = segEnd;
@@ -600,12 +602,8 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
     const measures: Measure[] = [];
     for (let index = 0; index < measureCount; index += 1) {
       const lengthTicks =
-        index === measureCount - 1
-          ? totalTicks - measureStarts[index]!
-          : index === 0
-            ? pickupTicks || bar
-            : bar;
-      const own = segments.filter((segment) => segment.measure === index);
+        index === measureCount - 1 ? totalTicks - measureStarts[index]! : index === 0 ? pickupTicks || bar : bar;
+      const own = segments.filter(segment => segment.measure === index);
       const accidentalState: AccidentalState = new Map();
 
       // 和弦分组
@@ -631,7 +629,7 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
             ticks: segment.ticks,
             pitches: [{ midi: segment.midi, tie: segment.tie }],
             gracePitches: [...segment.gracePitches],
-            velocity: segment.velocity,
+            velocity: segment.velocity
           });
       }
       const chords = [...chordMap.values()].sort((a, b) => a.offset - b.offset || a.ticks - b.ticks);
@@ -640,7 +638,7 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
       const voiceEnds: number[] = [];
       const voices: NoteEvent[][] = [];
       for (const chord of chords) {
-        let voice = voiceEnds.findIndex((end) => end <= chord.offset);
+        let voice = voiceEnds.findIndex(end => end <= chord.offset);
         if (voice < 0) {
           if (voices.length < maxVoices) {
             voice = voices.length;
@@ -656,7 +654,7 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
         const pitches: Pitch[] = chord.pitches
           .slice()
           .sort((a, b) => a.midi - b.midi)
-          .map((item) => buildPitch(item.midi, keySignature, item.tie, accidentalState));
+          .map(item => buildPitch(item.midi, keySignature, item.tie, accidentalState));
         const event: NoteEvent = {
           id: `n-${partId}-${index}-${voice}-${voices[voice]!.length}`,
           kind: 'note',
@@ -666,18 +664,19 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
           pitches,
           velocity: chord.velocity,
           voice,
-          staff: partIndex,
+          staff: partIndex
         };
         if (chord.gracePitches.length > 0) {
           event.grace = {
             pitches: chord.gracePitches
               .slice()
               .sort((a, b) => a - b)
-              .map((midi) => buildPitch(midi, keySignature, false, new Map())),
+              .map(midi => buildPitch(midi, keySignature, false, new Map()))
           };
         }
-        const tuplet = inferTuplet(event.duration);
-        if (tuplet) event.tuplet = tuplet;
+        // 三连音**不再**从时值反推：普通八分音符（1/2 拍）乘以 3/2 正好等于附点
+        // 八分（3/4），`inferTuplet` 会把它们全判成 2/3 三连音（实测 1872/2503）。
+        // 记谱层的连音编号只能来自权威源（`.ly` 的 `\times`），MIDI 只给时值。
         voices[voice]!.push(event);
       }
 
@@ -696,15 +695,14 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
               duration: frac(chunk.ticks, ticksPerQuarter),
               pitches: [],
               voice,
-              staff: partIndex,
+              staff: partIndex
             });
           }
         };
         for (const event of list) {
           if (event.offset > cursor) pushRests(cursor, event.offset);
           filled.push(event);
-          cursor =
-            event.offset + Math.round((event.duration.num * ticksPerQuarter) / event.duration.den);
+          cursor = event.offset + Math.round((event.duration.num * ticksPerQuarter) / event.duration.den);
         }
         if (cursor < lengthTicks) pushRests(cursor, lengthTicks);
         voices[voice] = filled.sort((a, b) => a.offset - b.offset);
@@ -720,8 +718,8 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
             duration: frac(lengthTicks, ticksPerQuarter),
             pitches: [],
             voice: 0,
-            staff: partIndex,
-          },
+            staff: partIndex
+          }
         ]);
       }
 
@@ -732,7 +730,7 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
         timeSignature,
         clef,
         barlineRight: index === measureCount - 1 ? 'final' : 'single',
-        lengthTicks,
+        lengthTicks
       });
     }
 
@@ -768,7 +766,7 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
     ticksPerQuarter,
     totalTicks,
     pickupTicks,
-    source: `SMF format ${parsed.format}, ${parsed.trackCount} tracks, ${ticksPerQuarter} PPQ`,
+    source: `SMF format ${parsed.format}, ${parsed.trackCount} tracks, ${ticksPerQuarter} PPQ`
   };
 
   const stats: MidiImportStats = {
@@ -790,12 +788,12 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
     velocity: {
       min: Math.min(...velocities),
       max: Math.max(...velocities),
-      distinct: velocities.size,
+      distinct: velocities.size
     },
     timeSignature,
     keySignature,
-    channels: [...new Set(parsed.notes.map((note) => note.channel))].sort((a, b) => a - b),
-    tailTicks,
+    channels: [...new Set(parsed.notes.map(note => note.channel))].sort((a, b) => a - b),
+    tailTicks
   };
 
   return { score, stats };

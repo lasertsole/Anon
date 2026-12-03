@@ -41,13 +41,20 @@ export interface LayoutOptions {
   minEventSpacing: number;
 }
 
-/** 默认排版参数。 */
+/**
+ * 默认排版参数。
+ *
+ * `measuresPerSystem` 取 4：与 Mutopia 原版（pathetique-3-let.pdf）每行 4 小节一致，
+ * 这样行首小节号才会出现 4 / 8 / 12 的口径。行宽随之从 1000 提到 1200，保证最密的
+ * 小节（上声部 m200 有 19 个事件）在 `minEventSpacing` 下也放得开；`headerWidth`
+ * 78 让「谱号 + 3 个降号 + 拍号」整体落在行首区域内，不再压到第一小节的音符。
+ */
 export const DEFAULT_LAYOUT: LayoutOptions = {
-  systemWidth: 1000,
+  systemWidth: 1200,
   lineGap: 9,
   staffGap: 26,
-  measuresPerSystem: 2,
-  headerWidth: 62,
+  measuresPerSystem: 4,
+  headerWidth: 78,
   measurePadding: 10,
   minEventSpacing: 13
 };
@@ -132,6 +139,13 @@ export interface SystemPlacement {
   showsHeader: boolean;
   /** 每个系统开头都重画谱号与调号（真实乐谱的做法）。 */
   showsClef: boolean;
+  /**
+   * 是否在本系统行首画拍号。
+   *
+   * 原谱只在第一行写一次 2/2，后续各行行首只有调号（♭♭♭）—— 这也是和 PDF
+   * 对齐的关键细节；换拍号时才在换的那一行重画。
+   */
+  showsTimeSignature: boolean;
   /** 本系统的拍号（换拍号时逐系统不同）。 */
   timeSignature: TimeSignature;
   /** 本系统的调号（五度圈位置）。 */
@@ -362,6 +376,8 @@ export function layoutPart(
   const glyphWidth = lineGap * 2.2;
   /** 跨系统延续的谱号状态。 */
   let runningClef: Clef = clef;
+  /** 上一行行首的拍号（用于判断本行要不要重画拍号）。 */
+  let previousSystemTime: TimeSignature | undefined;
 
   for (let start = 0; start < measures.length; start += perSystem) {
     const slice = measures.slice(start, start + perSystem);
@@ -429,6 +445,11 @@ export function layoutPart(
       measures: placed,
       showsHeader: systems.length === 0,
       showsClef: true,
+      showsTimeSignature:
+        systems.length === 0 ||
+        !previousSystemTime ||
+        previousSystemTime.num !== (slice[0]?.timeSignature.num ?? 4) ||
+        previousSystemTime.den !== (slice[0]?.timeSignature.den ?? 4),
       timeSignature: slice[0]?.timeSignature ?? { num: 4, den: 4 },
       keySignature: fifths,
       clefs: {
@@ -436,6 +457,7 @@ export function layoutPart(
         lower: slice[0] ? startClefOf(slice[0], clef) : clef
       }
     });
+    previousSystemTime = slice[0]?.timeSignature ?? { num: 4, den: 4 };
   }
 
   return systems;

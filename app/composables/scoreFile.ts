@@ -19,7 +19,7 @@ import {
   type NoteDuration,
   type RepeatMark,
   type RepeatMarkType,
-  type ScoreNote,
+  type ScoreNote
 } from './score.ts';
 import type {
   Articulation,
@@ -31,7 +31,7 @@ import type {
   Part,
   Pitch,
   Score,
-  TimeSignature,
+  TimeSignature
 } from './scoreModel.ts';
 import { initialBpm, measureCount } from './scoreModel.ts';
 import type { DynamicMarkFile, DynamicMarkInput } from './dynamics.ts';
@@ -146,13 +146,11 @@ export const SCORE_FILE_ERROR = {
   scoreInvalid: 'score-invalid',
   dynamicsInvalid: 'dynamics-invalid',
   indexInvalid: 'index-invalid',
-  internalError: 'internal-error',
+  internalError: 'internal-error'
 } as const;
 
 /** 解析结果（成功带规范化后的文件，失败带错误码 + 细节路径）。 */
-export type ScoreFileParseResult =
-  | { ok: true; file: AnonScoreFileV1 }
-  | { ok: false; error: string; detail?: string };
+export type ScoreFileParseResult = { ok: true; file: AnonScoreFileV1 } | { ok: false; error: string; detail?: string };
 
 /** 清单里的一条谱文件。 */
 export interface ScoreIndexEntry {
@@ -166,12 +164,17 @@ export interface ScoreIndexEntry {
 
 /** 清单解析结果。 */
 export type ScoreIndexParseResult =
-  | { ok: true; files: ScoreIndexEntry[] }
-  | { ok: false; error: string; detail?: string };
+  { ok: true; files: ScoreIndexEntry[] } | { ok: false; error: string; detail?: string };
 
 /** 合法枚举值（校验用；穷举写成常量便于报错时列出来）。 */
 const CLEFS: Clef[] = ['treble', 'bass', 'alto', 'tenor'];
-const ACCIDENTALS: Array<NonNullable<Pitch['accidental']>> = ['sharp', 'flat', 'natural', 'double-sharp', 'double-flat'];
+const ACCIDENTALS: Array<NonNullable<Pitch['accidental']>> = [
+  'sharp',
+  'flat',
+  'natural',
+  'double-sharp',
+  'double-flat'
+];
 const ARTICULATIONS: Articulation[] = ['staccato', 'accent', 'tenuto', 'fermata', 'trill'];
 const BARLINES: Array<NonNullable<Measure['barlineRight']>> = ['single', 'double', 'final'];
 const DYNAMIC_LEVELS: Array<NonNullable<DynamicMark['level']>> = ['pp', 'p', 'mp', 'mf', 'f', 'ff'];
@@ -245,7 +248,7 @@ function asInt(
   code: string,
   path: string,
   min = Number.NEGATIVE_INFINITY,
-  max = Number.POSITIVE_INFINITY,
+  max = Number.POSITIVE_INFINITY
 ): number {
   if (!isInteger(value)) invalid(code, `${path} must be an integer`);
   if (value < min || value > max) invalid(code, `${path} out of range (${min}..${max}): ${value}`);
@@ -258,7 +261,7 @@ function asFinite(
   code: string,
   path: string,
   min = Number.NEGATIVE_INFINITY,
-  max = Number.POSITIVE_INFINITY,
+  max = Number.POSITIVE_INFINITY
 ): number {
   if (!isFiniteNumber(value)) invalid(code, `${path} must be a finite number`);
   if (value < min || value > max) invalid(code, `${path} out of range (${min}..${max}): ${value}`);
@@ -278,7 +281,7 @@ function optional<T>(value: unknown, read: (input: unknown) => T): T | undefined
 
 /** 可选字符串字段。 */
 function optionalString(value: unknown, code: string, path: string): string | undefined {
-  return optional(value, (input) => asString(input, code, path));
+  return optional(value, input => asString(input, code, path));
 }
 
 /** 校验成枚举值。 */
@@ -294,9 +297,9 @@ function optionalEnum<T extends string>(
   value: unknown,
   allowed: readonly T[],
   code: string,
-  path: string,
+  path: string
 ): T | undefined {
-  return optional(value, (input) => asEnum(input, allowed, code, path));
+  return optional(value, input => asEnum(input, allowed, code, path));
 }
 
 // ---------------------------------------------------------------------------
@@ -309,9 +312,9 @@ function canonNote(raw: unknown, path: string): ScoreNote {
   const note: ScoreNote = {
     id: asString(node.id, SCORE_FILE_ERROR.notesInvalid, `${path}.id`),
     midi: asInt(node.midi, SCORE_FILE_ERROR.notesInvalid, `${path}.midi`, 0, 127),
-    duration: asEnum(node.duration, DURATIONS, SCORE_FILE_ERROR.notesInvalid, `${path}.duration`),
+    duration: asEnum(node.duration, DURATIONS, SCORE_FILE_ERROR.notesInvalid, `${path}.duration`)
   };
-  const tie = optional(node.tieToNext, (input) => asBoolean(input, SCORE_FILE_ERROR.notesInvalid, `${path}.tieToNext`));
+  const tie = optional(node.tieToNext, input => asBoolean(input, SCORE_FILE_ERROR.notesInvalid, `${path}.tieToNext`));
   if (tie !== undefined) note.tieToNext = tie;
   return note;
 }
@@ -322,7 +325,7 @@ function canonMark(raw: unknown, path: string, noteCount: number): RepeatMark {
   const mark: RepeatMark = {
     id: asString(node.id, SCORE_FILE_ERROR.marksInvalid, `${path}.id`),
     type: asEnum(node.type, MARK_TYPES, SCORE_FILE_ERROR.marksInvalid, `${path}.type`),
-    index: asInt(node.index, SCORE_FILE_ERROR.marksInvalid, `${path}.index`, 0, noteCount),
+    index: asInt(node.index, SCORE_FILE_ERROR.marksInvalid, `${path}.index`, 0, noteCount)
   };
   if (node.value !== undefined) {
     mark.value = asInt(node.value, SCORE_FILE_ERROR.marksInvalid, `${path}.value`, 1, 99);
@@ -355,7 +358,7 @@ function canonFraction(raw: unknown, code: string, path: string): Fraction {
   const node = asRecord(raw, code, path);
   return {
     num: asInt(node.num, code, `${path}.num`, -100000, 100000),
-    den: asInt(node.den, code, `${path}.den`, 1, 100000),
+    den: asInt(node.den, code, `${path}.den`, 1, 100000)
   };
 }
 
@@ -370,13 +373,13 @@ function canonPitch(raw: unknown, path: string): Pitch {
     const spelling = asRecord(node.spelling, code, `${path}.spelling`);
     pitch.spelling = {
       letter: asInt(spelling.letter, code, `${path}.spelling.letter`, 0, 6),
-      alter: asInt(spelling.alter, code, `${path}.spelling.alter`, -2, 2),
+      alter: asInt(spelling.alter, code, `${path}.spelling.alter`, -2, 2)
     };
     if (spelling.octave !== undefined) {
       pitch.spelling.octave = asInt(spelling.octave, code, `${path}.spelling.octave`, 0, 9);
     }
   }
-  const tie = optional(node.tieToNext, (input) => asBoolean(input, code, `${path}.tieToNext`));
+  const tie = optional(node.tieToNext, input => asBoolean(input, code, `${path}.tieToNext`));
   if (tie !== undefined) pitch.tieToNext = tie;
   return pitch;
 }
@@ -399,7 +402,7 @@ function canonEvent(raw: unknown, path: string): NoteEvent {
     duration: canonFraction(node.duration, code, `${path}.duration`),
     pitches,
     voice: asInt(node.voice, code, `${path}.voice`, 0, 63),
-    staff: asInt(node.staff, code, `${path}.staff`, 0, 15),
+    staff: asInt(node.staff, code, `${path}.staff`, 0, 15)
   };
   if (node.velocity !== undefined) {
     event.velocity = asInt(node.velocity, code, `${path}.velocity`, 0, 127);
@@ -407,11 +410,11 @@ function canonEvent(raw: unknown, path: string): NoteEvent {
   if (node.articulations !== undefined) {
     const items = asArray(node.articulations, code, `${path}.articulations`);
     event.articulations = items.map((item, index) =>
-      asEnum(item, ARTICULATIONS, code, `${path}.articulations[${index}]`),
+      asEnum(item, ARTICULATIONS, code, `${path}.articulations[${index}]`)
     );
   }
   for (const key of ['slurStart', 'slurEnd'] as const) {
-    const value = optional(node[key], (input) => asBoolean(input, code, `${path}.${key}`));
+    const value = optional(node[key], input => asBoolean(input, code, `${path}.${key}`));
     if (value !== undefined) event[key] = value;
   }
   if (node.grace !== undefined) {
@@ -423,7 +426,7 @@ function canonEvent(raw: unknown, path: string): NoteEvent {
     const tuplet = asRecord(node.tuplet, code, `${path}.tuplet`);
     event.tuplet = {
       num: asInt(tuplet.num, code, `${path}.tuplet.num`, 1, 64),
-      den: asInt(tuplet.den, code, `${path}.tuplet.den`, 1, 64),
+      den: asInt(tuplet.den, code, `${path}.tuplet.den`, 1, 64)
     };
   }
   return event;
@@ -436,7 +439,7 @@ function canonMeasureDynamic(raw: unknown, path: string): DynamicMark {
   const mark: DynamicMark = {
     id: asString(node.id, code, `${path}.id`),
     offset: asInt(node.offset, code, `${path}.offset`, 0),
-    text: asString(node.text, code, `${path}.text`),
+    text: asString(node.text, code, `${path}.text`)
   };
   const level = optionalEnum(node.level, DYNAMIC_LEVELS, code, `${path}.level`);
   if (level !== undefined) mark.level = level;
@@ -453,7 +456,7 @@ function canonTimeSignature(raw: unknown, path: string): TimeSignature {
   const node = asRecord(raw, code, path);
   return {
     num: asInt(node.num, code, `${path}.num`, 1, 64),
-    den: asInt(node.den, code, `${path}.den`, 1, 64),
+    den: asInt(node.den, code, `${path}.den`, 1, 64)
   };
 }
 
@@ -464,8 +467,8 @@ function canonMeasure(raw: unknown, path: string): Measure {
   const voiceNodes = asArray(node.events, code, `${path}.events`);
   const events = voiceNodes.map((voice, voiceIndex) =>
     asArray(voice, code, `${path}.events[${voiceIndex}]`).map((item, eventIndex) =>
-      canonEvent(item, `${path}.events[${voiceIndex}][${eventIndex}]`),
-    ),
+      canonEvent(item, `${path}.events[${voiceIndex}][${eventIndex}]`)
+    )
   );
   const measure: Measure = {
     index: asInt(node.index, code, `${path}.index`, 0),
@@ -473,13 +476,13 @@ function canonMeasure(raw: unknown, path: string): Measure {
     keySignature: asInt(node.keySignature, code, `${path}.keySignature`, -7, 7),
     timeSignature: canonTimeSignature(node.timeSignature, `${path}.timeSignature`),
     clef: asEnum(node.clef, CLEFS, code, `${path}.clef`),
-    lengthTicks: asInt(node.lengthTicks, code, `${path}.lengthTicks`, 1),
+    lengthTicks: asInt(node.lengthTicks, code, `${path}.lengthTicks`, 1)
   };
   if (node.clefChange !== undefined) {
     const clefChange = asRecord(node.clefChange, code, `${path}.clefChange`);
     measure.clefChange = {
       offset: asInt(clefChange.offset, code, `${path}.clefChange.offset`, 0),
-      clef: asEnum(clefChange.clef, CLEFS, code, `${path}.clefChange.clef`),
+      clef: asEnum(clefChange.clef, CLEFS, code, `${path}.clefChange.clef`)
     };
   }
   if (node.dynamics !== undefined) {
@@ -500,7 +503,7 @@ function canonPart(raw: unknown, path: string): Part {
   return {
     id: asEnum(node.id, PART_IDS, code, `${path}.id`),
     clef: asEnum(node.clef, CLEFS, code, `${path}.clef`),
-    measures: measureNodes.map((item, index) => canonMeasure(item, `${path}.measures[${index}]`)),
+    measures: measureNodes.map((item, index) => canonMeasure(item, `${path}.measures[${index}]`))
   };
 }
 
@@ -518,7 +521,7 @@ export function canonScore(raw: unknown): Score {
     const entry = asRecord(item, code, `concert.score.tempoMap[${index}]`);
     return {
       tick: asInt(entry.tick, code, `concert.score.tempoMap[${index}].tick`, 0),
-      usPerQuarter: asInt(entry.usPerQuarter, code, `concert.score.tempoMap[${index}].usPerQuarter`, 1, 60_000_000),
+      usPerQuarter: asInt(entry.usPerQuarter, code, `concert.score.tempoMap[${index}].usPerQuarter`, 1, 60_000_000)
     };
   });
 
@@ -528,12 +531,16 @@ export function canonScore(raw: unknown): Score {
     tempoMap,
     ticksPerQuarter: asInt(node.ticksPerQuarter, code, 'concert.score.ticksPerQuarter', 1, 100_000),
     totalTicks: asInt(node.totalTicks, code, 'concert.score.totalTicks', 0),
-    pickupTicks: asInt(node.pickupTicks, code, 'concert.score.pickupTicks', 0),
+    pickupTicks: asInt(node.pickupTicks, code, 'concert.score.pickupTicks', 0)
   };
   const subtitle = optionalString(node.subtitle, code, 'concert.score.subtitle');
   if (subtitle !== undefined) score.subtitle = subtitle;
   const composer = optionalString(node.composer, code, 'concert.score.composer');
   if (composer !== undefined) score.composer = composer;
+  const opus = optionalString(node.opus, code, 'concert.score.opus');
+  if (opus !== undefined) score.opus = opus;
+  const piece = optionalString(node.piece, code, 'concert.score.piece');
+  if (piece !== undefined) score.piece = piece;
   const source = optionalString(node.source, code, 'concert.score.source');
   if (source !== undefined) score.source = source;
   return score;
@@ -548,7 +555,7 @@ function canonDynamicMarkInput(raw: unknown, path: string): DynamicMarkInput {
     measure: asInt(node.measure, code, `${path}.measure`, 1),
     offset: asFinite(node.offset, code, `${path}.offset`, 0, 4096),
     text: asString(node.text, code, `${path}.text`),
-    kind: asEnum(node.kind, DYNAMIC_KINDS, code, `${path}.kind`),
+    kind: asEnum(node.kind, DYNAMIC_KINDS, code, `${path}.kind`)
   };
 }
 
@@ -567,7 +574,7 @@ export function canonDynamicsFile(raw: unknown): DynamicMarkFile {
     source: asString(node.source, code, 'concert.dynamics.source'),
     count: marks.length,
     counts,
-    marks,
+    marks
   };
 }
 
@@ -592,7 +599,7 @@ function canonStats(raw: unknown): ScoreFileStats {
     tiedCount: asInt(node.tiedCount, code, 'concert.stats.tiedCount', 0),
     maxChord: asInt(node.maxChord, code, 'concert.stats.maxChord', 0, 127),
     bpm: asFinite(node.bpm, code, 'concert.stats.bpm', 1, 100_000),
-    ticksPerQuarter: asInt(node.ticksPerQuarter, code, 'concert.stats.ticksPerQuarter', 1, 100_000),
+    ticksPerQuarter: asInt(node.ticksPerQuarter, code, 'concert.stats.ticksPerQuarter', 1, 100_000)
   };
 }
 
@@ -622,8 +629,7 @@ export function deriveScoreStats(score: Score): ScoreFileStats {
             pitchCount += 1;
             const key = `${event.voice}:${pitch.midi}`;
             const previous = last.get(key);
-            const isContinuation =
-              previous !== undefined && previous.tie && Math.abs(previous.end - event.onset) < 1;
+            const isContinuation = previous !== undefined && previous.tie && Math.abs(previous.end - event.onset) < 1;
             last.set(key, { tie: pitch.tieToNext === true, end: event.onset + ticks });
             if (isContinuation) tiedCount += 1;
             else attacks += 1;
@@ -646,7 +652,7 @@ export function deriveScoreStats(score: Score): ScoreFileStats {
     tiedCount,
     maxChord,
     bpm: Math.round(initialBpm(score)),
-    ticksPerQuarter: tpq,
+    ticksPerQuarter: tpq
   };
 }
 
@@ -684,21 +690,21 @@ function canonScoreFile(raw: unknown): AnonScoreFileV1 {
     title,
     savedAt,
     ...(source !== undefined ? { source } : {}),
-    ...(summary !== undefined ? { summary } : {}),
+    ...(summary !== undefined ? { summary } : {})
   };
 
   if (kind === 'editor') {
     const file: AnonEditorScoreFile = {
       ...header,
       kind: 'editor',
-      editor: canonEditorContent(root.editor),
+      editor: canonEditorContent(root.editor)
     };
     return file;
   }
   const file: AnonConcertScoreFile = {
     ...header,
     kind: 'concert',
-    concert: canonConcertContent(root.concert),
+    concert: canonConcertContent(root.concert)
   };
   return file;
 }
@@ -724,7 +730,7 @@ export function parseScoreFile(text: string): ScoreFileParseResult {
     return {
       ok: false,
       error: SCORE_FILE_ERROR.invalidJson,
-      detail: error instanceof Error ? error.message : String(error),
+      detail: error instanceof Error ? error.message : String(error)
     };
   }
   try {
@@ -734,7 +740,7 @@ export function parseScoreFile(text: string): ScoreFileParseResult {
     return {
       ok: false,
       error: SCORE_FILE_ERROR.internalError,
-      detail: error instanceof Error ? error.message : String(error),
+      detail: error instanceof Error ? error.message : String(error)
     };
   }
 }
@@ -757,7 +763,7 @@ export function parseScoreIndex(raw: unknown): ScoreIndexParseResult {
         title: asString(node.title, code, `files[${index}].title`),
         kind: asEnum(node.kind, ['editor', 'concert'] as const, code, `files[${index}].kind`),
         path: asString(node.path, code, `files[${index}].path`),
-        summary: asString(node.summary, code, `files[${index}].summary`),
+        summary: asString(node.summary, code, `files[${index}].summary`)
       };
       if (!entry.path.startsWith('/')) invalid(code, `files[${index}].path must be absolute`);
       const composer = optionalString(node.composer, code, `files[${index}].composer`);
@@ -770,7 +776,7 @@ export function parseScoreIndex(raw: unknown): ScoreIndexParseResult {
     return {
       ok: false,
       error: SCORE_FILE_ERROR.internalError,
-      detail: error instanceof Error ? error.message : String(error),
+      detail: error instanceof Error ? error.message : String(error)
     };
   }
 }
@@ -809,7 +815,7 @@ export function buildScoreFileName(title: string, date: Date = new Date()): stri
 /** 由标题 + 内容构造一份 editor 谱文件的完整信封（保存按钮与测试共用）。 */
 export function createEditorScoreFile(
   editor: EditorScoreContent,
-  options: { title: string; savedAt?: string; source?: string; summary?: string } = { title: '' },
+  options: { title: string; savedAt?: string; source?: string; summary?: string } = { title: '' }
 ): AnonEditorScoreFile {
   return {
     format: SCORE_FILE_FORMAT,
@@ -819,14 +825,14 @@ export function createEditorScoreFile(
     ...(options.source !== undefined ? { source: options.source } : {}),
     ...(options.summary !== undefined ? { summary: options.summary } : {}),
     kind: 'editor',
-    editor,
+    editor
   };
 }
 
 /** 由 Score + 力度文件构造一份 concert 谱文件的完整信封。 */
 export function createConcertScoreFile(
   concert: ConcertScoreContent,
-  options: { title: string; savedAt?: string; source?: string; summary?: string },
+  options: { title: string; savedAt?: string; source?: string; summary?: string }
 ): AnonConcertScoreFile {
   return {
     format: SCORE_FILE_FORMAT,
@@ -836,6 +842,6 @@ export function createConcertScoreFile(
     ...(options.source !== undefined ? { source: options.source } : {}),
     ...(options.summary !== undefined ? { summary: options.summary } : {}),
     kind: 'concert',
-    concert,
+    concert
   };
 }
