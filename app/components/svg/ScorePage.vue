@@ -98,30 +98,33 @@
         stroke="#000"
         :stroke-width="lineStroke * 1.4" />
 
-      <!-- 谱号（行首用本系统实际生效的谱号：换谱号后上谱表可能是低音谱号） -->
+      <!-- 谱号（行首用本系统实际生效的谱号：换谱号后上谱表可能是低音谱号）
+           尺寸与位置全部由 clefGeometry 的锚点规则给出：高音谱号螺旋中心压在 G 线、
+           低音谱号两圆点中点在 F 线上。`preserveAspectRatio="none"` 让正方形 viewBox
+           按给定的宽高（相等，所以不变形）铺开，而不是被 `meet` 按窄的一边缩小。 -->
       <image
         v-if="system.showsClef"
         :href="clefUrl(system.clefs.upper)"
-        :x="headerWidth + 3"
-        :y="clefTop(system.clefs.upper, system.staffLines.upper[0])"
-        :width="lineGap * 2.6"
-        :height="clefHeight(system.clefs.upper)"
-        preserveAspectRatio="xMidYMid meet" />
+        :x="clefX(system.clefs.upper, headerWidth + lineGap * 0.75)"
+        :y="clefY(system.clefs.upper, system.staffLines.upper)"
+        :width="clefSize(system.clefs.upper)"
+        :height="clefSize(system.clefs.upper)"
+        preserveAspectRatio="none" />
       <image
         v-if="system.showsClef"
         :href="clefUrl(system.clefs.lower)"
-        :x="headerWidth + 3"
-        :y="clefTop(system.clefs.lower, system.staffLines.lower[0])"
-        :width="lineGap * 2.6"
-        :height="clefHeight(system.clefs.lower)"
-        preserveAspectRatio="xMidYMid meet" />
+        :x="clefX(system.clefs.lower, headerWidth + lineGap * 0.75)"
+        :y="clefY(system.clefs.lower, system.staffLines.lower)"
+        :width="clefSize(system.clefs.lower)"
+        :height="clefSize(system.clefs.lower)"
+        preserveAspectRatio="none" />
 
       <!-- 调号（3 个降号，上下谱表各写一次） -->
       <template
         v-for="(glyph, index) in keySignatureGlyphs(system)"
         :key="`ks-${system.index}-${index}`">
         <text
-          :x="headerWidth + lineGap * 2.4 + glyph.column * lineGap * 0.7"
+          :x="headerWidth + lineGap * 4.2 + glyph.column * lineGap * 0.7"
           :y="glyph.y"
           class="glyph"
           :font-size="lineGap * 2.3">
@@ -135,14 +138,14 @@
           v-for="staff in [0, 1]"
           :key="`ts-${system.index}-${staff}`">
           <text
-            :x="headerWidth + lineGap * 5.9"
+            :x="headerWidth + lineGap * 8.1"
             :y="system.staffLines[staff === 0 ? 'upper' : 'lower'][1] + lineGap * 0.15"
             class="glyph time"
             :font-size="lineGap * 1.9">
             {{ system.timeSignature.num }}
           </text>
           <text
-            :x="headerWidth + lineGap * 5.9"
+            :x="headerWidth + lineGap * 8.1"
             :y="system.staffLines[staff === 0 ? 'upper' : 'lower'][3] + lineGap * 0.55"
             class="glyph time"
             :font-size="lineGap * 1.9">
@@ -160,11 +163,11 @@
           v-for="(glyph, glyphIndex) in measure.clefGlyphs"
           :key="`clef-${measure.index}-${glyphIndex}`"
           :href="clefUrl(glyph.clef)"
-          :x="glyph.x"
-          :y="clefTop(glyph.clef, system.staffLines[glyph.staff === 1 ? 'lower' : 'upper'][0])"
-          :width="lineGap * 2.2"
-          :height="clefHeight(glyph.clef)"
-          preserveAspectRatio="xMidYMid meet" />
+          :x="clefX(glyph.clef, glyph.x)"
+          :y="clefY(glyph.clef, system.staffLines[glyph.staff === 1 ? 'lower' : 'upper'])"
+          :width="clefSize(glyph.clef)"
+          :height="clefSize(glyph.clef)"
+          preserveAspectRatio="none" />
         <line
           :x1="measure.barlineX"
           :x2="measure.barlineX"
@@ -367,6 +370,7 @@ import {
 } from '@/composables/render/scoreLayout';
 import { noteSymbol, type NoteEvent, type Score, type TupletMark } from '@/composables/scoreModel';
 import { staffStep } from '@/composables/render/scoreLayout';
+import { clefAnchorLineIndex, clefBox, clefBoxHeight, type ClefKind } from '@/composables/render/clefGeometry';
 
 const props = defineProps({
   /** 要显示的乐谱。 */
@@ -396,14 +400,28 @@ function clefUrl(clef: string): string {
   return clef === 'bass' ? bassClef : trebleClef;
 }
 
-/** 谱号图形的上边缘 y（高音谱号贴第一条线，低音谱号略高一点）。 */
-function clefTop(clef: string, firstLineY: number): number {
-  return clef === 'bass' ? firstLineY - lineGap.value * 0.35 : firstLineY - lineGap.value * 0.62;
+/**
+ * 谱号图形高度（= 宽度，正方形 viewBox 不能拉变形）。
+ *
+ * 尺寸不是拍脑袋的：高音谱号墨迹 7.57 个线间距、低音谱号两圆点间距 1 个线间距，
+ * 都由 `clefGeometry` 从原谱 PDF 与 SVG path 反算出来。
+ */
+function clefSize(clef: string): number {
+  return clefBoxHeight(clef as ClefKind, lineGap.value);
 }
 
-/** 谱号图形高度。 */
-function clefHeight(clef: string): number {
-  return clef === 'bass' ? lineGap.value * 3.4 : lineGap.value * 5.2;
+/** 把谱号**墨迹**左边缘放到 `inkLeftX`，返回 `<image>` 的 x（正方形 viewBox 左侧有空白）。 */
+function clefX(clef: string, inkLeftX: number): number {
+  return clefBox(clef as ClefKind, lineGap.value, 0, inkLeftX).x;
+}
+
+/**
+ * 谱号盒子的 y：使锚点（高音 = 螺旋中心、低音 = 两圆点中点）精确落在
+ * 该谱表对应的线上（高音 = 从下往上第二条线，低音 = 从下往上第四条线）。
+ */
+function clefY(clef: string, staffLines: number[]): number {
+  const target = staffLines[clefAnchorLineIndex(clef as ClefKind)]!;
+  return clefBox(clef as ClefKind, lineGap.value, target, 0).y;
 }
 
 const layout = computed(() => layoutScore(props.score, DEFAULT_LAYOUT));

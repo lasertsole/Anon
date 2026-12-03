@@ -33,8 +33,17 @@ export interface LayoutOptions {
   staffGap: number;
   /** 每个系统放几个小节。 */
   measuresPerSystem: number;
-  /** 谱号 / 调号 / 拍号占用的左侧宽度。 */
+  /** 行首竖线（大括号左侧）的 x：五线谱从这条线开始画。 */
   headerWidth: number;
+  /**
+   * 行首竖线之后、**第一个小节**之前的宽度（谱号 + 调号 + 拍号真实占掉的宽度）。
+   *
+   * 为什么单独拿出来：`headerWidth` 只是竖线的 x，而谱号 / 调号 / 拍号是画在竖线
+   * **右侧**的。以前第一个小节直接从 `headerWidth` 开始排，于是弱起小节的第一个音
+   * 正好落在谱号底下（行首谱号放大后更明显）。把「行首内容宽度」显式化之后，
+   * 小节统一从 `headerWidth + headerPadding` 开始，谱号就不会压住第一个音符。
+   */
+  headerPadding?: number;
   /** 小节左右内边距。 */
   measurePadding: number;
   /** 事件之间的最小水平间距。 */
@@ -55,6 +64,14 @@ export const DEFAULT_LAYOUT: LayoutOptions = {
   staffGap: 26,
   measuresPerSystem: 4,
   headerWidth: 78,
+  /**
+   * 行首内容宽度（谱号 + 3 个降号 + 拍号）≈ 8.9 个线间距 = 80。
+   *
+   * 明细（lineGap=9）：谱号墨迹 0.75..3.68（2.93 宽）→ 调号 4.2..7.1 → 拍号 8.1..9.2。
+   * 取 80 之后，第一小节的内容从 78+80+10=168 开始，谱号（墨迹 84.75..111.15）、
+   * 调号、拍号都在它左边，互不重叠。
+   */
+  headerPadding: 80,
   measurePadding: 10,
   minEventSpacing: 13
 };
@@ -372,8 +389,19 @@ export function layoutPart(
   const systems: SystemPlacement[] = [];
   const staffHeight = options.lineGap * 4;
   const lineGap = options.lineGap;
-  const systemHeight = staffHeight * 2 + options.staffGap + options.lineGap * 2;
-  const glyphWidth = lineGap * 2.2;
+  /**
+   * 行与行之间的额外间距（单位：线间距）。高音谱号的墨迹顶在第五条线**之上**约
+   * 1.96 个线间距（见 clefGeometry），所以行间距必须大于这个数，否则上一行谱表的
+   * 底线会被下一行的谱号顶到。取 3.2 留出约 1.2 个线间距的呼吸。
+   */
+  const systemGap = options.lineGap * 3.2;
+  const systemHeight = staffHeight * 2 + options.staffGap + systemGap;
+  /**
+   * 小节中途换谱号图形的占位宽度：必须是**谱号墨迹宽度**再加上一点空隙。
+   * 高音谱号墨迹宽 = 盒高 7.8 个 lineGap × (384/1024) ≈ 2.93 个 lineGap，
+   * 取 3.4 保证换谱号之后的音符不会被谱号盖住。
+   */
+  const glyphWidth = lineGap * 3.4;
   /** 跨系统延续的谱号状态。 */
   let runningClef: Clef = clef;
   /** 上一行行首的拍号（用于判断本行要不要重画拍号）。 */
@@ -382,14 +410,15 @@ export function layoutPart(
   for (let start = 0; start < measures.length; start += perSystem) {
     const slice = measures.slice(start, start + perSystem);
     const y = systems.length * systemHeight;
-    const contentWidth = options.systemWidth - options.headerWidth;
+    const headerPadding = options.headerPadding ?? 0;
+    const contentWidth = options.systemWidth - options.headerWidth - headerPadding;
 
     const staffTop = y + lineGap;
     const upper = [0, 1, 2, 3, 4].map(index => staffTop + index * lineGap);
     const lowerTop = staffTop + staffHeight + options.staffGap;
     const lower = [0, 1, 2, 3, 4].map(index => lowerTop + index * lineGap);
 
-    let cursor = options.headerWidth;
+    let cursor = options.headerWidth + headerPadding;
     const placed: MeasurePlacement[] = [];
     // 小节宽度：主项是「每小节等宽」，只按时值做轻微修正（弱起小节略窄）。
     // 完全按时值比例会让 1.5 拍的弱起小节只占满小节的 3/8，视觉上很不像谱。
@@ -499,7 +528,7 @@ export function layoutScore(score: Score, options: LayoutOptions = DEFAULT_LAYOU
 
   return {
     systems: { up: upperSystems, down: lowerSystems },
-    systemHeight: options.lineGap * 4 * 2 + options.staffGap + options.lineGap * 2,
+    systemHeight: options.lineGap * 4 * 2 + options.staffGap + options.lineGap * 3.2,
     clefs: { up: upper.clef, down: lower.clef }
   };
 }
