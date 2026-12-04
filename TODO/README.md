@@ -4,8 +4,10 @@
 
 ## 文件
 
+- [`release-blockers.md`](release-blockers.md) — **发行版 UI 阻断修复排期**(先做这两个):分页白屏 + 导航遮播放按钮。
 - [`code-quality.md`](code-quality.md) — 代码质量问题:bug、类型安全、资源泄漏、重复、死代码、魔法数字、性能。
 - [`design-patterns.md`](design-patterns.md) — 设计模式:GoF 23 种模式里哪些能实质性改进当前代码,以及哪里违反了某模式。
+- [`fix-page-blank.md`](fix-page-blank.md) / [`fix-nav-overlap.md`](fix-nav-overlap.md) — 两个阻断 bug 的详细修复计划。
 
 ## 统计
 
