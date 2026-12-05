@@ -107,8 +107,8 @@
    - 状态行 `role="status" aria-live="polite"`，成功/失败都有可见文本；解析细节
      （如 `version-unsupported`）以小号等宽字附在后面；
    - 文案全部走中央四语字典，无中文硬编码。
-3. **`app/pages/index.vue`**：新增 `<DomScoreFileBar/>`（顶右浮层，与左下键盘、右下 PlayerBar、
-   左上 RepeatBar/Drawer 不重叠，不动原有布局流）。
+3. **`app/pages/index.vue`**：新增 `<DomScoreFileBar/>`（原为顶右浮层；发行版 UX 重构后已迁入
+   左侧编辑工具抽屉，与 RepeatBar / KeyboardPiano 同处抽屉 Tab，PlayerBar 仍保留在右下）。
 4. **`app/composables/downloadFile.ts`**：`downloadTextFile()`（Blob + 临时 `<a download>`，
    SSR 阶段返回 `false` 而不是崩）。
 

@@ -1,11 +1,12 @@
 <template>
   <div class="root">
     <LazySvgStaffPaper />
-    <DomDrawer />
+    <DomDrawer>
+      <template #repeat><DomRepeatBar /></template>
+      <template #file><DomScoreFileBar /></template>
+      <template #keyboard><DomKeyboardPiano /></template>
+    </DomDrawer>
     <DomPlayerBar />
-    <DomRepeatBar />
-    <DomScoreFileBar />
-    <DomKeyboardPiano />
   </div>
 </template>
 
@@ -16,10 +17,10 @@ definePageMeta({ keepalive: true });
 </script>
 
 <style lang="scss" scoped>
-@use 'sass:math';
-@use '@/common.scss' as common;
-
 .root {
-  @include common.fullViewWindow;
+  // 导航已改成 .layout 顶条（正常流），这里占剩余空间，避免 100vh + 顶条超出视口。
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
 }
 </style>

@@ -160,7 +160,8 @@ onMounted(loadIndex);
 
 <style lang="scss" scoped>
 .library {
-  height: 100%;
+  flex: 1 1 auto; // 让出 .layout 顶条（导航）高度后再占满剩余空间
+  min-height: 0;
   overflow-y: auto;
   padding: 3.4rem 1.5rem 2rem;
   background: #f4f4f4;

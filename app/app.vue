@@ -4,6 +4,8 @@
     <NuxtPage />
     <!-- 语言切换入口：固定在右侧、四语各用自身语言显示，点击即切换 -->
     <DomI18nPanel />
+    <!-- 桌面端关闭询问 modal（浏览器下组件自检测为 no-op） -->
+    <DomCloseConfirmModal />
   </NuxtLayout>
 </template>
 

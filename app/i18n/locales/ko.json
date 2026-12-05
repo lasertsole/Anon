@@ -129,10 +129,26 @@
     "titleLabel": "악보 이름",
     "editorTitleDefault": "내 악보",
     "fileLoadFailed": "이 악보 파일을 불러올 수 없습니다",
-    "fileSource": "파일: {name}"
+    "fileSource": "파일: {name}",
+    "firstPage": "첫 페이지",
+    "lastPage": "마지막 페이지"
   },
   "i18n": {
     "language": "표시 언어",
     "hint": "클릭하면 즉시 적용되고 새로고침 후에도 유지됩니다."
+  },
+  "tray": {
+    "minimizePrompt": "창을 시스템 트레이로 최소화할까요?",
+    "remember": "내 선택 기억하기",
+    "minimize": "트레이로 최소화",
+    "exit": "종료",
+    "cancel": "취소"
+  },
+  "drawer": {
+    "tabRepeat": "반복 기호",
+    "tabFile": "악보 파일",
+    "tabKeyboard": "키보드",
+    "open": "편집 도구 열기",
+    "close": "편집 도구 닫기"
   }
 }

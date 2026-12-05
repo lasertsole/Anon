@@ -129,10 +129,26 @@
     "titleLabel": "スコア名",
     "editorTitleDefault": "マイスコア",
     "fileLoadFailed": "このスコアファイルを読み込めません",
-    "fileSource": "ファイル：{name}"
+    "fileSource": "ファイル：{name}",
+    "firstPage": "最初のページ",
+    "lastPage": "最後のページ"
   },
   "i18n": {
     "language": "表示言語",
     "hint": "クリックで即時反映。再読み込み後も保持されます。"
+  },
+  "tray": {
+    "minimizePrompt": "ウィンドウをシステムトレイに最小化しますか？",
+    "remember": "この選択を記憶する",
+    "minimize": "トレイに最小化",
+    "exit": "終了",
+    "cancel": "キャンセル"
+  },
+  "drawer": {
+    "tabRepeat": "反復記号",
+    "tabFile": "楽譜ファイル",
+    "tabKeyboard": "キーボード",
+    "open": "編集ツールを開く",
+    "close": "編集ツールを閉じる"
   }
 }

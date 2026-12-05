@@ -63,7 +63,7 @@
     <g
       v-for="system in systems"
       :key="`sys-${system.index}`"
-      :transform="`translate(0 ${topOffset})`">
+      :transform="`translate(0 ${topOffset - baseY})`">
       <!-- 五线谱（上 / 下） -->
       <line
         v-for="y in system.staffLines.upper"
@@ -447,6 +447,12 @@ const height = computed(() => systems.value.length * layout.value.systemHeight +
 /** 标题区只在第一页（从第 0 行开始）画，并给它留出上方空间。 */
 const showTitle = computed(() => props.fromSystem === 0);
 const topOffset = computed(() => (showTitle.value ? lineGap.value * 11 : lineGap.value));
+/**
+ * 本页第一个系统的全局基线 Y。排版里每个系统的 y 是全局累计的（系统 28 → 28×H），
+ * 而本页只 slice 出 4 个系统；若不减掉这个基线，非首页系统会带着全局 Y 落到 viewBox 之外，
+ * 造成整页白屏。首页 fromSystem=0、baseY=0，位移退化为原来的 topOffset，不受影响。
+ */
+const baseY = computed(() => systems.value[0]?.y ?? 0);
 
 /**
  * 标题区的两个起始文字：乐章名（`piece`，原谱写作 "Rondo"）与速度记号（"Allegro"）。
@@ -738,14 +744,18 @@ const slurPaths = computed<Record<number, string[]>>(() => {
     const open = stack.pop();
     if (!open) continue;
     const above = open.voice === 0;
-    const yOf = (n: Node): number => {
-      const system = systems.value.find(item => item.index === n.system)!;
-      const top = system.staffLines[n.staff === 0 ? 'upper' : 'lower'][0]!;
+    const yOf = (n: Node): number | undefined => {
+      const system = systems.value.find(item => item.index === n.system);
+      if (!system) return undefined;
+      const lines = system.staffLines[n.staff === 0 ? 'upper' : 'lower'];
+      const top = lines[0];
+      if (top === undefined) return undefined;
       const base = top + (8 - n.step) * (lineGap.value / 2);
       return base + (above ? -lineGap.value * 1.25 : lineGap.value * 1.25);
     };
     const y1 = yOf(open);
     const y2 = yOf(node);
+    if (y1 === undefined || y2 === undefined) continue;
     const lift = lineGap.value * (above ? 1.5 : -1.5);
     if (open.system === node.system) {
       const x1 = open.x + lineGap.value * 0.7;

@@ -226,12 +226,11 @@ const planLength = computed<number>(() =>
 
 <style lang="scss" scoped>
     .repeat-bar {
-        position: fixed;
-        left: 1rem;
-        top: 1rem;
-        width: 17rem;
-        max-height: calc(100vh - 2rem);
-        overflow-y: auto;
+        // 收进左侧抽屉后改为相对定位、填满面板（原 fixed 左上浮层）。
+        position: relative;
+        width: 100%;
+        max-height: none;
+        overflow-y: visible;
         padding: 0.6rem 0.7rem 0.7rem;
         background: rgba(255, 255, 255, 0.95);
         border: 1px solid #ccc;

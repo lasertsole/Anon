@@ -96,9 +96,9 @@ onBeforeUnmount(() => {
 
 <style lang="scss" scoped>
 .kb-piano {
-    position: fixed;
-    left: 1rem;
-    bottom: 1rem;
+    // 收进左侧抽屉后改为相对定位、填满面板（原 fixed 底部悬浮）。
+    position: relative;
+    width: 100%;
     padding: 0.6rem 0.8rem;
     background: rgba(255, 255, 255, 0.94);
     border: 1px solid #ccc;

@@ -37,16 +37,59 @@
       >
       <button
         class="toolbar__btn"
+        data-test="score-first-page"
+        :title="t('scorePage.firstPage')"
+        :disabled="page <= 1"
+        @click="goPage(1)">
+        «
+      </button>
+      <button
+        class="toolbar__btn"
         :disabled="page <= 1"
         @click="goPage(page - 1)">
         ‹
       </button>
-      <span class="toolbar__item">{{ t('scorePage.page', { current: page, total: totalPages }) }}</span>
+      <div
+        ref="jumperRef"
+        class="page-jumper">
+        <button
+          class="toolbar__item page-jumper__trigger"
+          data-test="score-page-jumper"
+          :aria-expanded="jumperOpen"
+          aria-haspopup="listbox"
+          @click="jumperOpen = !jumperOpen">
+          {{ t('scorePage.page', { current: page, total: totalPages }) }} ▾
+        </button>
+        <div
+          v-show="jumperOpen"
+          class="page-jumper__panel"
+          role="listbox">
+          <button
+            v-for="n in totalPages"
+            :key="n"
+            class="page-jumper__item"
+            :class="{ 'is-current': n === page }"
+            role="option"
+            :aria-selected="n === page"
+            :data-test="`score-page-option-${n}`"
+            @click="selectPage(n)">
+            {{ n }}
+          </button>
+        </div>
+      </div>
       <button
         class="toolbar__btn"
         :disabled="page >= totalPages"
         @click="goPage(page + 1)">
         ›
+      </button>
+      <button
+        class="toolbar__btn"
+        data-test="score-last-page"
+        :title="t('scorePage.lastPage')"
+        :disabled="page >= totalPages"
+        @click="goPage(totalPages)">
+        »
       </button>
     </header>
 
@@ -345,6 +388,35 @@ function goPage(next: number): void {
   page.value = Math.min(totalPages.value, Math.max(1, next));
 }
 
+/** 页码下拉：点页码弹出全部页，点外部 / ESC 关闭，切页后关闭。 */
+const jumperOpen = ref(false);
+const jumperRef = ref<HTMLElement | undefined>();
+
+function selectPage(next: number): void {
+  goPage(next);
+  jumperOpen.value = false;
+}
+
+function onDocumentClick(event: MouseEvent): void {
+  if (!jumperOpen.value) return;
+  const root = jumperRef.value;
+  if (root && event.target instanceof Node && !root.contains(event.target)) jumperOpen.value = false;
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') jumperOpen.value = false;
+}
+
+onMounted(() => {
+  document.addEventListener('click', onDocumentClick);
+  document.addEventListener('keydown', onKeydown);
+});
+
+onUnmounted(() => {
+  document.removeEventListener('click', onDocumentClick);
+  document.removeEventListener('keydown', onKeydown);
+});
+
 /** 播放跨页时自动翻页，谱面始终跟着音乐走。 */
 watch(activeMeasure, measure => {
   if (measure === null || !isPlaying.value) return;
@@ -357,7 +429,7 @@ watch(activeMeasure, measure => {
 .score-view {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  flex: 1 1 auto; // 让出 .layout 顶条（导航）高度后再占满剩余空间
   min-height: 0;
   background: #f4f4f4;
 }
@@ -410,6 +482,58 @@ watch(activeMeasure, measure => {
 
   &__spacer {
     flex: 1;
+  }
+}
+
+.page-jumper {
+  position: relative;
+
+  &__trigger {
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: transparent;
+
+    &:hover {
+      border-color: #adb5bd;
+      border-radius: 0.35rem;
+    }
+  }
+
+  &__panel {
+    position: absolute;
+    top: calc(100% + 0.3rem);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 80;
+    display: grid;
+    grid-template-columns: repeat(7, 1.7rem);
+    gap: 0.2rem;
+    max-height: 14rem;
+    overflow-y: auto;
+    padding: 0.4rem;
+    border: 1px solid #dee2e6;
+    border-radius: 0.4rem;
+    background: #fff;
+    box-shadow: 0 0.3rem 1rem rgba(0, 0, 0, 0.15);
+  }
+
+  &__item {
+    padding: 0.25rem 0;
+    border: none;
+    border-radius: 0.25rem;
+    background: transparent;
+    color: #333;
+    font-size: 0.8rem;
+    cursor: pointer;
+
+    &:hover {
+      background: #e9ecef;
+    }
+
+    &.is-current {
+      background: #1971c2;
+      color: #fff;
+    }
   }
 }
 

@@ -46,7 +46,9 @@
       "title": "System — assembled-app contracts",
       "description": "The subject is the assembled app rather than one module: the ScorePage.vue template contract (read as text, no Vue runtime) and the editor preview timeline wiring (ties + repeats + scheduling).",
       "files": [
+        "tests/featuresRelease.test.mjs",
         "tests/pageKeepalive.test.mjs",
+        "tests/pageViewport.test.mjs",
         "tests/previewTimeline.test.mjs",
         "tests/runLayer.test.mjs",
         "tests/scoreFeedback.test.mjs",

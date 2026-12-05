@@ -129,10 +129,26 @@
     "titleLabel": "谱名",
     "editorTitleDefault": "我的谱",
     "fileLoadFailed": "无法载入该谱文件",
-    "fileSource": "文件：{name}"
+    "fileSource": "文件：{name}",
+    "firstPage": "第一页",
+    "lastPage": "最后一页"
   },
   "i18n": {
     "language": "界面语言",
     "hint": "点击立即生效，刷新后保持选择。"
+  },
+  "tray": {
+    "minimizePrompt": "要将窗口最小化到系统托盘吗？",
+    "remember": "记住我的选择",
+    "minimize": "最小化到托盘",
+    "exit": "退出",
+    "cancel": "取消"
+  },
+  "drawer": {
+    "tabRepeat": "反复记号",
+    "tabFile": "谱文件",
+    "tabKeyboard": "键盘",
+    "open": "展开编辑工具",
+    "close": "收起编辑工具"
   }
 }

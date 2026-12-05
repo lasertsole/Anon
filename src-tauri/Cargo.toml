@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "0.1.5"
+version = "0.1.6"
 description = "A Tauri App"
 authors = ["you"]
 license = ""
@@ -27,5 +27,8 @@ tauri-build = { version = "=2.3.1", features = [] }
 serde_json = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
-tauri = { version = "=2.7.0", features = [] }
+tauri = { version = "=2.7.0", features = ["tray-icon", "image-png", "image-ico"] }
 tauri-plugin-log = "=2.6.0"
+# 关闭偏好持久化：2.3.0 是最后一个依赖 tauri ^2.6（兼容本工程锁定的 =2.7.0）的版本；
+# 2.4+ 要求 tauri ^2.8 会与锁定版本冲突。
+tauri-plugin-store = "=2.3.0"

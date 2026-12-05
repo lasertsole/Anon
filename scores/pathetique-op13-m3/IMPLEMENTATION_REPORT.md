@@ -179,7 +179,7 @@ fixture：`tests/data/pathetique-m1-8.json`（由 `scripts/make-fixture.mjs` 从
 
 ### 收尾
 
-- 新增页面 `/score`（顶部导航「编辑器 / 乐谱」浮层），可在浏览器里直接听 210 小节、翻页看谱。
+- 新增页面 `/score`（顶部导航「编辑器 / 乐谱」现为正常流顶条），可在浏览器里直接听 210 小节、翻页看谱。
 - BPM 滑杆 `min=40 max=300 step=1`（原来 60–180 step 10 够不到 216）；新页面的速度直接取 tempoMap 的 ♩=216。
 
 ---
@@ -224,7 +224,7 @@ scores/pathetique-op13-m3/tools/extract_dynamics.py   .ly -> 记号 JSON
 
 ```
 app/components/dom/PlayerBar.vue   BPM 滑杆 40–300 step 1（原来 60–180 step 10）
-app/layouts/default.vue            顶部导航浮层（编辑器 / 乐谱）
+app/layouts/default.vue            顶部导航正常流顶条（编辑器 / 乐谱 / 谱文件库）
 app/i18n/locales/{en,zh,ja,ko}.json  新增 scorePage 命名空间（8 个键 × 4 语）
 package.json                       test 脚本加入 6 个新测试文件；新增 fixture 脚本
 ```

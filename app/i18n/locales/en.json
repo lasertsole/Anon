@@ -129,10 +129,26 @@
     "titleLabel": "Score title",
     "editorTitleDefault": "My score",
     "fileLoadFailed": "Could not load this score file",
-    "fileSource": "File: {name}"
+    "fileSource": "File: {name}",
+    "firstPage": "First page",
+    "lastPage": "Last page"
   },
   "i18n": {
     "language": "Language",
     "hint": "Takes effect immediately and is remembered after a reload."
+  },
+  "tray": {
+    "minimizePrompt": "Minimize the window to the system tray?",
+    "remember": "Remember my choice",
+    "minimize": "Minimize to tray",
+    "exit": "Exit",
+    "cancel": "Cancel"
+  },
+  "drawer": {
+    "tabRepeat": "Repeats",
+    "tabFile": "Score files",
+    "tabKeyboard": "Keyboard",
+    "open": "Open editing tools",
+    "close": "Close editing tools"
   }
 }
