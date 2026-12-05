@@ -15,6 +15,7 @@
         "tests/grandStaffClefs.test.mjs",
         "tests/i18n.test.mjs",
         "tests/lyParser.test.mjs",
+        "tests/noteheadGeometry.test.mjs",
         "tests/pitchSpelling.test.mjs",
         "tests/repeatNavigation.test.mjs",
         "tests/scoreLayout.test.mjs",
@@ -48,6 +49,7 @@
       "description": "The subject is the assembled app rather than one module: the ScorePage.vue template contract (read as text, no Vue runtime) and the editor preview timeline wiring (ties + repeats + scheduling).",
       "files": [
         "tests/featuresRelease.test.mjs",
+        "tests/noteheadSfcContract.test.mjs",
         "tests/pageKeepalive.test.mjs",
         "tests/pageViewport.test.mjs",
         "tests/previewTimeline.test.mjs",

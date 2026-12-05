@@ -243,14 +243,18 @@
                 <ellipse
                   :cx="placement.x"
                   :cy="staffY(placement.staff, pitch.step, system)"
-                  :rx="lineGap * 0.62"
-                  :ry="lineGap * 0.44"
+                  :rx="lineGap * NOTEHEAD_RX_RATIO"
+                  :ry="lineGap * NOTEHEAD_RY_RATIO"
                   :fill="
                     symbolOf(placement.event).hollow ? '#fff' : isHighlighted(placement.event.id) ? '#1971c2' : '#000'
                   "
                   :stroke="isHighlighted(placement.event.id) ? '#1971c2' : '#000'"
-                  :stroke-width="symbolOf(placement.event).hollow ? lineStroke * 1.3 : lineStroke * 0.8"
-                  :transform="`rotate(-12 ${placement.x} ${staffY(placement.staff, pitch.step, system)})`" />
+                  :stroke-width="
+                    symbolOf(placement.event).hollow
+                      ? lineStroke * HOLLOW_NOTEHEAD_STROKE_RATIO
+                      : lineStroke * SOLID_NOTEHEAD_STROKE_RATIO
+                  "
+                  :transform="`rotate(${NOTEHEAD_TILT_DEG} ${placement.x} ${staffY(placement.staff, pitch.step, system)})`" />
                 <!-- 临时记号 -->
                 <text
                   v-if="pitch.accidental"
@@ -309,8 +313,8 @@
                   :key="`grace-${placement.event.id}-${graceIndex}`"
                   :cx="placement.x - lineGap * (1.9 + graceIndex * 1.15)"
                   :cy="staffY(placement.staff, stepOfMidi(grace.midi, placement.staff), system)"
-                  :rx="lineGap * 0.4"
-                  :ry="lineGap * 0.3"
+                  :rx="lineGap * GRACE_NOTEHEAD_RX_RATIO"
+                  :ry="lineGap * GRACE_NOTEHEAD_RY_RATIO"
                   fill="#000" />
               </template>
 
@@ -372,6 +376,15 @@ import {
 import { noteSymbol, type NoteEvent, type Score, type TupletMark } from '@/composables/scoreModel';
 import { staffStep } from '@/composables/render/scoreLayout';
 import { clefAnchorLineIndex, clefBox, clefBoxHeight, type ClefKind } from '@/composables/render/clefGeometry';
+import {
+  GRACE_NOTEHEAD_RX_RATIO,
+  GRACE_NOTEHEAD_RY_RATIO,
+  HOLLOW_NOTEHEAD_STROKE_RATIO,
+  NOTEHEAD_RX_RATIO,
+  NOTEHEAD_RY_RATIO,
+  NOTEHEAD_TILT_DEG,
+  SOLID_NOTEHEAD_STROKE_RATIO
+} from '@/composables/render/noteheadGeometry';
 
 const props = defineProps({
   /** 要显示的乐谱。 */
