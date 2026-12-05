@@ -201,13 +201,9 @@
 - **[低] `BLACK_PITCHES` 模块级魔法集合** — `:45`。
 - 事件监听清理正确。良好。
 
-### `app/components/dom/drawer.vue`(96 行)
+### `app/components/dom/drawer.vue`（已重写）
 
-- **[高] 生产 `console.log`** — `:31`。`console.log(event.target)` 调试遗留。
-- **[高] 死状态 `drawerShow`** — `:21`。声明从未被读取。
-- **[中] `v-for="(item,index) in 9"` 魔法 9 缺 `:key`** — `:5`。9 个空 div 用途不明,疑似占位 demo。
-- **[中] 空 `.item` CSS 块** — `:86-88`。
-- **[低] 命名 `drawerButtonHideFunc`/`ShowFunc`** — `:24,29`。`Func` 后缀冗余。
+原 96 行占位 demo 的 `console.log`、死状态 `drawerShow`、9 个空 `.item`、`Func` 后缀命名等问题已随发行版 UX 重构一并消除：现为非模态 `<aside>` + 三 Tab + 具名 slot，承载反复记号 / 谱文件 / 键盘。本节保留为变更记录，不再作为待修项。
 
 ### `app/components/dom/I18nPanel.vue`(101 行)
 
@@ -243,7 +239,7 @@
 
 ### 配置/依赖
 
-- **[高] Tauri 全线 RC 版本** — `src-tauri/Cargo.toml:24,30,31` + `package.json:49`。`tauri 2.0.0-rc.17`/`tauri-plugin-log 2.0.0-rc`(未钉 patch)/`tauri-build 2.0.0-rc.13`/`@tauri-apps/cli 2.0.0-rc.18`。生产打包依赖未冻结。
+- **[低] Tauri 版本虽已冻结为稳定版，但元数据仍为占位** — `src-tauri/Cargo.toml:1,5-7,24,30-34` + `package.json:49`。当前 `tauri = "=2.7.0"`、`tauri-plugin-log = "=2.6.0"`、`tauri-build = "=2.3.1"`、`@tauri-apps/cli = "2.7.0"`，另为关闭偏好新增 `tauri-plugin-store = "=2.3.0"`；原 RC 风险已消除，但 `authors/license/repository` 仍是占位。
 - **[中] `tauri.conf.json:23` `csp: null`** — 关闭 CSP,应至少 `default-src 'self'`。
 - **[中] 同一产物两个生成器时间戳冲突** — `scripts/build-score-file.mjs:37`(2026-11-30) vs `scripts/build-pathetique-from-ly.mjs:27`(2026-12-03),换脚本 git diff 噪声。
 - **[低] `.gitignore` 漏 `src-tauri/target`、`*.tsbuildinfo`、`src-tauri/gen/schemas`** — `:1-25`。

@@ -4,10 +4,11 @@
 
 ## 文件
 
-- [`release-blockers.md`](release-blockers.md) — **发行版 UI 阻断修复排期**(先做这两个):分页白屏 + 导航遮播放按钮。
 - [`code-quality.md`](code-quality.md) — 代码质量问题:bug、类型安全、资源泄漏、重复、死代码、魔法数字、性能。
 - [`design-patterns.md`](design-patterns.md) — 设计模式:GoF 23 种模式里哪些能实质性改进当前代码,以及哪里违反了某模式。
-- [`fix-page-blank.md`](fix-page-blank.md) / [`fix-nav-overlap.md`](fix-nav-overlap.md) — 两个阻断 bug 的详细修复计划。
+
+已完成的发行阻断修复计划（分页白屏、导航遮挡、托盘/关闭偏好、抽屉工具、选页器）已从本目录删除；
+对应回归测试保留在 `tests/pageViewport.test.mjs` 与 `tests/featuresRelease.test.mjs`。
 
 ## 统计
 
@@ -30,7 +31,6 @@
 7. **`app/composables/audio/useTonePlayback.ts:51,91` + `useTonePreview.ts:40`** — `engine`/`synth` 全局单例永不 dispose,HMR/长会话下 AudioContext 节点与采样缓冲泄漏。
 8. **`app/components/svg/ScorePage.vue:264-272,659-667`** — `stemOf` 每音符重算 4 次、`findNextX` O(n²),2375 音下性能负担明显。
 9. **`app/composables/render/scoreLayout.ts:550`** — `durationInQuarters` 死代码(全仓无调用)。
-10. **`app/components/dom/drawer.vue:31,21`** — 生产 `console.log` + 死状态 `drawerShow`。
 
 ## 设计模式最高价值项
 
