@@ -443,10 +443,18 @@ const systems = computed<GrandStaffSystem[]>(() => {
   const to = from + props.systemsPerPage;
   return mergeGrandStaffSystems(layout.value.systems.up.slice(from, to), layout.value.systems.down.slice(from, to));
 });
+/**
+ * 页顶留白：**所有页**都按标题区的高度预留，保证翻页时首行谱表落在同一基线上。
+ *
+ * 曾经非首页只留 `lineGap`，导致第 2 页起整页上移 10 个线间距（首条谱线从 108
+ * 掉到 18），viewBox 也随之变矮、`meet` 缩放变大，翻页时谱面既上跳又放大。
+ * 首页本来就从 11 个线间距开始，保持该值不变即不改变首页；标题文字只画在首页，
+ * 后续页只是留出同样的空白。
+ */
+const topOffset = computed(() => lineGap.value * 11);
 const height = computed(() => systems.value.length * layout.value.systemHeight + lineGap.value * 3 + topOffset.value);
-/** 标题区只在第一页（从第 0 行开始）画，并给它留出上方空间。 */
+/** 标题区只在第一页（从第 0 行开始）画。 */
 const showTitle = computed(() => props.fromSystem === 0);
-const topOffset = computed(() => (showTitle.value ? lineGap.value * 11 : lineGap.value));
 /**
  * 本页第一个系统的全局基线 Y。排版里每个系统的 y 是全局累计的（系统 28 → 28×H），
  * 而本页只 slice 出 4 个系统；若不减掉这个基线，非首页系统会带着全局 Y 落到 viewBox 之外，

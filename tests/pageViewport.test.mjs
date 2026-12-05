@@ -1,9 +1,12 @@
 /**
- * 发行阻断修复的回归测试（分页白屏、导航遮挡）。
+ * 发行阻断修复的回归测试（分页白屏/上移、导航遮挡）。
  *
  * #1 分页白屏：ScorePage.vue 分页时系统 y 是全局累计的，若不减掉本页首系统的
  *    基线 y，非首页系统会画在 viewBox 之外。这里用真实排版数据模拟分页 slice，
  *    断言「位移后的首系统 y」与「首条谱线 y」都落回页内视口顶部。
+ * #1b 分页上移：非首页曾经只留 `lineGap` 的页顶（首页是标题区的 11 个线间距），
+ *    导致第 2 页起整页上移、viewBox 变矮后被 `meet` 放大。这里断言每页首谱线
+ *    落在与首页相同的基线，且满页的 viewBox 高度一致。
  * #2 导航遮播放按钮：default.vue 的 .nav 必须是正常流顶条（非 fixed 浮层），
  *    否则盖住 /score 工具栏左上角的播放按钮。这里做模板契约断言（无浏览器）。
  */
@@ -32,28 +35,50 @@ describe('分页白屏回归（#1）', () => {
     assert.ok(systems[8].y > systems[0].y, '后续系统 y 没有递增');
   });
 
-  it('位移 = topOffset - baseY 后，任意页首系统落回视口顶部', () => {
+  it('任意页顶部留白与首页一致：首谱线同一基线、整页 viewBox 高度一致', () => {
     const midi = readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url));
     const { score } = importMidi(new Uint8Array(midi));
     const systems = layoutPart(score.parts[0].measures, score.parts[0].clef ?? 'treble', -3, DEFAULT_LAYOUT);
     const perPage = 4;
     const lineGap = DEFAULT_LAYOUT.lineGap;
+    // 所有页都应按首页标题区高度预留页顶；首系统第一条谱线因此固定在 12 个线间距。
+    const topOffset = lineGap * 11;
+    const expectedFirstLine = topOffset + lineGap;
+    const systemHeight = systems[1].y - systems[0].y;
+    let firstPageHeight;
 
     for (let from = 0; from < systems.length; from += perPage) {
       const page = systems.slice(from, from + perPage);
       if (!page.length) continue;
+      const pageNo = from / perPage + 1;
       const baseY = page[0]?.y ?? 0;
-      const topOffset = from === 0 ? lineGap * 11 : lineGap;
       const shift = topOffset - baseY;
-      // 位移后首系统的第一条谱线应落在 topOffset + lineGap（页内视口顶部附近）。
       const firstLineAfterShift = page[0].staffLines.upper[0] + shift;
+      // 非首页曾经用 lineGap 做 topOffset，首谱线会从 108 掉到 18（整页上移 10 个线间距）。
       assert.ok(
-        firstLineAfterShift >= topOffset && firstLineAfterShift < topOffset + lineGap * 3,
-        `第 ${from / perPage + 1} 页首谱线位移后 y=${firstLineAfterShift}，未落回视口顶部 [${topOffset}, ${topOffset + lineGap * 3})`
+        Math.abs(firstLineAfterShift - expectedFirstLine) < 1e-9,
+        `第 ${pageNo} 页首谱线位移后 y=${firstLineAfterShift}，与首页基线 ${expectedFirstLine} 不一致`
       );
       // 首页 baseY=0，位移应退化为原来的 topOffset（不破坏首页）。
       if (from === 0) assert.equal(shift, topOffset, '首页位移不再是 topOffset，首页被破坏');
+      // viewBox 高度必须只随系统数变化：满页高度一致，翻页时 SVG 的 meet 缩放才不会跳变。
+      const pageHeight = page.length * systemHeight + lineGap * 3 + topOffset;
+      if (page.length === perPage) {
+        if (firstPageHeight === undefined) firstPageHeight = pageHeight;
+        else
+          assert.ok(
+            Math.abs(pageHeight - firstPageHeight) < 1e-9,
+            `第 ${pageNo} 页 viewBox 高 ${pageHeight}，与首页 ${firstPageHeight} 不一致`
+          );
+      }
     }
+  });
+
+  it('ScorePage.vue 的 topOffset 不随首页/非首页变化，height 复用同一个 topOffset', () => {
+    const sfc = read(SCORE_PAGE_URL);
+    assert.match(sfc, /const topOffset = computed\(\(\) => lineGap\.value \* 11\)/, 'topOffset 没有固定为标题区高度');
+    assert.ok(!/topOffset\s*=\s*computed\(\(\) =>\s*\(?\s*showTitle/.test(sfc), 'topOffset 仍按 showTitle 分支');
+    assert.match(sfc, /const height = computed\(\(\) =>[\s\S]*?\+ topOffset\.value\)/, 'height 没有复用 topOffset');
   });
 
   it('ScorePage.vue 模板用 baseY 补偿，且 slur yOf 有守卫', () => {
