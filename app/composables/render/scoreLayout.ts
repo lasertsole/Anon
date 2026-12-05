@@ -61,7 +61,13 @@ export interface LayoutOptions {
 export const DEFAULT_LAYOUT: LayoutOptions = {
   systemWidth: 1200,
   lineGap: 9,
-  staffGap: 26,
+  /**
+   * 两谱表之间的净间距。原谱（pathetique-3-a4.pdf）上谱表底线到下谱表顶线约
+   * 8 个线间距；这里取 7 个，既保证力度文字（约 1.5 个线间距高）能画在上谱表
+   * 下方、遇到音符头还能继续下移避让，又不至于比原谱更松散。
+   * 原来的 26（≈2.9 个线间距）放不下文字，dolce 之类的记号会被下谱表音符头盖住。
+   */
+  staffGap: 63,
   measuresPerSystem: 4,
   headerWidth: 78,
   /**
@@ -115,10 +121,16 @@ export interface EventPlacement {
     accidental?: string;
     tieToNext: boolean;
   }>;
-  /** 声部序号（决定符干朝向）。 */
+  /** 声部序号（决定多声部处的符干朝向）。 */
   voice: number;
+  /** 谱表序号（0 = 上方，1 = 下方）。 */
   staff: number;
-  /** 该事件实际生效的谱号（换谱号前后的音要用不同的谱号算纵向位置）。 */
+  /**
+   * 符干朝向。单声部小节按音高自动判定（中线以上朝下），多声部小节沿用
+   * LilyPond 的 voiceOne/voiceTwo 约定（voice 0 朝上、其余朝下）。
+   */
+  stem: 'up' | 'down';
+  /** 本事件生效的谱号。 */
   clef: Clef;
 }
 
@@ -242,6 +254,36 @@ export function clefAtTick(measure: Measure, tick: number, fallback: Clef): Clef
   return start;
 }
 
+/** 该小节某条谱表上是否同时存在多个声部的音符（决定符干按声部固定还是按音高自动）。 */
+export function hasMultipleVoices(measure: Measure, staff: number): boolean {
+  const voices = new Set<number>();
+  for (const events of measure.events) {
+    for (const event of events) {
+      if (event.kind !== 'note' || event.grace || event.staff !== staff) continue;
+      voices.add(event.voice);
+      if (voices.size > 1) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * 按音高自动判定符干方向（LilyPond 的默认规则）：中线（step 4）以上朝下、
+ * 以下朝上；和弦取离中线最远的音，正好骑中线时朝上。
+ */
+export function autoStemDirection(steps: number[]): 'up' | 'down' {
+  if (steps.length === 0) return 'up';
+  return Math.max(...steps) + Math.min(...steps) > 8 ? 'down' : 'up';
+}
+
+/**
+ * 符干朝向：多声部小节沿用 voiceOne（朝上）/ voiceTwo（朝下）的固定约定，
+ * 单声部小节按音高自动判定——原谱绝大多数小节是单声部，符干随音高翻转。
+ */
+export function stemDirectionFor(steps: number[], voice: number, polyphonic: boolean): 'up' | 'down' {
+  return polyphonic ? (voice > 0 ? 'down' : 'up') : autoStemDirection(steps);
+}
+
 /** 给一个小节里的事件排 x 坐标（按**逐事件生效的谱号**算纵向位置）。 */
 function placeMeasureEvents(
   measure: Measure,
@@ -257,6 +299,10 @@ function placeMeasureEvents(
   const length = Math.max(1, measure.lengthTicks);
   const out: EventPlacement[] = [];
   const startClef = startClefOf(measure, fallbackClef);
+  const polyphonic = new Map<number, boolean>();
+  for (const staff of new Set(measure.events.flat().map(event => event.staff))) {
+    polyphonic.set(staff, hasMultipleVoices(measure, staff));
+  }
 
   for (let voice = 0; voice < measure.events.length; voice += 1) {
     const events = measure.events[voice]!;
@@ -270,21 +316,27 @@ function placeMeasureEvents(
       eventX = Math.max(eventX, lastX + options.minEventSpacing);
       lastX = eventX;
       const clef = clefAtTick(measure, event.offset, startClef);
+      const pitches = event.pitches.map(pitch => {
+        const step = staffStep(pitch.midi, clef, fifths, pitch.spelling);
+        return {
+          midi: pitch.midi,
+          step,
+          ledgers: ledgerSteps(step),
+          accidental: pitch.accidental,
+          tieToNext: pitch.tieToNext ?? false
+        };
+      });
       out.push({
         event,
         x: Math.min(x + width - options.measurePadding, eventX),
-        pitches: event.pitches.map(pitch => {
-          const step = staffStep(pitch.midi, clef, fifths, pitch.spelling);
-          return {
-            midi: pitch.midi,
-            step,
-            ledgers: ledgerSteps(step),
-            accidental: pitch.accidental,
-            tieToNext: pitch.tieToNext ?? false
-          };
-        }),
+        pitches,
         voice,
         staff: event.staff,
+        stem: stemDirectionFor(
+          pitches.map(pitch => pitch.step),
+          voice,
+          polyphonic.get(event.staff) ?? false
+        ),
         clef
       });
     }
@@ -319,6 +371,10 @@ export function computeBeams(placements: EventPlacement[], measure: Measure, tic
   }
 
   const out: BeamPlacement[] = [];
+  const polyphonic = new Map<number, boolean>();
+  for (const staff of new Set(placements.map(placement => placement.staff))) {
+    polyphonic.set(staff, hasMultipleVoices(measure, staff));
+  }
   for (const [key, list] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
     const sorted = [...list].sort((a, b) => a.x - b.x);
     let run: EventPlacement[] = [];
@@ -335,8 +391,8 @@ export function computeBeams(placements: EventPlacement[], measure: Measure, tic
         const steps = run.flatMap(item => item.pitches.map(pitch => pitch.step));
         const highest = steps.length ? Math.max(...steps) : 4;
         const lowest = steps.length ? Math.min(...steps) : 4;
-        // 符干方向与渲染层的 stemOf 保持一致：voice 0 向上，其余向下
-        const direction: 'up' | 'down' = voice > 0 ? 'down' : 'up';
+        // 符干方向与渲染层的 stemOf 保持一致：单声部按音高自动，多声部按声部固定
+        const direction: 'up' | 'down' = stemDirectionFor(steps, voice, polyphonic.get(staff) ?? false);
         const anchor = direction === 'up' ? highest + 4 : lowest - 4;
         out.push({
           id: `beam-${measure.index}-${voice}-${staff}-${out.length}`,
@@ -490,6 +546,76 @@ export function layoutPart(
   }
 
   return systems;
+}
+
+/** 一段文字在小节里的纵向占位（用于避让）。 */
+export interface TextObstacle {
+  top: number;
+  bottom: number;
+}
+
+/**
+ * 在两行谱表之间给一段文字找基线：从上谱表下方开始向下扫描，优先选第一个
+ * 与所有障碍（音符头）都不重叠的位置；实在挤不下就选重叠最少的位置。
+ */
+export function placeBetweenStavesText(options: {
+  preferredY: number;
+  maxY: number;
+  lineGap: number;
+  textHeight: number;
+  obstacles: TextObstacle[];
+}): number {
+  const { preferredY, maxY, lineGap, textHeight, obstacles } = options;
+  const step = Math.max(1, lineGap / 4);
+  let bestY = preferredY;
+  let bestOverlap = Number.POSITIVE_INFINITY;
+  for (let y = preferredY; y <= maxY + 1e-9; y += step) {
+    const top = y - textHeight;
+    const bottom = y + lineGap * 0.15;
+    let overlap = 0;
+    for (const obstacle of obstacles) {
+      const covered = Math.min(bottom, obstacle.bottom) - Math.max(top, obstacle.top);
+      if (covered > 0) overlap += covered;
+    }
+    if (overlap <= 0) return y;
+    if (overlap < bestOverlap - 1e-9) {
+      bestOverlap = overlap;
+      bestY = y;
+    }
+  }
+  return bestY;
+}
+
+/**
+ * 上声部力度文字的基线 y：贴着上谱表下方，若与附近音符头（上下谱表都算）
+ * 相撞则继续向下挪，始终留在两行谱表之间。
+ */
+export function betweenStavesDynamicY(
+  measure: { events: EventPlacement[] },
+  system: Pick<SystemPlacement, 'staffLines'>,
+  x: number,
+  text: string,
+  lineGap: number
+): number {
+  const upperBottom = system.staffLines.upper[4]!;
+  const lowerTop = system.staffLines.lower[0]!;
+  const halfWidth = Math.max(1, text.length) * lineGap * 0.5;
+  const obstacles: TextObstacle[] = [];
+  for (const placement of measure.events) {
+    if (Math.abs(placement.x - x) > halfWidth + lineGap * 0.5) continue;
+    const lines = system.staffLines[placement.staff === 0 ? 'upper' : 'lower'];
+    for (const pitch of placement.pitches) {
+      const center = lines[0]! + (8 - pitch.step) * (lineGap / 2);
+      obstacles.push({ top: center - lineGap * 0.5, bottom: center + lineGap * 0.5 });
+    }
+  }
+  return placeBetweenStavesText({
+    preferredY: upperBottom + lineGap * 1.5,
+    maxY: lowerTop - lineGap * 0.5,
+    lineGap,
+    textHeight: lineGap * 1.2,
+    obstacles
+  });
 }
 
 /** 大谱表里的小节：几何来自上声部，事件 / 符杠来自两个声部，谱号图形带谱表号。 */

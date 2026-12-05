@@ -10,6 +10,7 @@
         "tests/beaming.test.mjs",
         "tests/clefAnchors.test.mjs",
         "tests/dynamics.test.mjs",
+        "tests/dynamicTextStem.test.mjs",
         "tests/dynamicsSnapshot.test.mjs",
         "tests/grandStaffClefs.test.mjs",
         "tests/i18n.test.mjs",

@@ -362,6 +362,7 @@ import trebleClefUrl from '@/assets/images/treble_clef.svg?url';
 import bassClefUrl from '@/assets/images/bass_clef.svg?url';
 import {
   DEFAULT_LAYOUT,
+  betweenStavesDynamicY,
   layoutScore,
   mergeGrandStaffSystems,
   type EventPlacement,
@@ -624,7 +625,7 @@ function keySignatureGlyphs(system: SystemPlacement): Array<{ y: number; column:
   return out;
 }
 
-/** 符干与符尾（按声部/位置决定方向；被连杠的音符不画符尾，符干伸到杠上）。 */
+/** 符干与符尾（方向在排版阶段按音高/声部算好；被连杠的音符不画符尾，符干伸到杠上）。 */
 function stemOf(placement: EventPlacement, system: SystemPlacement) {
   const symbol = symbolOf(placement.event);
   if (symbol.name === 'whole') return { needed: false, x: 0, y1: 0, y2: 0, flags: [] as string[] };
@@ -632,8 +633,8 @@ function stemOf(placement: EventPlacement, system: SystemPlacement) {
   const highest = steps.length ? Math.max(...steps) : 4;
   const lowest = steps.length ? Math.min(...steps) : 4;
   const beamed = beamIndex.value.get(placement.event.id);
-  // 声部 0 向上（除极高位），其他声部向下；连杠组用组内统一方向
-  const down = beamed ? beamed.beam.direction === 'down' : placement.voice > 0 || lowest >= 5;
+  // 连杠组用组内统一方向，其余用排版阶段按音高/声部判定的方向
+  const down = beamed ? beamed.beam.direction === 'down' : placement.stem === 'down';
   const x = placement.x + (down ? -lineGap.value * 0.6 : lineGap.value * 0.6);
   const stemLength = lineGap.value * 3.2;
   const anchorStep = down ? highest : lowest;
@@ -805,10 +806,12 @@ function dynamicsIn(system: SystemPlacement): Array<{ x: number; y: number; text
       if (mark.tick < start || mark.tick >= start + length) continue;
       const ratio = (mark.tick - start) / length;
       const betweenStaves = mark.part === 'up' || mark.part === undefined;
+      const x = measure.x + DEFAULT_LAYOUT.measurePadding + ratio * (measure.width - DEFAULT_LAYOUT.measurePadding * 2);
       out.push({
-        x: measure.x + DEFAULT_LAYOUT.measurePadding + ratio * (measure.width - DEFAULT_LAYOUT.measurePadding * 2),
+        x,
+        // 上声部的文字贴上谱表下方，并按附近音符头自动下移避让；下声部保持在低音谱表下方
         y: betweenStaves
-          ? system.staffLines.lower[0] - lineGap.value * 1.1
+          ? betweenStavesDynamicY(measure, system, x, mark.text, lineGap.value)
           : system.staffLines.lower[4] + lineGap.value * 2.2,
         text: mark.text,
         anchor: 'middle'
