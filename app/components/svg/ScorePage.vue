@@ -170,25 +170,27 @@
         v-for="measure in system.measures"
         :key="`m-${measure.index}`">
         <!-- 小节中途 / 小节起点的换谱号（谱号图形 + 需要时的小 8） -->
-        <image
-          v-for="(glyph, glyphIndex) in measure.clefGlyphs"
-          :key="`clef-${measure.index}-${glyphIndex}`"
-          :href="clefUrl(glyph.clefSpec)"
-          :x="clefX(glyph.clefSpec, glyph.x)"
-          :y="clefY(glyph.clefSpec, system.staffLines[glyph.staff === 1 ? 'lower' : 'upper'])"
-          :width="clefSize(glyph.clefSpec)"
-          :height="clefSize(glyph.clefSpec)"
-          preserveAspectRatio="none" />
         <template
-          v-for="(mark, markIndex) in octaveMarksOfGlyph(glyph, system)"
-          :key="`clef8-${measure.index}-${glyphIndex}-${markIndex}`">
-          <text
-            :x="mark.x"
-            :y="mark.y"
-            class="glyph clef-octave"
-            :font-size="lineGap * 1.15">
-            {{ mark.text }}
-          </text>
+          v-for="(glyph, glyphIndex) in measure.clefGlyphs"
+          :key="`clef-${measure.index}-${glyphIndex}`">
+          <image
+            :href="clefUrl(glyph.clefSpec)"
+            :x="clefX(glyph.clefSpec, glyph.x)"
+            :y="clefY(glyph.clefSpec, system.staffLines[glyph.staff === 1 ? 'lower' : 'upper'])"
+            :width="clefSize(glyph.clefSpec)"
+            :height="clefSize(glyph.clefSpec)"
+            preserveAspectRatio="none" />
+          <template
+            v-for="(mark, markIndex) in octaveMarksOfGlyph(glyph, system)"
+            :key="`clef8-${measure.index}-${glyphIndex}-${markIndex}`">
+            <text
+              :x="mark.x"
+              :y="mark.y"
+              class="glyph clef-octave"
+              :font-size="lineGap * 1.15">
+              {{ mark.text }}
+            </text>
+          </template>
         </template>
         <line
           :x1="measure.barlineX"

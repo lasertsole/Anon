@@ -63,6 +63,29 @@ function templateBlock(source) {
   return source.slice(start, end);
 }
 
+/**
+ * 从某个 <template ...> 开始找到与它配对的 </template> 结束位置。
+ * 用于检查 v-for 作用域：兄弟节点上的表达式读不到循环变量，编译期不报错，
+ * 只有真渲染时才会抛 undefined。
+ */
+function matchingTemplateEnd(source, start) {
+  let depth = 0;
+  let cursor = start;
+  for (;;) {
+    const open = source.indexOf('<template', cursor);
+    const close = source.indexOf('</template>', cursor);
+    if (close < 0) return -1;
+    if (open >= 0 && open < close) {
+      depth += 1;
+      cursor = open + '<template'.length;
+      continue;
+    }
+    depth -= 1;
+    if (depth === 0) return close + '</template>'.length;
+    cursor = close + '</template>'.length;
+  }
+}
+
 /** 抽出 `对象.字段` 形式里出现的字段名。 */
 function fieldsOf(template, objectName) {
   const regex = new RegExp(`\\b${objectName}\\.([A-Za-z_][A-Za-z0-9_]*)`, 'g');
@@ -186,6 +209,23 @@ describe('ScorePage.vue 模板契约', () => {
       template,
       /stepOfMidi\(grace\.midi, placement\)/,
       '装饰音没有用 placement（事件自己的谱号）定位，换号后会错位'
+    );
+  });
+
+  it('小节内小 8 标记与谱号图形在同一个 glyph v-for 作用域', () => {
+    // 回归：octaveMarksOfGlyph(glyph, system) 曾被写成 <image v-for> 的兄弟节点，
+    // glyph 不在模板作用域里，页面一渲染就抛
+    // "Cannot read properties of undefined (reading 'staff')"。
+    const startMatch = template.match(/<template\s+v-for="\(glyph, glyphIndex\) in measure\.clefGlyphs"/);
+    assert.ok(startMatch, '小节内谱号图形没有用 <template v-for> 包起来');
+    const end = matchingTemplateEnd(template, startMatch.index);
+    assert.ok(end > startMatch.index, '找不到包住谱号图形的 </template>');
+    const scope = template.slice(startMatch.index, end);
+    assert.match(scope, /clefUrl\(glyph\.clefSpec\)/, '谱号图形没有落在 glyph 循环里');
+    assert.match(
+      scope,
+      /octaveMarksOfGlyph\(glyph, system\)/,
+      '小 8 标记落在 glyph 循环外（渲染时会读 undefined.staff）'
     );
   });
 
