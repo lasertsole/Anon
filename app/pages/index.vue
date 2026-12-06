@@ -102,7 +102,7 @@
  * （那边是只读示例，这边是可编辑的工作副本，互不串味）。数据模型、渲染组件、
  * 录入口全部复用 `tabModel.ts` / `TabPage.vue` / `TabEditor.vue`，没有第二套实现。
  *
- * 默认内容：懒加载 `assets/data/hope-flower-guitar.json`（《希望之花》简化演示片段）。
+ * 默认内容：懒加载 `assets/data/hope-flower-guitar.json`（《希望之花》64 小节完整编配谱）。
  * 它走的是同一个 `parseScoreFile()` 入口，所以「示例谱能打开」本身就是一次
  * 真实的手写文件校验——示例文件坏了会在控制台立刻显形，而不是白屏。
  */
@@ -179,7 +179,7 @@ const pianoHint = computed(() => t('scorePage.fileKindEditor'));
 const tabHint = computed(() => (tabScore.value ? tabScore.value.title : t('tab.guitarView')));
 
 /**
- * 装载内置吉他演示谱。
+ * 装载内置吉他完整编配谱。
  *
  * 解析失败不抛错：退回一份 8 小节空谱，并在控制台留下具体的错误码 / 路径，
  * 保证页面永远可用（空谱也比白屏好）。
@@ -201,7 +201,7 @@ function showPiano(): void {
   viewMode.value = 'piano';
 }
 
-/** 切到吉他视图（首次进入时装演示谱）。 */
+/** 切到吉他视图（首次进入时装完整编配谱）。 */
 function showTab(): void {
   ensureTabScore();
   viewMode.value = 'tab';

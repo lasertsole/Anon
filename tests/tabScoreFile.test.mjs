@@ -3,7 +3,7 @@
  *
  * 主题是「两模块交界」：`scoreFile.ts` 的信封 + `tabModel.ts` 的六线谱模型。
  * 断言四件事：
- *  1. 手写的《希望之花》演示片段能通过**正式解析入口**（不是测试专用捷径）；
+ *  1. 手写的《希望之花》完整编配谱能通过**正式解析入口**（不是测试专用捷径）；
  *  2. 序列化 -> 解析 -> 再序列化 是稳定的（字节级一致，便于 git diff）；
  *  3. 新增的 tab kind 不破坏旧文件：`kind: 'editor'` 照旧解析；
  *  4. 脏数据被挡在入口：越界品位 / 空 frets / 缺 tab 字段都返回 `tab-invalid`，
@@ -40,7 +40,7 @@ function demoScore() {
   return parsed.file.tab;
 }
 
-describe('希望之花演示谱：作为正式谱文件被解析', () => {
+describe('希望之花完整编配谱：作为正式谱文件被解析', () => {
   it('走 parseScoreFile 成功，kind = tab，标题是《希望之花》', () => {
     const parsed = parseScoreFile(DEMO_TEXT);
     assert.equal(parsed.ok, true, parsed.ok ? '' : `${parsed.error}: ${parsed.detail}`);
@@ -48,23 +48,24 @@ describe('希望之花演示谱：作为正式谱文件被解析', () => {
     assert.equal(parsed.file.format, 'anon-score');
     assert.equal(parsed.file.version, 1);
     assert.match(parsed.file.title, /希望之花/);
-    assert.equal(parsed.file.source, 'editor-tab-demo');
+    assert.equal(parsed.file.source, 'anon-full-arrangement');
   });
 
-  it('标了「演示片段」且调弦是标准 EADGBE', () => {
+  it('标了「完整编配版」且调弦是标准 EADGBE', () => {
     const score = demoScore();
-    assert.match(score.subtitle, /演示片段/);
+    assert.match(score.subtitle, /完整编配/);
+    assert.match(score.subtitle, /64 小节/);
     assert.deepEqual(mainTabStaff(score).tuning, [...STANDARD_TUNING]);
     assert.equal(mainTabStaff(score).capo, undefined);
   });
 
-  it('规模符合「8 小节简化片段」：8 小节 / 31 个事件 / 88 个品位数字', () => {
+  it('规模符合「64 小节完整编配」：64 小节 / 256 个事件 / 866 个品位数字', () => {
     const score = demoScore();
-    assert.equal(tabMeasureCount(score), 8);
-    assert.equal(countFrets(score), 88);
+    assert.equal(tabMeasureCount(score), 64);
+    assert.equal(countFrets(score), 866);
     const events = mainTabStaff(score).measures.flatMap(measure => measure.events.flat());
-    assert.equal(events.length, 31);
-    assert.equal(score.totalTicks, 8 * 4 * score.ticksPerQuarter);
+    assert.equal(events.length, 256);
+    assert.equal(score.totalTicks, 64 * 4 * score.ticksPerQuarter);
   });
 
   it('每个小节都是 4/4 满小节，事件 offset 落在小节内', () => {
@@ -96,13 +97,13 @@ describe('希望之花演示谱：作为正式谱文件被解析', () => {
   });
 });
 
-describe('演示谱的渲染几何（不依赖 DOM）', () => {
-  it('8 小节按每行 4 小节排成 2 个系统', () => {
+describe('完整编配谱的渲染几何（不依赖 DOM）', () => {
+  it('64 小节按每行 4 小节排成 16 个系统', () => {
     const layout = layoutTabScore(demoScore(), DEFAULT_TAB_LAYOUT);
     assert.equal(DEFAULT_TAB_LAYOUT.measuresPerSystem, 4);
-    assert.equal(layout.systems.length, 2);
+    assert.equal(layout.systems.length, 16);
     assert.equal(layout.systems[0].measures.length, 4);
-    assert.equal(layout.systems[1].measures.length, 4);
+    assert.equal(layout.systems[15].measures.length, 4);
   });
 
   it('每个品位数字都落在弦线上、且 x 不越出谱面宽度', () => {
