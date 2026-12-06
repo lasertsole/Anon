@@ -8,7 +8,14 @@
  *
  *  - 时值：`DURATION_BEATS`（拍）按 `ticksPerQuarter` 换成 tick，再用 `frac` 得到精确分数；
  *  - 小节：按 4/4 顺次打包，音符跨小节线时先补满当前小节再起新小节（记谱惯例，而不是把小节拉长）；
- *  - 分谱表：midi >= `TREBLE_BASS_SPLIT_MIDI`（C4）进 up=treble，低于它的进 down=bass；
+ *  - 分谱表：**按谱号推导**，不再写死「midi >= C4 进上谱表」。每个音先按
+ *    `clefMap` / `clefChanges` 求出它所在小节、所在 tick 处**实际生效的谱号**
+ *    （`clefMapping.effectiveClefAt`），再用该谱号下的全音阶步进判断它落在哪条谱表：
+ *    步进 >= 0（底线及以上）进 up，否则进 down。这样 alto / tenor / 8va / 8vb 下
+ *    同一个 midi 会落到正确的谱表上（例如 8vb 高音谱表里 C4 仍在 up，而普通高音谱表
+ *    里 C4 也在 up，但低音谱表里 C4 会落到 down 的上方加线）。
+ *    只有在**完全没有谱号信息**（既无 `clefMap` 也无 `clefChanges`）时才退回旧的
+ *    `TREBLE_BASS_SPLIT_MIDI`（C4）阈值，保证不传谱号的调用方行为不变；
  *  - 空位：每个谱表每个小节的空隙都补 rest，整小节空着就是一个全休止符；
  *  - id：音符事件沿用 `ScoreNote.id`，rest 用 `rest-<part>-m<小节>-o<偏移>` 稳定派生
  *    （播放高亮 / 拖动命中都靠它反查回原始音符）。
@@ -36,6 +43,7 @@ import {
   bottomLineDiatonicOf,
   clefSpecEquals,
   clefSpecValue,
+  effectiveClefAt,
   midiOfStep,
   stepOf,
   toClefSpec
@@ -120,9 +128,29 @@ export function beatsToFraction(beats: number): Fraction {
   return frac(Math.round(beats * 4), 4);
 }
 
-/** 该音高属于哪个谱表：0 = 上（treble），1 = 下（bass）。 */
+/**
+ * 该音高属于哪个谱表：0 = 上（treble），1 = 下（bass）。
+ *
+ * 这是**没有谱号信息时**的兜底判定（纯 MIDI 阈值，C4 分界）。有谱号时请用
+ * {@link staffIndexOfClef}：alto / tenor / 8va / 8vb 下同一个 midi 的正确归属
+ * 与 C4 阈值无关。
+ */
 export function staffIndexOf(midi: number, splitMidi: number = TREBLE_BASS_SPLIT_MIDI): 0 | 1 {
   return midi >= splitMidi ? 0 : 1;
+}
+
+/**
+ * 按**实际生效的谱号**判定音高属于哪个谱表。
+ *
+ * 判据是「该音在这个谱号下的全音阶步进」：步进 >= 0（底线及以上）进上谱表，
+ * 否则进下谱表。这样谱号本身（含八度偏移）就决定了归属，不再依赖写死的 C4 阈值。
+ *
+ * @param midi  实际音高
+ * @param clef  该音所在位置实际生效的谱号（含八度偏移）
+ * @param fifths 调号（影响黑键拼写，进而影响步进）
+ */
+export function staffIndexOfClef(midi: number, clef: ClefLike, fifths = 0): 0 | 1 {
+  return stepOf(midi, clef, fifths) >= 0 ? 0 : 1;
 }
 
 /** 补空位用的时值阶梯（从长到短），单位 tick。 */
@@ -157,12 +185,19 @@ interface PlacedNote {
   staff: 0 | 1;
 }
 
-/** 把扁平音符流按 4/4 顺序打包成「小节 + 偏移」的位置表。 */
+/**
+ * 把扁平音符流按 4/4 顺序打包成「小节 + 偏移」的位置表。
+ *
+ * 谱表归属由 `resolveClef(measureIndex, offset)` 给出的**实际生效谱号**决定
+ * （见 {@link staffIndexOfClef}）；`resolveClef` 返回 `null` 表示调用方没有任何
+ * 谱号信息，此时退回 `splitMidi` 的 C4 阈值，保持旧行为不变。
+ */
 function placeNotes(
   notes: readonly ScoreNote[],
   barTicks: number,
   ticksPerQuarter: number,
-  splitMidi: number
+  splitMidi: number,
+  resolveClef: (measureIndex: number, offset: number) => ClefLike | null
 ): PlacedNote[] {
   const placed: PlacedNote[] = [];
   let measureIndex = 0;
@@ -174,7 +209,9 @@ function placeNotes(
       measureIndex += 1;
       offset = 0;
     }
-    placed.push({ note, measureIndex, offset, length, staff: staffIndexOf(note.midi, splitMidi) });
+    const clef = resolveClef(measureIndex, offset);
+    const staff = clef ? staffIndexOfClef(note.midi, clef) : staffIndexOf(note.midi, splitMidi);
+    placed.push({ note, measureIndex, offset, length, staff });
     offset += length;
   }
   return placed;
@@ -264,7 +301,38 @@ export function editorNotesToScore(
   const splitMidi = options.splitMidi ?? TREBLE_BASS_SPLIT_MIDI;
   const barTicks = Math.max(1, Math.round(beatsPerMeasure * ticksPerQuarter));
 
-  const placed = placeNotes(notes, barTicks, ticksPerQuarter, splitMidi);
+  /**
+   * 有没有任何谱号信息。没有时 `placeNotes` 退回 C4 阈值，行为与改动前完全一致。
+   */
+  const hasClefInfo = Boolean(options.clefMap?.up || options.clefMap?.down || options.clefChanges?.length);
+
+  /**
+   * 某个 tick 处**实际生效的谱号**（含八度偏移），用于判定谱表归属。
+   *
+   * 这里把 `clefMap` / `clefChanges` 先折算成「该小节起点谱号 + 小节内换号」的
+   * 临时 `Measure` 形状，再交给 `clefMapping.effectiveClefAt` —— 与渲染层用的是
+   * **同一个**判定函数，所以「画在哪条谱表」与「画在第几线」不会各说各话。
+   *
+   * 返回 `null` = 调用方没给谱号，交给 `placeNotes` 走 C4 兜底。
+   */
+  const resolveClef = (measureIndex: number, offset: number): ClefLike | null => {
+    if (!hasClefInfo) return null;
+    // 起点谱号：clefMap 优先，缺省沿用钢琴惯例（上 treble / 下 bass）。
+    // 谱表归属判定发生在「还不知道该音属于哪个谱表」之前，所以这里用上谱表的
+    // 起点谱号作为基准；下谱表的音会在步进判定里自然落到 down。
+    const startClef = toClefSpec(options.clefMap?.up ?? 'treble');
+    const changes = (options.clefChanges ?? [])
+      .filter(change => change.measureIndex === measureIndex)
+      .map(change => ({ offset: Math.max(0, Math.round(change.offset ?? 0)), clef: change.clef }));
+    const probe: Pick<Measure, 'clef' | 'clefChange' | 'clefChanges'> = {
+      clef: clefSpecValue(startClef),
+      clefChange: undefined,
+      clefChanges: changes.length ? changes : undefined
+    };
+    return effectiveClefAt(probe, offset);
+  };
+
+  const placed = placeNotes(notes, barTicks, ticksPerQuarter, splitMidi, resolveClef);
   const measureCount = Math.max(1, ...placed.map(item => item.measureIndex + 1));
   const ties = tieTargets(notes);
 
@@ -357,8 +425,11 @@ export function bottomLineDiatonic(clef: ClefLike, fifths = 0): number {
 /**
  * `stepOf` 的逆：谱表步进 -> MIDI 音高（竖拖改音高用）。
  *
- * 必须在**音符所在谱表自己的谱号**下反算：同样是「往下拖一个线间距」，低音谱表
- * 得到的是另一组音高（底线 = G2，而不是 E4）。8va/8vb 也一并生效（底线 ±7 个步进）。
+ * 已废弃：真值在 `clefMapping.midiOfStep()`，调用方请直接 import 它。
+ * 保留这个别名只为不破坏既有 import（`EditorGrandStaff.vue` 已改为直接用
+ * `midiOfStep`，新代码不应再引用本函数）。
+ *
+ * @deprecated 用 `clefMapping.midiOfStep(step, clef, fifths)`。
  */
 export function staffStepToMidi(step: number, clef: ClefLike, fifths = 0): number {
   return midiOfStep(step, clef, fifths);

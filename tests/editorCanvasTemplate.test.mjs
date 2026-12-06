@@ -119,12 +119,12 @@ describe('编辑器画布：双谱表模板契约', () => {
 });
 
 describe('编辑器画布：竖拖按谱号反算', () => {
-  it('拖动映射调用 staffStepToMidi(startStep + deltaSteps, clef)', () => {
+  it('拖动映射调用共享 midiOfStep(startStep + deltaSteps, clef)', () => {
     const sfc = read(CANVAS_URL);
     assert.match(
       sfc,
-      /staffStepToMidi\(state\.startStep \+ deltaSteps, state\.clef\)/,
-      '竖拖没有按「起点步进 + 谱号」反算音高'
+      /midiOfStep\(state\.startStep \+ deltaSteps, state\.clef\)/,
+      '竖拖没有按「起点步进 + 有效谱号」走共享映射反算音高'
     );
     // 一个线间距（lineGap/2）= 一个全音阶步进
     assert.match(sfc, /deltaSteps = Math\.round\([\s\S]*?lineGap \/ 2\)/, '步进换算没有用 lineGap/2');

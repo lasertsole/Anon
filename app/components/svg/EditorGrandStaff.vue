@@ -215,7 +215,8 @@
  */
 import { DEFAULT_LAYOUT, layoutScore, mergeGrandStaffSystems } from '@/composables/render/scoreLayout';
 import type { ClefLike } from '@/composables/scoreModel';
-import { editorNotesToScore, fractionToDurationName, staffStepToMidi } from '@/composables/editorScoreBridge';
+import { editorNotesToScore, fractionToDurationName } from '@/composables/editorScoreBridge';
+import { midiOfStep } from '@/composables/render/clefMapping';
 import { computeVoltaSpans } from '@/composables/repeatNavigation';
 import type { NoteDuration, RepeatMark } from '@/composables/score';
 import { useScore } from '@/composables/useScore';
@@ -234,9 +235,39 @@ const { t } = useI18n();
 const props = withDefaults(
   defineProps<{
     clefMap?: { up?: ClefLike; down?: ClefLike };
+    /**
+     * 逐小节谱号（最小谱号入口）。
+     *
+     * 与 Score 的数据结构**完全一致**：`offset` 为 0（或省略）时写进
+     * `Measure.clef`（并成为后续小节的起始谱号），`offset` 在 (0, 小节长度) 内
+     * 写进 `Measure.clefChange` / `Measure.clefChanges`。桥接层负责把它折算成
+     * 真正的 `Measure` 字段，这里只做透传。
+     *
+     * 支持 treble / bass / alto / tenor 四种基谱号，以及 8va（octaveShift: +1）
+     * 与 8vb（octaveShift: -1）变体；常规谱号也可以直接写裸字符串。
+     */
+    measureClefs?: EditorMeasureClef[];
   }>(),
-  { clefMap: () => ({}) }
+  { clefMap: () => ({}), measureClefs: () => [] }
 );
+
+/**
+ * 编辑器侧的「某小节某谱表在某偏移处用什么谱号」。
+ *
+ * 字段与 `editorScoreBridge.BridgeClefChange` 一一对应（`part` + `measureIndex` +
+ * `offset` + `clef`），所以可以直接透传给 `editorNotesToScore`，最终落到
+ * `Measure.clef` / `clefChange` / `clefChanges` —— 与 Score 同一套数据结构。
+ */
+interface EditorMeasureClef {
+  /** 哪个谱表：up = 上（默认 treble），down = 下（默认 bass）。 */
+  part: 'up' | 'down';
+  /** 0-based 小节序号。 */
+  measureIndex: number;
+  /** 小节内偏移（tick）；省略 = 0（小节起点，写进 `Measure.clef`）。 */
+  offset?: number;
+  /** 谱号：裸字符串（treble/bass/alto/tenor）或 `{ kind, octaveShift }`（8va/8vb）。 */
+  clef: ClefLike;
+}
 
 /** 与 ScorePage 完全一致的排版参数（对齐的关键：不是"像"，是同一份常量）。 */
 const lineGap = DEFAULT_LAYOUT.lineGap;
@@ -249,7 +280,12 @@ const width = DEFAULT_LAYOUT.systemWidth;
 const topOffset = lineGap * 11;
 
 /** 派生乐谱：编辑器状态 -> 结构化大谱表。computed，永远是派生值。 */
-const derivedScore = computed(() => editorNotesToScore(notes.value, bpm.value, { clefMap: props.clefMap }));
+const derivedScore = computed(() =>
+  editorNotesToScore(notes.value, bpm.value, {
+    clefMap: props.clefMap,
+    clefChanges: props.measureClefs
+  })
+);
 
 /** 与 ScorePage 相同的排版调用。 */
 const layout = computed(() => layoutScore(derivedScore.value, DEFAULT_LAYOUT));
@@ -520,7 +556,7 @@ function onWindowPointerMove(event: PointerEvent): void {
   // 竖向：一个线间距（lineGap/2）在谱面上是**一个全音阶步进**，不是半音。
   const scale = unitsPerPixel();
   const deltaSteps = Math.round((state.startClientY - event.clientY) / scale / (lineGap / 2));
-  const nextMidi = staffStepToMidi(state.startStep + deltaSteps, state.clef);
+  const nextMidi = midiOfStep(state.startStep + deltaSteps, state.clef);
   const clamped = Math.max(0, Math.min(127, nextMidi));
   if (clamped !== state.lastMidi) {
     state.lastMidi = clamped;
