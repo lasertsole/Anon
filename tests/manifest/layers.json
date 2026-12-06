@@ -12,6 +12,7 @@
         "tests/clefGeometryCClef.test.mjs",
         "tests/clefLayoutBoundary.test.mjs",
         "tests/clefMapping.test.mjs",
+        "tests/clefMappingDelegation.test.mjs",
         "tests/dynamics.test.mjs",
         "tests/dynamicTextStem.test.mjs",
         "tests/dynamicsSnapshot.test.mjs",
