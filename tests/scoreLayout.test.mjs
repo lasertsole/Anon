@@ -127,4 +127,57 @@ describe('小节横向排版', () => {
       .filter(event => event.event.kind === 'rest');
     assert.ok(rests.length > 0, '前 8 小节没有任何休止符被排版');
   });
+
+  it('大行间距与高低音谱表间距一致（用户明确要求等宽）', () => {
+    const staffHeight = DEFAULT_LAYOUT.lineGap * 4;
+    const layout = layoutScore(score, DEFAULT_LAYOUT);
+    const systemGap = layout.systemHeight - staffHeight * 2 - DEFAULT_LAYOUT.staffGap;
+    assert.equal(systemGap, DEFAULT_LAYOUT.staffGap, 'systemGap 应等于 staffGap');
+    // 仍要大于高音谱号墨迹高出第五线的 1.96 个线间距，避免下一行谱号顶到上一行
+    assert.ok(systemGap > DEFAULT_LAYOUT.lineGap * 1.96, '系统间距太小，谱号会顶到上一系统');
+
+    // 真实排版：上一系统低音谱表底线 -> 下一系统高音谱表顶线
+    const systems = layout.systems.up;
+    for (let index = 1; index < systems.length; index += 1) {
+      const previous = systems[index - 1];
+      const current = systems[index];
+      const betweenSystems = current.staffLines.upper[0] - previous.staffLines.lower[4];
+      const betweenStaves = current.staffLines.lower[0] - current.staffLines.upper[4];
+      assert.ok(
+        Math.abs(betweenSystems - betweenStaves) < 1e-9,
+        `第 ${index} 与 ${index + 1} 行间距 ${betweenSystems} ≠ 谱表间距 ${betweenStaves}`
+      );
+    }
+  });
+
+  it('分页切分：无空白页、无系统重叠、末页非空', () => {
+    const layout = layoutScore(score, DEFAULT_LAYOUT);
+    const systems = layout.systems.up;
+    const perPage = 4;
+    const pages = [];
+    for (let from = 0; from < systems.length; from += perPage) pages.push(systems.slice(from, from + perPage));
+
+    assert.equal(pages.length, 14, '53 个系统按 4 行一页应为 14 页');
+    for (const [index, page] of pages.entries()) {
+      assert.ok(page.length > 0, `第 ${index + 1} 页是空白页`);
+      for (let i = 1; i < page.length; i += 1) {
+        const distance = page[i].y - page[i - 1].y;
+        assert.ok(
+          Math.abs(distance - layout.systemHeight) < 1e-9,
+          `第 ${index + 1} 页系统重叠或错位：间距 ${distance}，应为 ${layout.systemHeight}`
+        );
+      }
+    }
+    assert.equal(pages[pages.length - 1].length, 1, '末页应有的 1 个系统丢了');
+
+    // 每一页的 viewBox 高度只随系统数变化；满页高度一致，翻页不会缩放跳变。
+    const lineGap = DEFAULT_LAYOUT.lineGap;
+    const topOffset = lineGap * 11;
+    const fullPageHeights = pages
+      .filter(page => page.length === perPage)
+      .map(page => page.length * layout.systemHeight + lineGap * 3 + topOffset);
+    for (const height of fullPageHeights) {
+      assert.ok(Math.abs(height - fullPageHeights[0]) < 1e-9, '满页 viewBox 高度不一致');
+    }
+  });
 });

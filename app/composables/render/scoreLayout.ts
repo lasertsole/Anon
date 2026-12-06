@@ -446,11 +446,12 @@ export function layoutPart(
   const staffHeight = options.lineGap * 4;
   const lineGap = options.lineGap;
   /**
-   * 行与行之间的额外间距（单位：线间距）。高音谱号的墨迹顶在第五条线**之上**约
-   * 1.96 个线间距（见 clefGeometry），所以行间距必须大于这个数，否则上一行谱表的
-   * 底线会被下一行的谱号顶到。取 3.2 留出约 1.2 个线间距的呼吸。
+   * 行与行之间的额外间距。按用户要求与高低音谱表间距（staffGap）保持一致，
+   * 这样相邻大行之间的空白和两谱表之间的空白视觉上等宽。
+   * 该值（7 个线间距）仍远大于高音谱号墨迹高出第五线的 1.96 个线间距，
+   * 不会出现下一行谱号顶到上一行谱表底线的情况。
    */
-  const systemGap = options.lineGap * 3.2;
+  const systemGap = options.staffGap;
   const systemHeight = staffHeight * 2 + options.staffGap + systemGap;
   /**
    * 小节中途换谱号图形的占位宽度：必须是**谱号墨迹宽度**再加上一点空隙。
@@ -654,7 +655,7 @@ export function layoutScore(score: Score, options: LayoutOptions = DEFAULT_LAYOU
 
   return {
     systems: { up: upperSystems, down: lowerSystems },
-    systemHeight: options.lineGap * 4 * 2 + options.staffGap + options.lineGap * 3.2,
+    systemHeight: options.lineGap * 4 * 2 + options.staffGap * 2,
     clefs: { up: upper.clef, down: lower.clef }
   };
 }
