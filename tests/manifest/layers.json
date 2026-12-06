@@ -9,6 +9,7 @@
         "tests/audioLifecycle.test.mjs",
         "tests/beaming.test.mjs",
         "tests/clefAnchors.test.mjs",
+        "tests/clefGeometryCClef.test.mjs",
         "tests/clefLayoutBoundary.test.mjs",
         "tests/clefMapping.test.mjs",
         "tests/dynamics.test.mjs",
