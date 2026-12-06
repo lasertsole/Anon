@@ -4,9 +4,29 @@
       <button
         class="toolbar__btn"
         data-test="score-play"
+        :disabled="isTabView"
         @click="toggle">
         {{ isPlaying ? t('player.stop') : t('player.play') }}
       </button>
+      <!-- 视图切换：钢琴大谱表 / 吉他六线谱（两套渲染完全独立） -->
+      <div
+        class="toolbar__switch"
+        role="group">
+        <button
+          class="toolbar__btn"
+          :class="{ 'is-active': !isTabView }"
+          data-test="score-view-piano"
+          @click="showPiano">
+          {{ t('tab.pianoView') }}
+        </button>
+        <button
+          class="toolbar__btn"
+          :class="{ 'is-active': isTabView }"
+          data-test="score-view-tab"
+          @click="showTab">
+          {{ t('tab.guitarView') }}
+        </button>
+      </div>
       <span class="toolbar__item">{{ tempoLabel }}</span>
       <span class="toolbar__item">{{ t('scorePage.bars', { count: measureTotal }) }}</span>
       <span class="toolbar__item">{{ t('scorePage.dynamics', { count: dynamicMarkCount }) }}</span>
@@ -103,6 +123,15 @@
       class="hint hint--error">
       {{ t(feedback.key) }}
     </p>
+    <!-- 吉他谱：独立的六线谱页，与钢琴大谱表互不干扰（排在前面，切到吉他视图时优先生效） -->
+    <div
+      v-else-if="isTabView && tabScore"
+      class="paper">
+      <SvgTabPage
+        :score="tabScore"
+        :from-system="(page - 1) * systemsPerPage"
+        :systems-per-page="systemsPerPage" />
+    </div>
     <div
       v-else-if="score"
       class="paper">
@@ -113,6 +142,13 @@
         :dynamics="dynamicPlacements"
         :highlighted="highlighted" />
     </div>
+    <!-- 吉他谱的最简录入口（选弦 / 品位 / 拍位，落到 tabModel.addTabFret） -->
+    <DomTabEditor
+      v-if="isTabView && tabScore"
+      :score="tabScore"
+      :measure-index="(page - 1) * measuresPerPage"
+      @add="onTabAdd"
+      @remove="onTabRemove" />
   </div>
 </template>
 
@@ -145,6 +181,13 @@ import { createDynamicShape, countDynamicMarks, type DynamicMarkFile } from '@/c
 import { useTonePlayback } from '@/composables/audio/useTonePlayback';
 import { measureTimings } from '@/composables/scoreTimeline';
 import { initialBpm, type Score } from '@/composables/scoreModel';
+import {
+  addTabFret,
+  createDemoTabScore,
+  removeTabNote,
+  type TabScore,
+  type TabString
+} from '@/composables/tab/tabModel';
 import {
   buildScoreFileName,
   createConcertScoreFile,
@@ -188,6 +231,17 @@ interface Feedback {
 
 const feedback = ref<Feedback>({ kind: 'loading', key: 'scorePage.loading' });
 const score = ref<Score | null>(null);
+
+/**
+ * 视图模式：钢琴大谱表 / 吉他六线谱。
+ *
+ * 两套数据互斥地挂在同一个页面上，但**钢琴谱的加载、排版、播放状态完全不重构**：
+ * 切到吉他视图只是换一个渲染组件，`score` / `plan` / `page` 原样保留，切回来即恢复。
+ */
+const viewMode = ref<'piano' | 'tab'>('piano');
+const isTabView = computed(() => viewMode.value === 'tab');
+/** 吉他谱（懒初始化：第一次切到吉他视图时装入示例数据）。 */
+const tabScore = ref<TabScore | null>(null);
 const plan = ref<PlaybackPlan | null>(null);
 const page = ref(1);
 const dynamicPlacements = ref<Array<{ tick: number; text: string; part?: 'up' | 'down' }>>([]);
@@ -215,10 +269,17 @@ const noticeText = computed<string>(() =>
   noticeKind.value === 'idle' ? '' : t(feedback.value.key, feedback.value.params ?? {})
 );
 
-const measureTotal = computed(() => score.value?.parts[0]?.measures.length ?? 0);
+/** 当前视图的小节总数（钢琴谱 / 吉他谱各自一套，分页因此各算各的）。 */
+const measureTotal = computed(() =>
+  isTabView.value ? (tabScore.value?.staves[0]?.measures.length ?? 0) : (score.value?.parts[0]?.measures.length ?? 0)
+);
 const totalPages = computed(() => Math.max(1, Math.ceil(measureTotal.value / measuresPerPage)));
 const tempoLabel = computed(() => {
-  const bpm = score.value ? initialBpm(score.value) : 0;
+  const bpm = isTabView.value
+    ? bpmOfTempoMap(tabScore.value?.tempoMap ?? [])
+    : score.value
+      ? initialBpm(score.value)
+      : 0;
   return `♩=${bpm.toFixed(0)}`;
 });
 const highlighted = computed<string[]>(() => (currentEventId.value ? [currentEventId.value] : []));
@@ -337,6 +398,43 @@ function saveCurrentFile(): void {
     : { kind: 'save-error', key: 'scorePage.saveFailed' };
 }
 
+/** tempo map -> BPM（吉他谱没有 `initialBpm` 的 Part 结构，直接按第一项换算）。 */
+function bpmOfTempoMap(tempoMap: Array<{ usPerQuarter: number }>): number {
+  const first = tempoMap[0];
+  return first && first.usPerQuarter > 0 ? 60_000_000 / first.usPerQuarter : 0;
+}
+
+/** 切回钢琴谱：吉他谱的状态原样保留，切回来还能继续编辑。 */
+function showPiano(): void {
+  viewMode.value = 'piano';
+  page.value = Math.min(page.value, totalPages.value);
+}
+
+/** 切到吉他谱：第一次进入时装示例数据（不含网络请求，纯本地）。 */
+function showTab(): void {
+  if (!tabScore.value) tabScore.value = createDemoTabScore();
+  viewMode.value = 'tab';
+  page.value = Math.min(page.value, totalPages.value);
+}
+
+/** 录入一个品位数字（同拍位自动并成和弦，见 tabModel.addTabFret）。 */
+function onTabAdd(payload: {
+  measureIndex: number;
+  string: TabString;
+  fret: number;
+  offset: number;
+  duration: { num: number; den: number };
+}): void {
+  if (!tabScore.value) return;
+  tabScore.value = addTabFret(tabScore.value, payload);
+}
+
+/** 删除当前小节里的一个事件。 */
+function onTabRemove(payload: { measureIndex: number; noteId: string }): void {
+  if (!tabScore.value) return;
+  tabScore.value = removeTabNote(tabScore.value, payload.measureIndex, payload.noteId);
+}
+
 onMounted(async () => {
   const query = route.query.file;
   const requested = Array.isArray(query) ? query[0] : query;
@@ -373,6 +471,7 @@ onMounted(async () => {
 
 /** 播放 / 停止。播放从当前页的第一个小节开始，方便对照谱面听。 */
 function toggle(): void {
+  if (isTabView.value) return;
   if (isPlaying.value) {
     stop();
     return;
@@ -482,6 +581,18 @@ watch(activeMeasure, measure => {
 
   &__spacer {
     flex: 1;
+  }
+
+  // 钢琴谱 / 吉他谱视图切换：同一工具栏里的分段按钮
+  &__switch {
+    display: inline-flex;
+    gap: 0.25rem;
+
+    .is-active {
+      border-color: #1971c2;
+      background: #1971c2;
+      color: #fff;
+    }
   }
 }
 

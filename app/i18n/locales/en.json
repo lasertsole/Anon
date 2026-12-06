@@ -150,5 +150,18 @@
     "tabKeyboard": "Keyboard",
     "open": "Open editing tools",
     "close": "Close editing tools"
+  },
+  "tab": {
+    "aria": "Tablature starting at system {from}",
+    "pianoView": "Piano",
+    "guitarView": "Guitar",
+    "measure": "Bar",
+    "string": "String",
+    "fret": "Fret",
+    "beat": "Beat",
+    "add": "Add",
+    "remove": "Remove",
+    "empty": "No notes in this bar yet",
+    "hint": "Pick a string and fret, then Add. Same beat merges into a chord."
   }
 }

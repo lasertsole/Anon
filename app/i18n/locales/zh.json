@@ -150,5 +150,18 @@
     "tabKeyboard": "键盘",
     "open": "展开编辑工具",
     "close": "收起编辑工具"
+  },
+  "tab": {
+    "aria": "从第 {from} 个系统开始的六线谱",
+    "pianoView": "钢琴谱",
+    "guitarView": "吉他谱",
+    "measure": "小节",
+    "string": "弦",
+    "fret": "品位",
+    "beat": "拍位",
+    "add": "录入",
+    "remove": "删除",
+    "empty": "本小节还没有音符",
+    "hint": "选弦与品位后点录入；同一拍位会合并成和弦"
   }
 }

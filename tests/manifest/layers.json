@@ -23,6 +23,7 @@
         "tests/scoreModel.test.mjs",
         "tests/staffConfig.test.mjs",
         "tests/sustainPedal.test.mjs",
+        "tests/tabLayout.test.mjs",
         "tests/toneSamples.test.mjs",
         "tests/useScore.test.mjs"
       ],
