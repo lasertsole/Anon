@@ -104,20 +104,31 @@
            按给定的宽高（相等，所以不变形）铺开，而不是被 `meet` 按窄的一边缩小。 -->
       <image
         v-if="system.showsClef"
-        :href="clefUrl(system.clefs.upper)"
-        :x="clefX(system.clefs.upper, headerWidth + lineGap * 0.75)"
-        :y="clefY(system.clefs.upper, system.staffLines.upper)"
-        :width="clefSize(system.clefs.upper)"
-        :height="clefSize(system.clefs.upper)"
+        :href="clefUrl(system.clefSpecs.upper)"
+        :x="clefX(system.clefSpecs.upper, headerWidth + lineGap * 0.75)"
+        :y="clefY(system.clefSpecs.upper, system.staffLines.upper)"
+        :width="clefSize(system.clefSpecs.upper)"
+        :height="clefSize(system.clefSpecs.upper)"
         preserveAspectRatio="none" />
       <image
         v-if="system.showsClef"
-        :href="clefUrl(system.clefs.lower)"
-        :x="clefX(system.clefs.lower, headerWidth + lineGap * 0.75)"
-        :y="clefY(system.clefs.lower, system.staffLines.lower)"
-        :width="clefSize(system.clefs.lower)"
-        :height="clefSize(system.clefs.lower)"
+        :href="clefUrl(system.clefSpecs.lower)"
+        :x="clefX(system.clefSpecs.lower, headerWidth + lineGap * 0.75)"
+        :y="clefY(system.clefSpecs.lower, system.staffLines.lower)"
+        :width="clefSize(system.clefSpecs.lower)"
+        :height="clefSize(system.clefSpecs.lower)"
         preserveAspectRatio="none" />
+
+      <!-- 八度谱号的小 8：8va 在谱号上方，8vb 在下方（字形本身与基谱号相同） -->
+      <text
+        v-for="(mark, markIndex) in octaveMarksOf(system)"
+        :key="`clef8-${system.index}-${markIndex}`"
+        :x="mark.x"
+        :y="mark.y"
+        class="glyph clef-octave"
+        :font-size="lineGap * 1.15">
+        {{ mark.text }}
+      </text>
 
       <!-- 调号（3 个降号，上下谱表各写一次） -->
       <template
@@ -158,16 +169,27 @@
       <g
         v-for="measure in system.measures"
         :key="`m-${measure.index}`">
-        <!-- 小节中途 / 小节起点的换谱号 -->
+        <!-- 小节中途 / 小节起点的换谱号（谱号图形 + 需要时的小 8） -->
         <image
           v-for="(glyph, glyphIndex) in measure.clefGlyphs"
           :key="`clef-${measure.index}-${glyphIndex}`"
-          :href="clefUrl(glyph.clef)"
-          :x="clefX(glyph.clef, glyph.x)"
-          :y="clefY(glyph.clef, system.staffLines[glyph.staff === 1 ? 'lower' : 'upper'])"
-          :width="clefSize(glyph.clef)"
-          :height="clefSize(glyph.clef)"
+          :href="clefUrl(glyph.clefSpec)"
+          :x="clefX(glyph.clefSpec, glyph.x)"
+          :y="clefY(glyph.clefSpec, system.staffLines[glyph.staff === 1 ? 'lower' : 'upper'])"
+          :width="clefSize(glyph.clefSpec)"
+          :height="clefSize(glyph.clefSpec)"
           preserveAspectRatio="none" />
+        <template
+          v-for="(mark, markIndex) in octaveMarksOfGlyph(glyph, system)"
+          :key="`clef8-${measure.index}-${glyphIndex}-${markIndex}`">
+          <text
+            :x="mark.x"
+            :y="mark.y"
+            class="glyph clef-octave"
+            :font-size="lineGap * 1.15">
+            {{ mark.text }}
+          </text>
+        </template>
         <line
           :x1="measure.barlineX"
           :x2="measure.barlineX"
@@ -312,7 +334,7 @@
                   v-for="(grace, graceIndex) in placement.event.grace.pitches"
                   :key="`grace-${placement.event.id}-${graceIndex}`"
                   :cx="placement.x - lineGap * (1.9 + graceIndex * 1.15)"
-                  :cy="staffY(placement.staff, stepOfMidi(grace.midi, placement.staff), system)"
+                  :cy="staffY(placement.staff, stepOfMidi(grace.midi, placement), system)"
                   :rx="lineGap * GRACE_NOTEHEAD_RX_RATIO"
                   :ry="lineGap * GRACE_NOTEHEAD_RY_RATIO"
                   fill="#000" />
@@ -364,6 +386,7 @@
  */
 import trebleClefUrl from '@/assets/images/treble_clef.svg?url';
 import bassClefUrl from '@/assets/images/bass_clef.svg?url';
+import cClefUrl from '@/assets/images/c_clef.svg?url';
 import {
   DEFAULT_LAYOUT,
   betweenStavesDynamicY,
@@ -373,9 +396,9 @@ import {
   type GrandStaffSystem,
   type SystemPlacement
 } from '@/composables/render/scoreLayout';
-import { noteSymbol, type NoteEvent, type Score, type TupletMark } from '@/composables/scoreModel';
-import { staffStep } from '@/composables/render/scoreLayout';
-import { clefAnchorLineIndex, clefBox, clefBoxHeight, type ClefKind } from '@/composables/render/clefGeometry';
+import { noteSymbol, type ClefLike, type NoteEvent, type Score, type TupletMark } from '@/composables/scoreModel';
+import { clefAnchorLineIndex, clefBox, clefBoxHeight } from '@/composables/render/clefGeometry';
+import { glyphKindOf, keySignatureSteps, octaveMarkOf, stepOf } from '@/composables/render/clefMapping';
 import {
   GRACE_NOTEHEAD_RX_RATIO,
   GRACE_NOTEHEAD_RY_RATIO,
@@ -408,34 +431,102 @@ const { t } = useI18n();
 
 const trebleClef = trebleClefUrl;
 const bassClef = bassClefUrl;
+const cClef = cClefUrl;
 
-/** 谱号 -> SVG 资源（本曲只用 treble / bass）。 */
-function clefUrl(clef: string): string {
-  return clef === 'bass' ? bassClef : trebleClef;
+/**
+ * 谱号 -> SVG 资源。
+ *
+ * 四种基谱号都要有自己的字形：以前这里只判断 `clef === 'bass'`，其余一律回退高音
+ * 谱号，于是 alto / tenor 会被画成高音谱号（位置还按 C 谱号的锚点算），`clefGeometry`
+ * 那边更是直接 `undefined`。现在按 `glyphKindOf` 分发，未知值才回退高音谱号。
+ *
+ * 8va / 8vb 与基谱号**同形**（只是旁边多一个小 8），所以这里先归一到字形种类。
+ */
+function clefUrl(clef: ClefLike): string {
+  const kind = glyphKindOf(clef);
+  if (kind === 'bass') return bassClef;
+  if (kind === 'alto' || kind === 'tenor') return cClef;
+  return trebleClef;
 }
 
 /**
  * 谱号图形高度（= 宽度，正方形 viewBox 不能拉变形）。
  *
- * 尺寸不是拍脑袋的：高音谱号墨迹 7.57 个线间距、低音谱号两圆点间距 1 个线间距，
- * 都由 `clefGeometry` 从原谱 PDF 与 SVG path 反算出来。
+ * 尺寸不是拍脑袋的：高音谱号墨迹 7.57 个线间距、低音谱号两圆点间距 1 个线间距、
+ * C 谱号墨迹 4.6 个线间距，都由 `clefGeometry` 从原谱 PDF 与 SVG path 反算出来。
  */
-function clefSize(clef: string): number {
-  return clefBoxHeight(clef as ClefKind, lineGap.value);
+function clefSize(clef: ClefLike): number {
+  return clefBoxHeight(glyphKindOf(clef), lineGap.value);
 }
 
 /** 把谱号**墨迹**左边缘放到 `inkLeftX`，返回 `<image>` 的 x（正方形 viewBox 左侧有空白）。 */
-function clefX(clef: string, inkLeftX: number): number {
-  return clefBox(clef as ClefKind, lineGap.value, 0, inkLeftX).x;
+function clefX(clef: ClefLike, inkLeftX: number): number {
+  return clefBox(glyphKindOf(clef), lineGap.value, 0, inkLeftX).x;
 }
 
 /**
- * 谱号盒子的 y：使锚点（高音 = 螺旋中心、低音 = 两圆点中点）精确落在
- * 该谱表对应的线上（高音 = 从下往上第二条线，低音 = 从下往上第四条线）。
+ * 谱号盒子的 y：使锚点精确落在该谱表对应的线上
+ * （高音 = 螺旋中心压 G 线、低音 = 两圆点中点压 F 线、C 谱号 = 中臂尖点压 C 线）。
  */
-function clefY(clef: string, staffLines: number[]): number {
-  const target = staffLines[clefAnchorLineIndex(clef as ClefKind)]!;
-  return clefBox(clef as ClefKind, lineGap.value, target, 0).y;
+function clefY(clef: ClefLike, staffLines: number[]): number {
+  const kind = glyphKindOf(clef);
+  const target = staffLines[clefAnchorLineIndex(kind)]!;
+  return clefBox(kind, lineGap.value, target, 0).y;
+}
+
+/**
+ * 八度谱号的小 8 标记（8va 画在谱号上方、8vb 画在下方）。
+ *
+ * 位置跟着**谱号盒子**走：x 取谱号墨迹右缘再留一点空隙，y 在盒子上/下沿外面半个
+ * 线间距，这样无论哪个谱号、哪个锚点都不会和谱号本体或谱线撞上。
+ */
+function octaveMark(
+  clef: ClefLike,
+  staffLines: number[],
+  inkLeftX: number
+): { x: number; y: number; text: string } | null {
+  const mark = octaveMarkOf(clef);
+  if (!mark) return null;
+  const kind = glyphKindOf(clef);
+  const box = clefBox(kind, lineGap.value, staffLines[clefAnchorLineIndex(kind)]!, inkLeftX);
+  const up = mark === '8va';
+  return {
+    x: box.inkRight + lineGap.value * 0.15,
+    y: up ? box.inkTop - lineGap.value * 0.35 : box.inkBottom + lineGap.value * 1.05,
+    text: '8'
+  };
+}
+
+/**
+ * 行首两个谱号的小 8 标记（没有八度偏移就不产出）。
+ *
+ * 模板里不能写 TS 的非空断言，所以这里统一返回数组：`v-for` 天然跳过空数组。
+ */
+function octaveMarksOf(system: Pick<SystemPlacement, 'staffLines' | 'clefSpecs'>): Array<{
+  x: number;
+  y: number;
+  text: string;
+}> {
+  const out: Array<{ x: number; y: number; text: string }> = [];
+  for (const staff of ['upper', 'lower'] as const) {
+    const mark = octaveMark(
+      system.clefSpecs[staff],
+      system.staffLines[staff],
+      headerWidth.value + lineGap.value * 0.75
+    );
+    if (mark) out.push(mark);
+  }
+  return out;
+}
+
+/** 小节内换谱号图形的小 8 标记（跟着该图形的 x 走）。 */
+function octaveMarksOfGlyph(
+  glyph: { clefSpec: ClefLike; x: number; staff?: number },
+  system: Pick<SystemPlacement, 'staffLines'>
+): Array<{ x: number; y: number; text: string }> {
+  const lines = system.staffLines[glyph.staff === 1 ? 'lower' : 'upper'];
+  const mark = octaveMark(glyph.clefSpec, lines, glyph.x);
+  return mark ? [mark] : [];
 }
 
 const layout = computed(() => layoutScore(props.score, DEFAULT_LAYOUT));
@@ -565,11 +656,16 @@ function beamSegments(
   return out;
 }
 
-/** 音高 -> 步进（用于装饰音）。 */
-function stepOfMidi(midi: number, staff: number): number {
-  const clef = staff === 0 ? layout.value.clefs.up : layout.value.clefs.down;
-  const fifths = props.score.parts[staff === 0 ? 0 : 1]?.measures[0]?.keySignature ?? 0;
-  return staffStep(midi, clef, fifths);
+/**
+ * 音高 -> 步进（装饰音用）。
+ *
+ * 必须用**这个事件自己的有效谱号**（`placement.clefSpec`）：以前这里取的是
+ * `layout.clefs.up/down`（声部**初始**谱号），小节中途换谱号之后，装饰音的符头会
+ * 按旧谱号定位，和主音符错开若干线/间。8va/8vb 也在 `clefSpec` 里，同样不会再错。
+ */
+function stepOfMidi(midi: number, placement: EventPlacement): number {
+  const fifths = props.score.parts[placement.staff === 0 ? 0 : 1]?.measures[0]?.keySignature ?? 0;
+  return stepOf(midi, placement.clefSpec, fifths);
 }
 
 /** 时值 -> 符头 / 符尾信息。 */
@@ -599,37 +695,26 @@ function tupletNumber(tuplet: TupletMark): string {
 }
 
 /**
- * 调号：按谱号在正确的线/间上排列升降号。
+ * 调号：按**本系统实际生效的谱号**在正确的线/间上排列升降号。
  *
- * 降号顺序 B E A D G C F，升号顺序 F C G D A E B；每个谱号有自己的一套
- * 标准位置（高音谱表第一个降号在第三线 B4，低音谱表在第二线 B2）。
+ * 位置表的唯一来源是 `clefMapping.keySignatureSteps()`：
+ *  - treble / bass 用与原谱 PDF 对位校准过的固定表（改动会直接破坏可见谱面）；
+ *  - alto / tenor 由 treble 表按「底线差」整体平移得到（与 `stepOf` 同一套全音阶表）；
+ *  - 8va / 8vb 再整体减 / 加 7 个步进，方向与 `stepOf` 的八度偏移一致。
  */
-const FLAT_STEPS: Record<'treble' | 'bass', number[]> = {
-  // B  E  A  D  G  C  F
-  treble: [4, 7, 3, 6, 2, 5, 1],
-  bass: [2, 5, 1, 4, 0, 3, -1]
-};
-const SHARP_STEPS: Record<'treble' | 'bass', number[]> = {
-  // F  C  G  D  A  E  B
-  treble: [8, 5, 9, 6, 3, 7, 4],
-  bass: [6, 3, 7, 4, 1, 5, 2]
-};
-
 function keySignatureGlyphs(system: SystemPlacement): Array<{ y: number; column: number; char: string }> {
   const fifths = system.keySignature;
   if (fifths === 0) return [];
   const count = Math.min(7, Math.abs(fifths));
-  const table = fifths > 0 ? SHARP_STEPS : FLAT_STEPS;
   const char = fifths > 0 ? '♯' : '♭';
   const out: Array<{ y: number; column: number; char: string }> = [];
   for (let staff = 0; staff < 2; staff += 1) {
     // 换谱号后行首的调号必须按本系统实际的谱号排位置（低音谱号的高音谱表是真实存在的）
-    const clef = staff === 0 ? system.clefs.upper : system.clefs.lower;
-    const column = clef === 'bass' ? table.bass : table.treble;
-    for (let index = 0; index < count; index += 1) {
-      const step = column[index] ?? 0;
+    const clef = staff === 0 ? system.clefSpecs.upper : system.clefSpecs.lower;
+    const steps = keySignatureSteps(clef, fifths, count);
+    for (let index = 0; index < steps.length; index += 1) {
       out.push({
-        y: staffY(staff, step, system) + lineGap.value * 0.72,
+        y: staffY(staff, steps[index]!, system) + lineGap.value * 0.72,
         column: index,
         char
       });

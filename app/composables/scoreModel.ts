@@ -107,8 +107,47 @@ export interface Pitch {
 /** 演奏法 / 力度重音标记。 */
 export type Articulation = 'staccato' | 'accent' | 'tenuto' | 'fermata' | 'trill';
 
-/** 谱号。本曲只用到 treble / bass，另两种留给通用性。 */
+/**
+ * 谱号**种类**（字形种类）。
+ *
+ * 常规钢琴谱只用到 treble / bass；alto / tenor 是 C 谱号的两个合法锚点（中提琴、
+ * 大提琴/长号），本模型允许它们出现在任何声部的任何小节。
+ */
 export type Clef = 'treble' | 'bass' | 'alto' | 'tenor';
+
+/** 与 {@link Clef} 同义的具名别名（谱号映射模块与渲染层用它强调「只是字形种类」）。 */
+export type ClefKind = Clef;
+
+/** 八度偏移：8va = +1（实际音高比谱面高八度）、8vb = -1、0 = 常规谱号。 */
+export type OctaveShift = 1 | 0 | -1;
+
+/**
+ * 一个谱号 = 基谱号种类 + 可选八度偏移。
+ *
+ * 为什么不是「8va 作为一种新谱号种类」：8va 的**字形**与基谱号完全相同，变的只是
+ * 同一个音在谱表上的纵向位置（±7 个全音阶步进）。把两件事拆成两个字段之后，
+ * 字形选择（glyphKindOf）与位置换算（stepOf）各自只有一个真值来源。
+ */
+export interface ClefSpec {
+  readonly kind: ClefKind;
+  /** 省略 = 0（常规谱号）。 */
+  readonly octaveShift?: OctaveShift;
+}
+
+/**
+ * 谱号的**兼容入口**：裸谱号名（旧数据 / 旧调用）或 {@link ClefSpec}。
+ *
+ * 所有消费方都应先过 `clefMapping.toClefSpec()` 再算账，不要在别处手写
+ * `typeof clef === 'string' ? ... : ...`。
+ */
+export type ClefLike = ClefKind | ClefSpec;
+
+/** 一次换谱号（小节内某个 tick 起生效）。 */
+export interface ClefChangeMark {
+  /** 相对小节起点的 tick 偏移。 */
+  offset: number;
+  clef: ClefLike;
+}
 
 /** 装饰音组（不占主时值，播放时抢占前一音的时间）。 */
 export interface GraceGroup {
@@ -187,10 +226,23 @@ export interface Measure {
   keySignature: number;
   /** 拍号。 */
   timeSignature: TimeSignature;
-  /** 本小节起始处的谱号。 */
-  clef: Clef;
-  /** 小节中途换谱号（换在第几 tick / 换成什么谱号）。 */
-  clefChange?: { offset: number; clef: Clef };
+  /**
+   * 本小节起始处的谱号。
+   *
+   * 类型是 {@link ClefLike}：旧数据写裸字符串 `"bass"`，需要八度谱号时写
+   * `{ "kind": "bass", "octaveShift": 1 }`（或 `"bass+8"`），两条入口在
+   * `clefMapping.toClefSpec()` 里统一。
+   */
+  clef: ClefLike;
+  /**
+   * 小节中途换谱号（换在第几 tick / 换成什么谱号）。
+   *
+   * 旧字段，等价于 `clefChanges` 只有一项时的写法；两者同时存在时按 `clefChanges`
+   * 处理（单项的 `clefChange` 仍会被读到，见 `clefMapping.measureClefChanges`）。
+   */
+  clefChange?: ClefChangeMark;
+  /** 一小节内换多次谱号（按 offset 升序；同一 offset 后面的覆盖前面的）。 */
+  clefChanges?: ClefChangeMark[];
   /** 本小节内的力度记号。 */
   dynamics?: DynamicMark[];
   /** 右小节线类型。 */
@@ -202,8 +254,8 @@ export interface Measure {
 /** 一个声部（本曲 = 一只手的谱表）。 */
 export interface Part {
   id: 'up' | 'down';
-  /** 起始谱号。 */
-  clef: Clef;
+  /** 起始谱号（可以是八度谱号，例如低音 8vb）。 */
+  clef: ClefLike;
   measures: Measure[];
 }
 

@@ -24,6 +24,9 @@ import {
 import type {
   Articulation,
   Clef,
+  ClefChangeMark,
+  ClefLike,
+  ClefSpec,
   DynamicMark,
   Fraction,
   Measure,
@@ -34,6 +37,7 @@ import type {
   TimeSignature
 } from './scoreModel.ts';
 import { initialBpm, measureCount } from './scoreModel.ts';
+import { normalizeOctaveShift } from './render/clefMapping.ts';
 import type { DynamicMarkFile, DynamicMarkInput } from './dynamics.ts';
 import {
   MAX_FRET,
@@ -499,6 +503,39 @@ function canonTimeSignature(raw: unknown, path: string): TimeSignature {
   };
 }
 
+/**
+ * 规范化一个谱号（`ClefLike`：裸谱号名或 `{ kind, octaveShift }`）。
+ *
+ * 数据层允许两种写法（见 `scoreModel.ClefLike`）：常规谱号写裸字符串，八度谱号
+ * （`\clef "treble^8"`）写对象。`lyNotation.applyClefMarks` 通过 `clefSpecValue`
+ * 产出的正是这两种形态，所以这里必须同时接受，否则八度谱号在存盘/读回时会被拒。
+ */
+function canonClefLike(raw: unknown, path: string): ClefLike {
+  const code = SCORE_FILE_ERROR.scoreInvalid;
+  if (typeof raw === 'string') return asEnum(raw, CLEFS, code, path);
+  const node = asRecord(raw, code, path);
+  const clef: ClefSpec = {
+    kind: asEnum(node.kind, CLEFS, code, `${path}.kind`),
+    octaveShift: normalizeOctaveShift(node.octaveShift)
+  };
+  return clef;
+}
+
+/**
+ * 规范化一次换谱号（`{ offset, clef }`）。
+ *
+ * `clefChange`（单项）与 `clefChanges`（数组）共用这一份校验，避免两条入口
+ * 各写一遍 offset / clef 的范围判断而漂移。
+ */
+function canonClefChange(raw: unknown, path: string): ClefChangeMark {
+  const code = SCORE_FILE_ERROR.scoreInvalid;
+  const node = asRecord(raw, code, path);
+  return {
+    offset: asInt(node.offset, code, `${path}.offset`, 0),
+    clef: canonClefLike(node.clef, `${path}.clef`)
+  };
+}
+
 /** 规范化一个小节。 */
 function canonMeasure(raw: unknown, path: string): Measure {
   const code = SCORE_FILE_ERROR.scoreInvalid;
@@ -514,15 +551,17 @@ function canonMeasure(raw: unknown, path: string): Measure {
     events,
     keySignature: asInt(node.keySignature, code, `${path}.keySignature`, -7, 7),
     timeSignature: canonTimeSignature(node.timeSignature, `${path}.timeSignature`),
-    clef: asEnum(node.clef, CLEFS, code, `${path}.clef`),
+    clef: canonClefLike(node.clef, `${path}.clef`),
     lengthTicks: asInt(node.lengthTicks, code, `${path}.lengthTicks`, 1)
   };
   if (node.clefChange !== undefined) {
-    const clefChange = asRecord(node.clefChange, code, `${path}.clefChange`);
-    measure.clefChange = {
-      offset: asInt(clefChange.offset, code, `${path}.clefChange.offset`, 0),
-      clef: asEnum(clefChange.clef, CLEFS, code, `${path}.clefChange.clef`)
-    };
+    measure.clefChange = canonClefChange(node.clefChange, `${path}.clefChange`);
+  }
+  // 一小节内换多次谱号：`clefChanges` 是 `clefChange` 的数组形态。
+  // 少了这一段，`lyNotation.applyClefMarks` 写出的多换谱号小节在存盘/读回时会被静默丢掉。
+  if (node.clefChanges !== undefined) {
+    const items = asArray(node.clefChanges, code, `${path}.clefChanges`);
+    measure.clefChanges = items.map((item, index) => canonClefChange(item, `${path}.clefChanges[${index}]`));
   }
   if (node.dynamics !== undefined) {
     const items = asArray(node.dynamics, code, `${path}.dynamics`);
@@ -541,7 +580,7 @@ function canonPart(raw: unknown, path: string): Part {
   if (measureNodes.length === 0) invalid(code, `${path}.measures is empty`);
   return {
     id: asEnum(node.id, PART_IDS, code, `${path}.id`),
-    clef: asEnum(node.clef, CLEFS, code, `${path}.clef`),
+    clef: canonClefLike(node.clef, `${path}.clef`),
     measures: measureNodes.map((item, index) => canonMeasure(item, `${path}.measures[${index}]`))
   };
 }

@@ -29,9 +29,50 @@
         data-test="editor-view-kind">
         {{ isTabView ? tabHint : pianoHint }}
       </span>
+
+      <!--
+        谱号入口（可选）：只影响钢琴大谱表的派生渲染，默认 treble / bass 与改动前一致。
+        值用 clefMapping 的稳定字符串键（'treble' / 'bass+8' / 'bass-8' …），
+        由 toClefSpec() 统一解析，这里不手写谱号映射。
+      -->
+      <div
+        v-if="!isTabView"
+        class="editorBar__clefs"
+        role="group">
+        <label class="editorBar__clef">
+          <span class="editorBar__clefLabel">Upper</span>
+          <select
+            v-model="clefUp"
+            class="editorBar__select"
+            data-test="editor-clef-up">
+            <option
+              v-for="option in CLEF_OPTIONS"
+              :key="`up-${option.value}`"
+              :value="option.value">
+              {{ option.label }}
+            </option>
+          </select>
+        </label>
+        <label class="editorBar__clef">
+          <span class="editorBar__clefLabel">Lower</span>
+          <select
+            v-model="clefDown"
+            class="editorBar__select"
+            data-test="editor-clef-down">
+            <option
+              v-for="option in CLEF_OPTIONS"
+              :key="`down-${option.value}`"
+              :value="option.value">
+              {{ option.label }}
+            </option>
+          </select>
+        </label>
+      </div>
     </header>
 
-    <SvgEditorGrandStaff v-if="!isTabView" />
+    <SvgEditorGrandStaff
+      v-if="!isTabView"
+      :clef-map="clefMap" />
     <DomEditorTabScore
       v-else-if="tabScore"
       :score="tabScore"
@@ -81,11 +122,51 @@ import {
   type TabString
 } from '@/composables/tab/tabModel';
 import { parseScoreFile } from '@/composables/scoreFile';
+import { parseClefName, type ClefLike } from '@/composables/render/clefMapping';
 import hopeFlowerFile from '@/assets/data/hope-flower-guitar.json';
 
 definePageMeta({ keepalive: true });
 
 const { t } = useI18n();
+
+/**
+ * 谱号下拉的选项。
+ *
+ * `value` 用「谱号名 + 八度后缀」的写法（`'treble'` / `'bass+8'` / `'bass-8'` …），
+ * 由 `parseClefName()` 解析成 ClefSpec。**不能**用 `toClefSpec()`：它只认四种基谱号名，
+ * `'treble+8'` 会被当成未知值静默回退成常规高音谱号（八度选项看起来毫无效果）。
+ * 显示文本用纯 ASCII 缩写（不依赖 i18n 词条，避免新增 key 时漏翻译）。
+ */
+const CLEF_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
+  { value: 'treble', label: 'Treble' },
+  { value: 'bass', label: 'Bass' },
+  { value: 'alto', label: 'Alto' },
+  { value: 'tenor', label: 'Tenor' },
+  { value: 'treble+8', label: 'Treble 8va' },
+  { value: 'treble-8', label: 'Treble 8vb' },
+  { value: 'bass+8', label: 'Bass 8va' },
+  { value: 'bass-8', label: 'Bass 8vb' }
+];
+
+/**
+ * 当前选择的谱号（可选入口）。
+ *
+ * 默认值刻意与桥接层的钢琴惯例一致（上 treble / 下 bass）：不碰这两个下拉时，
+ * `clefMap` 解析出来的谱号与改动前完全相同，渲染结果逐像素不变。
+ */
+const clefUp = ref<string>('treble');
+const clefDown = ref<string>('bass');
+
+/** 下拉值 -> ClefSpec（`'bass+8'` 这类写法只有 parseClefName 认得）。 */
+function clefOptionSpec(value: string, fallback: ClefLike): ClefLike {
+  return parseClefName(value) ?? fallback;
+}
+
+/** 传给画布的谱号映射（解析失败时退回默认谱号）。 */
+const clefMap = computed<{ up: ClefLike; down: ClefLike }>(() => ({
+  up: clefOptionSpec(clefUp.value, 'treble'),
+  down: clefOptionSpec(clefDown.value, 'bass')
+}));
 
 /** 当前视图。默认钢琴：不改动既有编辑流程。 */
 const viewMode = ref<'piano' | 'tab'>('piano');
@@ -202,11 +283,66 @@ function onEditorFile(): void {
     }
   }
 
+  &__clefs {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+  }
+
+  &__clef {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: #495057;
+  }
+
+  &__clefLabel {
+    color: #868e96;
+  }
+
+  &__select {
+    border: 1px solid #ced4da;
+    border-radius: 0.3rem;
+    background: #fff;
+    color: #212529;
+    font-size: 0.75rem;
+    padding: 0.1rem 0.25rem;
+  }
+
   &__hint {
     color: #868e96;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  // 谱号入口：两个「标签 + 下拉」，与左侧视图切换同一行、同一字号。
+  &__clefs {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+  }
+
+  &__clef {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  &__clefLabel {
+    color: #868e96;
+  }
+
+  &__select {
+    padding: 0.1rem 0.3rem;
+    border: 1px solid #ced4da;
+    border-radius: 0.3rem;
+    background: #fff;
+    color: #495057;
+    font-size: 0.78rem;
+    cursor: pointer;
   }
 }
 </style>

@@ -44,7 +44,10 @@
  * 纯函数、无 Vue 依赖，可被 Node 测试直接覆盖。
  */
 
-export type ClefKind = 'treble' | 'bass';
+export type { ClefKind } from '../scoreModel.ts';
+
+/** 谱号字形种类。与 scoreModel 的 `Clef` 同义（这里 re-export，避免第三份定义）。 */
+import type { ClefKind } from '../scoreModel.ts';
 
 /** 两个谱号 SVG 的 viewBox 边长（正方形）。 */
 export const CLEF_VIEW_BOX = 1024;
@@ -98,15 +101,48 @@ const BASS: ClefGlyphGeometry = {
   heightInLineGaps: CLEF_VIEW_BOX / BASS_DOT_GAP
 };
 
-export const CLEF_GEOMETRY: Record<ClefKind, ClefGlyphGeometry> = { treble: TREBLE, bass: BASS };
+/**
+ * C 谱号（alto / tenor 共用同一个字形 `c_clef.svg`）。
+ *
+ * 与高音/低音谱号不同，C 谱号的**字形完全相同、锚点线不同**：中间那对手臂收成的
+ * 尖点所在水平线就是 C 线（中央 C）。所以这里是一份几何 + 两个锚点下标：
+ *  - alto：C 线 = 第三线（中线，staffLines[2]）；
+ *  - tenor：C 线 = 第四线（自下而上第 4 条，staffLines[1]）。
+ *
+ * 数值来自 `c_clef.svg` 的笔画几何：中心线 x[404,636] y[286,738]，
+ * `stroke-width 52` + 圆头 ⇒ 墨迹每边外扩 26（x 378..660、y 260..764），
+ * 锚点（中线）y = 512。与原谱同口径：C 谱号墨迹高约 4.6 个线间距。
+ */
+const C_INK_HEIGHT_IN_LINE_GAPS = 4.6;
+const C_CLEF: ClefGlyphGeometry = {
+  anchorY: 512,
+  inkTop: 260,
+  inkBottom: 764,
+  inkLeft: 378,
+  inkRight: 660,
+  heightInLineGaps: C_INK_HEIGHT_IN_LINE_GAPS / ((764 - 260 + 1) / CLEF_VIEW_BOX)
+};
+
+export const CLEF_GEOMETRY: Record<ClefKind, ClefGlyphGeometry> = {
+  treble: TREBLE,
+  bass: BASS,
+  alto: C_CLEF,
+  tenor: C_CLEF
+};
 
 /**
  * 锚线在五线谱 `staffLines`（自上而下 0..4）里的下标。
- *  - 高音 = 从下往上第二条线 = `length - 2` = 3（G 线）；
- *  - 低音 = 从下往上第四条线 = `length - 4` = 1（F 线）。
+ *  - 高音 = 从下往上第 2 条 = 3（G 线）；
+ *  - 低音 = 从下往上第 4 条 = 1（F 线）；
+ *  - alto = 从下往上第 3 条 = 2（中线，C 线）；
+ *  - tenor = 从下往上第 4 条 = 1（C 线）。
+ *
+ * 统一写成 `5 - 从下往上第几条`，四者不再各写一个魔法数字。
  */
+const ANCHOR_LINE_FROM_BOTTOM: Record<ClefKind, number> = { treble: 2, bass: 4, alto: 3, tenor: 4 };
+
 export function clefAnchorLineIndex(clef: ClefKind): number {
-  return clef === 'bass' ? 1 : 3;
+  return 5 - (ANCHOR_LINE_FROM_BOTTOM[clef] ?? 2);
 }
 
 /** 锚点在 viewBox 高度里的比例（0..1）。 */

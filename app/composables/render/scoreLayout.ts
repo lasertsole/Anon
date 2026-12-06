@@ -16,12 +16,23 @@ import {
   fracToNumber,
   noteSymbol,
   type Clef,
+  type ClefLike,
+  type ClefSpec,
   type Measure,
   type NoteEvent,
   type Score,
   type TimeSignature
 } from '../scoreModel.ts';
-import { diatonicIndex, spellPitch } from '../pitchSpelling.ts';
+import {
+  clefSpecEquals,
+  clefSpecKey,
+  effectiveClefAt,
+  glyphKindOf,
+  measureClefChanges,
+  startClefOf,
+  stepOf,
+  toClefSpec
+} from './clefMapping.ts';
 
 /** 排版参数（单位皆为 SVG 用户单位）。 */
 export interface LayoutOptions {
@@ -88,7 +99,10 @@ export interface ClefGlyph {
   x: number;
   /** 换在第几 tick（用于决定它之后的音符要不要右移）。 */
   tick: number;
+  /** 谱号字形种类（`clefUrl` / `clefGeometry` 用）。 */
   clef: Clef;
+  /** 完整谱号（含八度偏移，决定要不要在旁边补一个小 8）。 */
+  clefSpec: ClefSpec;
 }
 
 /** 一组连起来的符杠。 */
@@ -130,8 +144,16 @@ export interface EventPlacement {
    * LilyPond 的 voiceOne/voiceTwo 约定（voice 0 朝上、其余朝下）。
    */
   stem: 'up' | 'down';
-  /** 本事件生效的谱号。 */
+  /**
+   * 本事件生效的谱号字形种类。
+   *
+   * 保留「种类」而不是只给 `clefSpec`：旧调用方（模板、测试）比较的是
+   * `placement.clef === 'bass'`，而需要八度偏移的地方（拖动反算、装饰音定位）
+   * 读 {@link EventPlacement.clefSpec}。
+   */
   clef: Clef;
+  /** 本事件生效的完整谱号（含 8va/8vb 的八度偏移）。 */
+  clefSpec: ClefSpec;
 }
 
 /** 一个小节的位置。 */
@@ -148,8 +170,10 @@ export interface MeasurePlacement {
   /** 小节号文本锚点。 */
   numberX: number;
   barlineRight: Measure['barlineRight'];
-  /** 本小节起始处的谱号。 */
+  /** 本小节起始处的谱号（字形种类，向后兼容）。 */
   clefAtStart: Clef;
+  /** 本小节起始处的完整谱号（含八度偏移）。 */
+  clefSpecAtStart: ClefSpec;
   /** 本小节内要画的谱号图形（行首除外）。 */
   clefGlyphs: ClefGlyph[];
   /** 本小节内的符杠组。 */
@@ -186,36 +210,32 @@ export interface SystemPlacement {
    * 合并成一行大谱表时由 `mergeGrandStaffSystems` 各取一个声部填 `upper` / `lower`。
    */
   clefs: { upper: Clef; lower: Clef };
+  /**
+   * 本系统行首的完整谱号（含八度偏移）。
+   *
+   * `clefs` 是字形种类（模板的 `clefUrl` / 调号位置表用），`clefSpecs` 是完整信息
+   * （小 8 标记用）。两者由同一份 `layoutPart` 结果派生，不会互相漂移。
+   */
+  clefSpecs: { upper: ClefSpec; lower: ClefSpec };
 }
-
-/** 每个谱号「最下面一条线」的全音阶序号。 */
-const BOTTOM_LINE_DIATONIC: Record<Clef, number> = {
-  // treble 底线 E4；bass 底线 G2；alto 底线 F3；tenor 底线 D3
-  treble: diatonicIndex({ letter: 2, alter: 0, octave: 4 }),
-  bass: diatonicIndex({ letter: 4, alter: 0, octave: 2 }),
-  alto: diatonicIndex({ letter: 3, alter: 0, octave: 3 }),
-  tenor: diatonicIndex({ letter: 1, alter: 0, octave: 3 })
-};
 
 /**
  * MIDI 音高 -> 该谱表内的全音阶步进（0 = 最下面一条线，8 = 最上面一条线）。
  * 步进为偶数时落在线上，奇数为间。
+ *
+ * **薄包装**：真正的换算与四谱号底线表都在 `clefMapping.stepOf()`。保留这个名字是
+ * 因为它是渲染层的公开契约（大量测试与 ScorePage 直接 import 它），但常量与算法
+ * 只有一份，`editorScoreBridge.staffStepToMidi()` 反过来也走同一份表。
+ *
+ * @param clef 谱号（裸字符串 = 常规谱号；`{ kind, octaveShift }` = 八度谱号）
  */
 export function staffStep(
   midi: number,
-  clef: Clef,
+  clef: ClefLike,
   fifths: number,
   spelling?: { letter: number; alter: number; octave?: number }
 ): number {
-  const resolved = spelling
-    ? diatonicIndex({
-        letter: spelling.letter,
-        alter: spelling.alter,
-        // 覆盖数据只带字母 + 变化音；八度由音高反推（C4 = 中央 C）
-        octave: spelling.octave ?? Math.floor((midi - spelling.alter) / 12) - 1
-      })
-    : diatonicIndex(spellPitch(midi, fifths));
-  return resolved - BOTTOM_LINE_DIATONIC[clef];
+  return stepOf(midi, clef, fifths, spelling);
 }
 
 /**
@@ -235,23 +255,25 @@ export function measureTicks(measure: Measure): number {
 }
 
 /** 事件在谱表里的平均步进（用于符干方向）。 */
-export function eventStep(event: NoteEvent, clef: Clef, fifths: number): number {
+export function eventStep(event: NoteEvent, clef: ClefLike, fifths: number): number {
   if (event.pitches.length === 0) return 4;
   const steps = event.pitches.map(pitch => staffStep(pitch.midi, clef, fifths));
   return steps.reduce((a, b) => a + b, 0) / steps.length;
 }
 
-/** 小节起始谱号（`clef` 缺省时用声部的初始谱号）。 */
-function startClefOf(measure: Measure, fallback: Clef): Clef {
-  return measure.clef ?? fallback;
+/**
+ * 某个 tick 处实际生效的谱号（**只到字形种类**，为了兼容旧调用方）。
+ *
+ * 需要八度偏移（8va/8vb）的调用方用 {@link clefSpecAtTick}，或直接用
+ * `clefMapping.effectiveClefAt()`。
+ */
+export function clefAtTick(measure: Measure, tick: number, fallback: ClefLike): Clef {
+  return glyphKindOf(clefSpecAtTick(measure, tick, fallback));
 }
 
-/** 某个 tick 处实际生效的谱号。 */
-export function clefAtTick(measure: Measure, tick: number, fallback: Clef): Clef {
-  const start = startClefOf(measure, fallback);
-  const change = measure.clefChange;
-  if (change && tick >= change.offset) return change.clef;
-  return start;
+/** 某个 tick 处实际生效的谱号（含八度偏移）。 */
+export function clefSpecAtTick(measure: Measure, tick: number, fallback: ClefLike): ClefSpec {
+  return effectiveClefAt(measure, tick, fallback);
 }
 
 /** 该小节某条谱表上是否同时存在多个声部的音符（决定符干按声部固定还是按音高自动）。 */
@@ -289,7 +311,7 @@ function placeMeasureEvents(
   measure: Measure,
   x: number,
   width: number,
-  fallbackClef: Clef,
+  fallbackClef: ClefLike,
   fifths: number,
   options: LayoutOptions,
   glyphs: ClefGlyph[],
@@ -315,9 +337,10 @@ function placeMeasureEvents(
       // 最小间距：同声部相邻事件至少拉开 minEventSpacing
       eventX = Math.max(eventX, lastX + options.minEventSpacing);
       lastX = eventX;
-      const clef = clefAtTick(measure, event.offset, startClef);
+      // 有效谱号（含 8va/8vb）：同一小节里换谱号后，后面的音按新谱号定位
+      const clefSpec = effectiveClefAt(measure, event.offset, startClef);
       const pitches = event.pitches.map(pitch => {
-        const step = staffStep(pitch.midi, clef, fifths, pitch.spelling);
+        const step = staffStep(pitch.midi, clefSpec, fifths, pitch.spelling);
         return {
           midi: pitch.midi,
           step,
@@ -337,7 +360,8 @@ function placeMeasureEvents(
           voice,
           polyphonic.get(event.staff) ?? false
         ),
-        clef
+        clef: clefSpec.kind,
+        clefSpec
       });
     }
   }
@@ -351,6 +375,9 @@ function placeMeasureEvents(
  *
  * 规则：
  *  - 只连 `flags >= 1`（八分及更短）的音符，休止符与装饰音不参与（会断开）；
+ *  - 同一个谱号体系内才连：分组键是 `voice:staff:clefSpec`，所以小节中途换谱号
+ *    （含 8va/8vb）会把符杠切开——两个谱号体系下的 step 不在一套坐标里，
+ *    连在一起会让符杠斜到谱表外面；
  *  - 同一拍内才连：2/2 拍的「一拍」是二分音符（768 tick），所以四个八分音连成一组；
  *  - 十六分音符按四分音符分组（第二根杠的层级），三连音按四分音符分组（3 个一组）；
  *  - 时值首尾相接（中间没有空隙）才连；组内至少 2 个音。
@@ -364,7 +391,7 @@ export function computeBeams(placements: EventPlacement[], measure: Measure, tic
     if (placement.event.grace) continue;
     const symbol = noteSymbol(placement.event.duration, placement.event.tuplet);
     if (symbol.flags < 1) continue;
-    const key = `${placement.voice}:${placement.staff}`;
+    const key = `${placement.voice}:${placement.staff}:${clefSpecKey(placement.clefSpec)}`;
     const list = groups.get(key) ?? [];
     list.push(placement);
     groups.set(key, list);
@@ -436,7 +463,7 @@ export function computeBeams(placements: EventPlacement[], measure: Measure, tic
  */
 export function layoutPart(
   measures: Measure[],
-  clef: Clef,
+  clef: ClefLike,
   fifths: number,
   options: LayoutOptions = DEFAULT_LAYOUT,
   ticksPerQuarter = 384
@@ -459,8 +486,8 @@ export function layoutPart(
    * 取 3.4 保证换谱号之后的音符不会被谱号盖住。
    */
   const glyphWidth = lineGap * 3.4;
-  /** 跨系统延续的谱号状态。 */
-  let runningClef: Clef = clef;
+  /** 跨系统延续的谱号状态（含八度偏移；行首谱号与它不同才在本系统补画）。 */
+  let runningClef: ClefSpec = toClefSpec(clef);
   /** 上一行行首的拍号（用于判断本行要不要重画拍号）。 */
   let previousSystemTime: TimeSignature | undefined;
 
@@ -493,17 +520,20 @@ export function layoutPart(
 
       const glyphs: ClefGlyph[] = [];
       // 行首的谱号画在 header 里；小节中途（或与上小节不同）才在这里补一个
-      if (i > 0 && startClef !== runningClef) {
-        glyphs.push({ x: cursor + 2, tick: 0, clef: startClef });
+      if (i > 0 && !clefSpecEquals(startClef, runningClef)) {
+        glyphs.push({ x: cursor + 2, tick: 0, clef: startClef.kind, clefSpec: startClef });
       }
-      const change = measure.clefChange;
-      if (change) {
+      // 一小节可以换多次谱号：`clefChange`（旧）与 `clefChanges`（新）由
+      // clefMapping.measureClefChanges 按 offset 合并、排序后统一处理。
+      for (const change of measureClefChanges(measure)) {
         const ratio = change.offset / length;
         const shift = glyphs.length * glyphWidth;
+        const spec = toClefSpec(change.clef, runningClef.kind);
         glyphs.push({
           x: cursor + options.measurePadding + ratio * usable + shift,
           tick: change.offset,
-          clef: change.clef
+          clef: spec.kind,
+          clefSpec: spec
         });
       }
 
@@ -516,11 +546,14 @@ export function layoutPart(
         events,
         numberX: cursor + 3,
         barlineRight: measure.barlineRight,
-        clefAtStart: startClef,
+        clefAtStart: startClef.kind,
+        clefSpecAtStart: startClef,
         clefGlyphs: glyphs,
         beams: computeBeams(events, measure, ticksPerQuarter)
       });
-      runningClef = change?.clef ?? startClef;
+      // 小节结束后的谱号状态 = 最后一次换谱号（没有就沿用起始谱号）
+      const changes = measureClefChanges(measure);
+      runningClef = changes.length > 0 ? toClefSpec(changes[changes.length - 1]!.clef, startClef.kind) : startClef;
       cursor += width;
     }
 
@@ -539,8 +572,12 @@ export function layoutPart(
       timeSignature: slice[0]?.timeSignature ?? { num: 4, den: 4 },
       keySignature: fifths,
       clefs: {
-        upper: slice[0] ? startClefOf(slice[0], clef) : clef,
-        lower: slice[0] ? startClefOf(slice[0], clef) : clef
+        upper: slice[0] ? startClefOf(slice[0], clef).kind : toClefSpec(clef).kind,
+        lower: slice[0] ? startClefOf(slice[0], clef).kind : toClefSpec(clef).kind
+      },
+      clefSpecs: {
+        upper: slice[0] ? startClefOf(slice[0], clef) : toClefSpec(clef),
+        lower: slice[0] ? startClefOf(slice[0], clef) : toClefSpec(clef)
       }
     });
     previousSystemTime = slice[0]?.timeSignature ?? { num: 4, den: 4 };
@@ -642,8 +679,10 @@ export interface ScoreLayout {
   systems: Record<'up' | 'down', SystemPlacement[]>;
   /** 单个系统的总高度。 */
   systemHeight: number;
-  /** 每个声部的谱号（行首初始谱号）。 */
+  /** 每个声部的谱号字形种类（行首初始谱号）。 */
   clefs: Record<'up' | 'down', Clef>;
+  /** 每个声部的完整谱号（含八度偏移）。 */
+  clefSpecs: Record<'up' | 'down', ClefSpec>;
 }
 
 /** 整谱排版：上下两个声部各自切系统，行数一致。 */
@@ -656,7 +695,8 @@ export function layoutScore(score: Score, options: LayoutOptions = DEFAULT_LAYOU
   return {
     systems: { up: upperSystems, down: lowerSystems },
     systemHeight: options.lineGap * 4 * 2 + options.staffGap * 2,
-    clefs: { up: upper.clef, down: lower.clef }
+    clefs: { up: glyphKindOf(upper.clef), down: glyphKindOf(lower.clef) },
+    clefSpecs: { up: toClefSpec(upper.clef), down: toClefSpec(lower.clef) }
   };
 }
 
@@ -685,6 +725,10 @@ export function mergeGrandStaffSystems(upper: SystemPlacement[], lower: SystemPl
       clefs: {
         upper: system.clefs.upper,
         lower: counterpart ? counterpart.clefs.lower : system.clefs.lower
+      },
+      clefSpecs: {
+        upper: system.clefSpecs.upper,
+        lower: counterpart ? counterpart.clefSpecs.lower : system.clefSpecs.lower
       },
       measures: system.measures.map((measure, measureIndex) => {
         const below = counterpart?.measures[measureIndex];

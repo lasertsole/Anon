@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { DEFAULT_LAYOUT, layoutPart } from '../app/composables/render/scoreLayout.ts';
+import { keySignatureSteps } from '../app/composables/render/clefMapping.ts';
 import { importMidi } from '../app/composables/import/midiImporter.ts';
 import { applyClefMarks } from '../app/composables/import/lyNotation.ts';
 
@@ -37,7 +38,7 @@ function readSfc() {
   // </template> 结尾（实际以 </style> 结尾）。这里只要求「模板块 + 脚本块都完整」，
   // 因为测试只读这两块；读到 style 中途被截断也不影响断言。
   // 注意 `<script lang="ts" setup>` 里 setup 不在第二个词的位置上。
-  const isComplete = (text) =>
+  const isComplete = text =>
     text.includes('<template>') &&
     text.includes('</template>') &&
     /<script[^>]*\bsetup\b/.test(text) &&
@@ -48,9 +49,7 @@ function readSfc() {
     if (isComplete(text)) return text;
     sleepSync(20 * (attempt + 1));
   }
-  assert.fail(
-    `ScorePage.vue 读取不完整：${text.length} 字节，末尾 ${JSON.stringify(text.slice(-40))}`,
-  );
+  assert.fail(`ScorePage.vue 读取不完整：${text.length} 字节，末尾 ${JSON.stringify(text.slice(-40))}`);
   return text;
 }
 
@@ -67,7 +66,7 @@ function templateBlock(source) {
 /** 抽出 `对象.字段` 形式里出现的字段名。 */
 function fieldsOf(template, objectName) {
   const regex = new RegExp(`\\b${objectName}\\.([A-Za-z_][A-Za-z0-9_]*)`, 'g');
-  return [...new Set([...template.matchAll(regex)].map((match) => match[1]))];
+  return [...new Set([...template.matchAll(regex)].map(match => match[1]))];
 }
 
 /**
@@ -94,31 +93,20 @@ function interfaceFields(source, name) {
   }
   const body = source.slice(open + 1, end);
   // 只取顶层的 `字段名:` / `字段名?:`（嵌套对象里的字段缩进更深，先按行去重足够用）
-  return new Set([...body.matchAll(/^\s{0,4}([A-Za-z_][A-Za-z0-9_]*)\??:/gm)].map((match) => match[1]));
+  return new Set([...body.matchAll(/^\s{0,4}([A-Za-z_][A-Za-z0-9_]*)\??:/gm)].map(match => match[1]));
 }
 
-const LAYOUT_SOURCE = readFileSync(
-  new URL('../app/composables/render/scoreLayout.ts', import.meta.url),
-  'utf8',
-);
-const MODEL_SOURCE = readFileSync(
-  new URL('../app/composables/scoreModel.ts', import.meta.url),
-  'utf8',
-);
+const LAYOUT_SOURCE = readFileSync(new URL('../app/composables/render/scoreLayout.ts', import.meta.url), 'utf8');
+const MODEL_SOURCE = readFileSync(new URL('../app/composables/scoreModel.ts', import.meta.url), 'utf8');
 const SYSTEM_FIELDS = interfaceFields(LAYOUT_SOURCE, 'SystemPlacement');
 const MEASURE_FIELDS = interfaceFields(LAYOUT_SOURCE, 'MeasurePlacement');
 const PLACEMENT_FIELDS = interfaceFields(LAYOUT_SOURCE, 'EventPlacement');
 const EVENT_FIELDS = interfaceFields(MODEL_SOURCE, 'NoteEvent');
 const PITCH_FIELDS = new Set(['midi', 'step', 'ledgers', 'accidental', 'tieToNext']);
 
-const DATA = new Uint8Array(
-  readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)),
-);
+const DATA = new Uint8Array(readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)));
 const NOTATION = JSON.parse(
-  readFileSync(
-    new URL('../app/assets/data/pathetique-notation.json', import.meta.url),
-    'utf8',
-  ),
+  readFileSync(new URL('../app/assets/data/pathetique-notation.json', import.meta.url), 'utf8')
 );
 const { score } = importMidi(DATA);
 const systems = layoutPart(score.parts[0].measures.slice(0, 4), 'treble', -3, DEFAULT_LAYOUT);
@@ -143,7 +131,7 @@ describe('ScorePage.vue 模板契约', () => {
       ['measure', MEASURE_FIELDS],
       ['placement', PLACEMENT_FIELDS],
       ['pitch', PITCH_FIELDS],
-      ['event', EVENT_FIELDS],
+      ['event', EVENT_FIELDS]
     ];
     const violations = [];
     for (const [objectName, allowed] of cases) {
@@ -162,24 +150,25 @@ describe('ScorePage.vue 模板契约', () => {
 
   it('谱号 / 调号 / 拍号 / 小节线都真的画了', () => {
     // 谱号现在按「本系统实际谱号」取资源（换谱号后上谱表可能是低音谱号）。
-    // 断言分三层：①两个 SVG 资源都 import 了 ②clefUrl 真的把两种谱号映射到两个资源
+    // 断言分三层：①三个 SVG 资源都 import 了 ②clefUrl 真的把谱号种类映射到资源
     // ③模板调用了 clefUrl / 画了小节内 glyph。只查字符串是否出现过太松，
     // 一旦 clefUrl 被改成永远返回高音谱号也照样过。
     for (const [label, file] of [
       ['高音', 'treble_clef'],
       ['低音', 'bass_clef'],
+      ['C 谱号（alto/tenor 共用）', 'c_clef']
     ]) {
-      assert.match(
-        SOURCE,
-        new RegExp(`@/assets/images/${file}\\.svg\\?url`),
-        `没有引用${label}谱号资源`,
-      );
+      assert.ok(SOURCE.includes(`@/assets/images/${file}.svg?url`), `没有引用${label}资源`);
     }
-    const clefFn = SOURCE.match(/function clefUrl\(clef: string\): string \{([\s\S]*?)\n\}/);
+    // 签名从 `clef: string` 放宽到 `clef: ClefLike`（支持 { kind, octaveShift }）
+    const clefFn = SOURCE.match(/function clefUrl\(clef: ClefLike\): string \{([\s\S]*?)\n\}/);
     assert.ok(clefFn, '找不到 clefUrl() 的定义');
     assert.match(clefFn[1], /bass/, 'clefUrl 没有区分低音谱号');
+    assert.match(clefFn[1], /alto/, 'clefUrl 没有区分 alto（会回退成高音谱号）');
+    assert.match(clefFn[1], /tenor/, 'clefUrl 没有区分 tenor（会回退成高音谱号）');
     assert.match(clefFn[1], /trebleClef/, 'clefUrl 没有用到高音谱号资源');
     assert.match(clefFn[1], /bassClef/, 'clefUrl 没有用到低音谱号资源');
+    assert.match(clefFn[1], /cClef/, 'clefUrl 没有用到 C 谱号资源');
     assert.match(template, /clefUrl\(/, '没有按谱号取资源');
     assert.match(template, /clefGlyphs/, '没有画小节内换谱号');
     assert.match(template, /keySignatureGlyphs/, '没有画调号');
@@ -190,6 +179,14 @@ describe('ScorePage.vue 模板契约', () => {
     assert.match(template, /restPath/, '没有画休止符');
     assert.match(template, /dynamicsIn/, '没有画力度记号');
     assert.match(template, /beamSegments/, '没有画符杠');
+    // 八度谱号的小 8（8va 上 / 8vb 下）与「装饰音用事件自己的有效谱号」
+    assert.match(template, /octaveMarksOf\(/, '没有画八度谱号的小 8 标记');
+    assert.match(template, /octaveMarksOfGlyph\(/, '小节内换谱号图形没有小 8 标记');
+    assert.match(
+      template,
+      /stepOfMidi\(grace\.midi, placement\)/,
+      '装饰音没有用 placement（事件自己的谱号）定位，换号后会错位'
+    );
   });
 
   it('换谱号数据真的进了排版对象（行首 bass 谱号 + 小节内 glyph）', () => {
@@ -203,27 +200,38 @@ describe('ScorePage.vue 模板契约', () => {
       'treble',
       -3,
       DEFAULT_LAYOUT,
-      withClefs.ticksPerQuarter,
+      withClefs.ticksPerQuarter
     );
-    const headline = new Set(clefSystems.flatMap((system) => [system.clefs.upper, system.clefs.lower]));
+    const headline = new Set(clefSystems.flatMap(system => [system.clefs.upper, system.clefs.lower]));
     assert.deepEqual([...headline].sort(), ['bass', 'treble'], '行首谱号只画出了一种');
     assert.ok(
-      clefSystems.some((system) =>
-        system.measures.some((measure) => measure.clefGlyphs.length > 0),
-      ),
-      '小节中途换谱号没有产出 clefGlyphs',
+      clefSystems.some(system => system.measures.some(measure => measure.clefGlyphs.length > 0)),
+      '小节中途换谱号没有产出 clefGlyphs'
     );
   });
 
   it('调号位置表对每个谱号都有 7 个位置', () => {
-    for (const table of ['FLAT_STEPS', 'SHARP_STEPS']) {
-      const match = SOURCE.match(new RegExp(`const ${table}[\\s\\S]*?\\};`));
-      assert.ok(match, `找不到 ${table}`);
-      const rows = [...match[0].matchAll(/(treble|bass): \[([^\]]+)\]/g)];
-      assert.equal(rows.length, 2, `${table} 缺少某个谱号`);
-      for (const row of rows) {
-        assert.equal(row[2].split(',').length, 7, `${table} ${row[1]} 不是 7 个位置`);
+    // 位置表已经从 ScorePage.vue 的内联常量搬到 clefMapping.keySignatureSteps()
+    // （单一真值：渲染、报告、编辑器都读它），所以这里直接调函数断言，
+    // 而不是 grep 源码里的数组字面量。
+    assert.match(SOURCE, /keySignatureSteps\(/, 'ScorePage 没有用共享的调号位置表');
+    for (const fifths of [-3, 3]) {
+      for (const clef of ['treble', 'bass', 'alto', 'tenor']) {
+        const steps = keySignatureSteps(clef, fifths, 7);
+        assert.equal(steps.length, 7, `${clef} / ${fifths} 不是 7 个位置`);
+        for (const step of steps) {
+          assert.equal(typeof step, 'number');
+          assert.ok(step >= -8 && step <= 16, `${clef} / ${fifths} 的位置 ${step} 跑到谱表外面`);
+        }
       }
+      // 8va（实际音高比谱面高八度）的调号整体比常规谱号低 7 个步进
+      const plain = keySignatureSteps('treble', fifths, 7);
+      const shifted = keySignatureSteps({ kind: 'treble', octaveShift: 1 }, fifths, 7);
+      assert.deepEqual(
+        shifted,
+        plain.map(step => step - 7),
+        '8va 的调号没有整体下移一个八度'
+      );
     }
   });
 });

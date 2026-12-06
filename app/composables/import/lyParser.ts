@@ -14,7 +14,7 @@
  * 纯函数、无 Vue 依赖（可被 Node 直接 import），供构建脚本与测试使用。
  */
 import type {
-  Clef,
+  ClefLike,
   DynamicMarkInput,
   Measure,
   NoteEvent,
@@ -25,6 +25,7 @@ import type {
   TupletMark
 } from '../scoreModel.ts';
 import { frac } from '../scoreModel.ts';
+import { clefSpecValue, parseClefName } from '../render/clefMapping.ts';
 
 /** 解析结果里附带的自检统计（构建脚本会打印，测试直接断言）。 */
 export interface LyParseStats {
@@ -53,7 +54,7 @@ export interface LyParseStats {
 export interface LyParseResult {
   score: Score;
   dynamics: { source: string; count: number; counts: Record<string, number>; marks: DynamicMarkInput[] };
-  clefs: Array<{ part: 'up' | 'down'; measure: number; offset: number; clef: Clef }>;
+  clefs: Array<{ part: 'up' | 'down'; measure: number; offset: number; clef: ClefLike }>;
   stats: LyParseStats;
 }
 
@@ -78,7 +79,7 @@ interface ParseContext {
   referenceOctave: number;
   measures: Map<number, NoteEvent[]>;
   dynamics: DynamicMarkInput[];
-  clefs: Array<{ part: 'up' | 'down'; measure: number; offset: number; clef: Clef }>;
+  clefs: Array<{ part: 'up' | 'down'; measure: number; offset: number; clef: ClefLike }>;
   stats: LyParseStats;
   /** 小节内被「走到」的最远位置（四分音符数）：休止/跳过也算，用来核对小节是否合拍。 */
   coverage: Map<number, number>;
@@ -248,6 +249,35 @@ class Scanner {
         depth -= 1;
         if (depth === 0) break;
       }
+    }
+    return out;
+  }
+
+  /**
+   * 读谱号名：可以是不带引号的裸词（`\clef treble`），也可以是 LilyPond 的
+   * 带引号写法（`\clef "treble^8"` / `\clef "bass_8"`）。
+   *
+   * 为什么不能直接用 `word()`：它在 `"` 处停下，八度后缀 `^8` / `_8` 会被丢掉，
+   * 于是 8va/8vb 会被当成普通谱号（音域整体错八度）。这里的字符集只覆盖谱号名
+   * 可能出现的字符，不会把后面的音名/命令吃进来。
+   */
+  clefName(): string {
+    this.skip();
+    const text = this.ctx.text;
+    if (text[this.ctx.pos] === '"') {
+      this.ctx.pos += 1;
+      let out = '';
+      while (this.ctx.pos < text.length && text[this.ctx.pos] !== '"') {
+        out += text[this.ctx.pos];
+        this.ctx.pos += 1;
+      }
+      if (text[this.ctx.pos] === '"') this.ctx.pos += 1;
+      return out;
+    }
+    let out = '';
+    while (/[A-Za-z0-9_^+]/.test(text[this.ctx.pos] ?? '')) {
+      out += text[this.ctx.pos];
+      this.ctx.pos += 1;
     }
     return out;
   }
@@ -738,13 +768,19 @@ function parseCommand(stream: Stream, scanner: Scanner): void {
       return;
     case 'clef': {
       scanner.skip();
-      const name = scanner.word();
-      const clef: Clef = name.startsWith('bass') ? 'bass' : name.startsWith('alto') ? 'alto' : 'treble';
+      const name = scanner.clefName();
+      // `treble` / `bass` / `alto` / `tenor` / `G` / `F` / `C`，可带 `^8`（8va）或 `_8`（8vb）
+      const spec = parseClefName(name);
+      if (!spec) {
+        // 自检告警只给构建脚本 / 测试看，保持 ASCII（i18n 测试禁止源码里写死中文文案）
+        stream.ctx.stats.warnings.push(`unknown clef "${name}" (keeping current clef)`);
+        return;
+      }
       stream.ctx.clefs.push({
         part: stream.ctx.partId,
         measure: stream.measureIndex + 1,
         offset: Number(stream.cursor.toFixed(6)),
-        clef
+        clef: clefSpecValue(spec)
       });
       stream.ctx.stats.clefMarks += 1;
       return;

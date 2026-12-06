@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  C 谱号（alto / tenor 共用同一字形，只是锚点线不同）。
+  viewBox 1024×1024，与 treble_clef.svg / bass_clef.svg 保持同一坐标系，
+  这样 clefGeometry 的「锚点比例」算法可以直接套用。
+
+  结构（乐理上 C 谱号的三段）：中间竖干 + 上下两个向左回卷的钩 + 中间一对
+  指向右侧、在**中线**处收成一点的手臂。收点所在的水平线就是 C 线：
+   - alto：C 线 = 第三线（中线，staffLines[2]）
+   - tenor：C 线 = 第四线（自下而上第 4 条，staffLines[1]）
+  这个「同一字形、两个锚点」和 treble/bass 的锚点规则一致，见 clefGeometry.ts。
+
+  几何（供 clefGeometry 的常量核对；笔画中心线 bbox = x[404,636] y[286,738]，
+  stroke-width 52 + round cap ⇒ 墨迹 bbox 每边外扩 26）：
+    墨迹 x 378..660，y 260..764，锚点 y = 512（= 中线）。
+-->
+<svg viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" width="200" height="200">
+  <g fill="none" stroke="#000" stroke-width="52" stroke-linecap="round">
+    <!-- 竖干 -->
+    <path d="M 512 286 L 512 738" />
+    <!-- 上钩：从竖干顶端向左下回卷 -->
+    <path d="M 512 286 C 448 286 404 330 404 384 C 404 438 444 480 486 504" />
+    <!-- 下钩：从竖干底端向左上回卷 -->
+    <path d="M 512 738 C 448 738 404 694 404 640 C 404 586 444 544 486 520" />
+    <!-- 中线上臂 -->
+    <path d="M 512 452 C 566 452 610 476 636 502" />
+    <!-- 中线下臂 -->
+    <path d="M 512 572 C 566 572 610 548 636 522" />
+  </g>
+</svg>

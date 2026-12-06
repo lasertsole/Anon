@@ -208,9 +208,13 @@
  * 竖拖改音高**必须按音符所在谱表的谱号反算**（`staffStepToMidi`）：低音谱表最下面
  * 一条线是 G2，同一个线间距在低音谱表上是另一个音。旧实现按「100 高 viewBox 里
  * 每半音 = heightPercent/10」换算，在双谱表下会把音高改错。
+ *
+ * 反算用的谱号是 `placement.clefSpec`（完整谱号，含八度偏移），所以现在也覆盖
+ * 8va / 8vb 与 alto / tenor：八度谱号的底线比基谱号高/低 7 个全音阶步进，只拿
+ * 字形种类（`placement.clef`）反算会整体差一个八度。
  */
 import { DEFAULT_LAYOUT, layoutScore, mergeGrandStaffSystems } from '@/composables/render/scoreLayout';
-import type { Clef } from '@/composables/scoreModel';
+import type { ClefLike } from '@/composables/scoreModel';
 import { editorNotesToScore, fractionToDurationName, staffStepToMidi } from '@/composables/editorScoreBridge';
 import { computeVoltaSpans } from '@/composables/repeatNavigation';
 import type { NoteDuration, RepeatMark } from '@/composables/score';
@@ -220,6 +224,19 @@ import { playNote, useTonePreview } from '@/composables/audio/useTonePreview';
 const { notes, marks, bpm, selectedId, select, setNoteMidi, moveNote } = useScore();
 const { currentNoteId } = useTonePreview();
 const { t } = useI18n();
+
+/**
+ * 每个谱表的谱号（可选入口）。
+ *
+ * 默认空对象 = 桥接层沿用钢琴惯例（上 treble / 下 bass），所以不传这个 prop 时
+ * 渲染结果与改动前完全一致。传了才走非常规 / 八度谱号。
+ */
+const props = withDefaults(
+  defineProps<{
+    clefMap?: { up?: ClefLike; down?: ClefLike };
+  }>(),
+  { clefMap: () => ({}) }
+);
 
 /** 与 ScorePage 完全一致的排版参数（对齐的关键：不是"像"，是同一份常量）。 */
 const lineGap = DEFAULT_LAYOUT.lineGap;
@@ -232,7 +249,7 @@ const width = DEFAULT_LAYOUT.systemWidth;
 const topOffset = lineGap * 11;
 
 /** 派生乐谱：编辑器状态 -> 结构化大谱表。computed，永远是派生值。 */
-const derivedScore = computed(() => editorNotesToScore(notes.value, bpm.value));
+const derivedScore = computed(() => editorNotesToScore(notes.value, bpm.value, { clefMap: props.clefMap }));
 
 /** 与 ScorePage 相同的排版调用。 */
 const layout = computed(() => layoutScore(derivedScore.value, DEFAULT_LAYOUT));
@@ -258,8 +275,8 @@ interface NoteGeometry {
   /** 谱面中心 y（已含 topOffset）。 */
   y: number;
   midi: number;
-  /** 该音符所在谱表里生效的谱号（竖拖反算用）。 */
-  clef: Clef;
+  /** 该音符所在谱表里生效的谱号（含八度偏移；竖拖反算用）。 */
+  clef: ClefLike;
   /** 当前谱表步进（拖动起点）。 */
   step: number;
   staff: number;
@@ -301,7 +318,7 @@ const geometries = computed<NoteGeometry[]>(() => {
             x: placement.x,
             y: stepY(lines, pitch.step) + topOffset,
             midi: pitch.midi,
-            clef: placement.clef,
+            clef: placement.clefSpec,
             step: pitch.step,
             staff: placement.staff,
             systemIndex,
@@ -448,8 +465,8 @@ const textLabels = computed<Array<{ id: string; x: number; y: number; text: stri
 /** 拖动状态。用 window 级监听而不是绑定在命中块上：越过分谱表线时命中块会被重渲染。 */
 interface DragState {
   id: string;
-  /** 拖动开始时的谱号（固定：谱号在拖动过程中不变，映射才单调可预测）。 */
-  clef: Clef;
+  /** 拖动开始时的谱号（含八度偏移；固定：谱号在拖动过程中不变，映射才单调可预测）。 */
+  clef: ClefLike;
   /** 拖动开始时的谱表步进。 */
   startStep: number;
   /** 起点所在的原始音符（用于横拖换序时定位 index）。 */

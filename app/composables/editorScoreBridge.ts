@@ -22,7 +22,8 @@
 import { DURATION_BEATS, type NoteDuration, type ScoreNote } from './score.ts';
 import {
   frac,
-  type Clef,
+  type ClefLike,
+  type ClefSpec,
   type Fraction,
   type Measure,
   type NoteEvent,
@@ -31,8 +32,14 @@ import {
   type Score,
   type TimeSignature
 } from './scoreModel.ts';
-import { staffStep } from './render/scoreLayout.ts';
-import { diatonicIndex, keySignatureAlter, naturalMidiOf, spellPitch } from './pitchSpelling.ts';
+import {
+  bottomLineDiatonicOf,
+  clefSpecEquals,
+  clefSpecValue,
+  midiOfStep,
+  stepOf,
+  toClefSpec
+} from './render/clefMapping.ts';
 
 /** 每四分音符的 tick 数。取 480：五种时值（4 / 2 / 1 / 0.5 / 0.25 拍）都能整除。 */
 export const BRIDGE_TICKS_PER_QUARTER = 480;
@@ -49,6 +56,16 @@ export const TREBLE_BASS_SPLIT_MIDI = 60;
 /** 编辑器没有 BPM 输入时的默认速度。 */
 export const DEFAULT_BRIDGE_BPM = 120;
 
+/** 一次谱号变化（编辑器侧写法：小节用 0-based 序号，offset 默认 0 = 小节起点）。 */
+export interface BridgeClefChange {
+  part: 'up' | 'down';
+  /** 0-based 小节序号。 */
+  measureIndex: number;
+  /** 小节内偏移（tick）；省略 = 0（小节起点）。 */
+  offset?: number;
+  clef: ClefLike;
+}
+
 /** 桥接参数。 */
 export interface BridgeOptions {
   /** 分类时间（BPM），写进 tempoMap 的第一项。 */
@@ -61,6 +78,18 @@ export interface BridgeOptions {
   splitMidi?: number;
   /** 标题（谱面标题区显示，编辑器留空）。 */
   title?: string;
+  /**
+   * 每个谱表的谱号（可以是非常规谱号 / 八度谱号）。
+   * 省略时沿用钢琴惯例：上谱表 treble、下谱表 bass。
+   */
+  clefMap?: { up?: ClefLike; down?: ClefLike };
+  /**
+   * 小节中途换谱号（按 measureIndex + offset 生效，之后的音按新谱号定位）。
+   *
+   * 与 Score 的数据结构一致：offset 为 0 时写 `Measure.clef`（并成为后续小节的
+   * 起始谱号），offset 在 (0, 小节长度) 内写 `clefChange` / `clefChanges`。
+   */
+  clefChanges?: BridgeClefChange[];
 }
 
 /** 每种时值对应的精确分数（单位为四分音符）。 */
@@ -218,8 +247,12 @@ function tieTargets(notes: readonly ScoreNote[]): Set<string> {
 /**
  * 编辑器音符流 -> 大谱表 Score。
  *
- * 形态固定为两个声部（up = treble 上谱表，down = bass 下谱表），小节数由内容长度
- * 决定，且**至少一个小节**：空编辑器也要画出一个空的 4/4 大谱表（两个全休止符）。
+ * 形态固定为两个声部（up = 上谱表，down = 下谱表），小节数由内容长度决定，且
+ * **至少一个小节**：空编辑器也要画出一个空的 4/4 大谱表（两个全休止符）。
+ *
+ * 谱号不再写死：`options.clefMap` 给出每个谱表的（可能是非常规 / 八度）谱号，
+ * `options.clefChanges` 给出小节中途换谱号。谱号状态像 `lyNotation.applyClefMarks`
+ * 一样**跨小节延续**：一处换号之后，后面小节沿用新谱号，直到再次换号。
  */
 export function editorNotesToScore(
   notes: readonly ScoreNote[] = [],
@@ -235,23 +268,62 @@ export function editorNotesToScore(
   const measureCount = Math.max(1, ...placed.map(item => item.measureIndex + 1));
   const ties = tieTargets(notes);
 
-  const buildPart = (id: 'up' | 'down', staff: 0 | 1, clef: Clef): Part => {
+  /** 某个声部在某小节里的换谱号（按 offset 升序）。 */
+  const changesFor = (id: 'up' | 'down', index: number): BridgeClefChange[] =>
+    (options.clefChanges ?? [])
+      .filter(change => change.part === id && change.measureIndex === index)
+      .slice()
+      .sort((a, b) => (a.offset ?? 0) - (b.offset ?? 0));
+
+  const buildPart = (id: 'up' | 'down', staff: 0 | 1, defaultClef: ClefLike): Part => {
+    const start = toClefSpec(options.clefMap?.[id] ?? defaultClef);
     const measures: Measure[] = [];
+    let running: ClefSpec = start;
+
     for (let index = 0; index < measureCount; index += 1) {
       const measureStartTick = index * barTicks;
       const mine = placed
         .filter(item => item.measureIndex === index && item.staff === staff)
         .sort((a, b) => a.offset - b.offset);
-      measures.push({
+
+      // 本小节起点谱号 = 上一小节结束时延续下来的谱号（offset <= 0 的换号会改写它）
+      let startClefOfMeasure: ClefSpec = running;
+      let lastClef: ClefSpec = running;
+      const inside: Array<{ offset: number; clef: ClefLike }> = [];
+      for (const change of changesFor(id, index)) {
+        const offset = Math.max(0, Math.round(change.offset ?? 0));
+        const spec = toClefSpec(change.clef, lastClef.kind);
+        if (offset <= 0) {
+          // 小节起点换号：直接改 Measure.clef（也就成为后续小节的起点）
+          startClefOfMeasure = spec;
+          lastClef = spec;
+        } else if (offset >= barTicks) {
+          // 写在小节线上：算下一小节起点（与 .ly 导入同一口径）
+          lastClef = spec;
+        } else if (inside.length > 0 && clefSpecEquals(inside[inside.length - 1]!.clef, spec)) {
+          // 同一处重复写同一个谱号：幂等
+        } else {
+          inside.push({ offset, clef: clefSpecValue(spec) });
+          lastClef = spec;
+        }
+      }
+
+      // `Measure.clef` 是**小节起点**的谱号：小节中途的换号只写进 clefChange(s)，
+      // 不能反过来改起点谱号（否则前半段的音会按后半段的谱号定位）。
+      const measure: Measure = {
         index,
         events: [measureEvents(id, staff, index, barTicks, measureStartTick, mine, ties, ticksPerQuarter)],
         keySignature: 0,
         timeSignature: { ...BRIDGE_TIME_SIGNATURE },
-        clef,
+        clef: clefSpecValue(startClefOfMeasure),
         lengthTicks: barTicks
-      });
+      };
+      if (inside.length === 1) measure.clefChange = inside[0]!;
+      else if (inside.length > 1) measure.clefChanges = inside;
+      measures.push(measure);
+      running = lastClef;
     }
-    return { id, clef, measures };
+    return { id, clef: clefSpecValue(start), measures };
   };
 
   const safeBpm = Number.isFinite(bpm) && bpm > 0 ? bpm : DEFAULT_BRIDGE_BPM;
@@ -267,48 +339,34 @@ export function editorNotesToScore(
   };
 }
 
-/** 每个谱号「最下面一条线」的全音阶序号缓存（按 clef + 调号）。 */
-const bottomLineCache = new Map<string, number>();
-
 /**
- * 谱号 + 调号下「最下面一条线」的全音阶序号。
+ * 谱号（含八度偏移）下「最下面一条线」的全音阶序号。
  *
- * 不写死数字表（scoreLayout.ts 内部那份是私有常量），而是**反查 staffStep**：
- * 找到 staffStep === 0 的音高，再用它算全音阶序号。这样即使以后排版层的谱号锚点
- * 变了，这里的反算也不会悄悄漂移。
+ * 薄包装：真值在 `clefMapping.BOTTOM_LINE_DIATONIC` / `bottomLineDiatonicOf()`。
+ * 旧实现靠「从 midi 0..127 里扫出 staffStep === 0 的音再反查」来避免抄表，但那
+ * 等于把同一个换算又写了一遍，且 8va/8vb 会让扫描结果随八度偏移漂移；现在直接用
+ * 共享的解析式。
+ *
+ * `fifths` 参数保留只为兼容旧调用（底线是自然音，与调号无关）。
  */
-export function bottomLineDiatonic(clef: Clef, fifths = 0): number {
-  const key = `${clef}:${fifths}`;
-  const cached = bottomLineCache.get(key);
-  if (cached !== undefined) return cached;
-  let resolved = diatonicIndex({ letter: 2, alter: 0, octave: 4 });
-  for (let midi = 0; midi <= 127; midi += 1) {
-    if (staffStep(midi, clef, fifths) === 0) {
-      resolved = diatonicIndex(spellPitch(midi, fifths));
-      break;
-    }
-  }
-  bottomLineCache.set(key, resolved);
-  return resolved;
+export function bottomLineDiatonic(clef: ClefLike, fifths = 0): number {
+  void fifths;
+  return bottomLineDiatonicOf(clef);
 }
 
 /**
- * `staffStep` 的逆：谱表步进 -> MIDI 音高（竖拖改音高用）。
+ * `stepOf` 的逆：谱表步进 -> MIDI 音高（竖拖改音高用）。
  *
  * 必须在**音符所在谱表自己的谱号**下反算：同样是「往下拖一个线间距」，低音谱表
- * 得到的是另一组音高（BOTTOM 线 = G2，而不是 E4）。用旧的 100 高 viewBox 换算
- * 在双谱表下会直接把音高改错。
+ * 得到的是另一组音高（底线 = G2，而不是 E4）。8va/8vb 也一并生效（底线 ±7 个步进）。
  */
-export function staffStepToMidi(step: number, clef: Clef, fifths = 0): number {
-  const diatonic = bottomLineDiatonic(clef, fifths) + step;
-  const letter = ((diatonic % 7) + 7) % 7;
-  const octave = (diatonic - letter) / 7;
-  return naturalMidiOf(letter, octave) + keySignatureAlter(letter, fifths);
+export function staffStepToMidi(step: number, clef: ClefLike, fifths = 0): number {
+  return midiOfStep(step, clef, fifths);
 }
 
 /** 某个音高在给定谱号下的步进（拖动开始时记录起点用）。 */
-export function midiToStaffStep(midi: number, clef: Clef, fifths = 0): number {
-  return staffStep(midi, clef, fifths);
+export function midiToStaffStep(midi: number, clef: ClefLike, fifths = 0): number {
+  return stepOf(midi, clef, fifths);
 }
 
 /** 从派生乐谱里反查某个音符 id 所在的小节序号。 */

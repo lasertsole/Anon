@@ -47,7 +47,9 @@ describe('编辑器页：钢琴 / 吉他 双视图', () => {
   });
 
   it('钢琴大谱表仍在，且由 !isTabView 控制；吉他视图用 v-else-if 挂 EditorTabScore', () => {
-    assert.match(INDEX, /<SvgEditorGrandStaff v-if="!isTabView"\s*\/>/);
+    // 组件标签现在带 clefMap prop（多行写法），断言「v-if="!isTabView" + 组件名」即可
+    assert.match(INDEX, /<SvgEditorGrandStaff\s+v-if="!isTabView"[\s\S]*?\/>/);
+    assert.match(INDEX, /:clef-map="clefMap"/, '钢琴画布没有接谱号入口');
     assert.match(INDEX, /<DomEditorTabScore[\s\S]*?:score="tabScore"/);
     assert.match(INDEX, /@add="onTabAdd"/);
     assert.match(INDEX, /@remove="onTabRemove"/);

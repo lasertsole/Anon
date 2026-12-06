@@ -9,16 +9,22 @@
  * 数据来源：`scores/pathetique-op13-m3/tools/extract_notation.py`。
  * 本模块纯函数、不依赖 Vue，可被 Node 测试。
  */
-import type { Clef, Measure, Pitch, Score } from '../scoreModel.ts';
+import type { ClefLike, ClefSpec, Measure, Pitch, Score } from '../scoreModel.ts';
 import { LETTER_PC, accidentalOf, keySignatureAlter, spellPitch } from '../pitchSpelling.ts';
+import { clefSpecEquals, clefSpecValue, toClefSpec } from '../render/clefMapping.ts';
 import { visitNoteMarks } from './scoreMarkVisitor.ts';
 
-/** 一条 `.ly` 谱号事件（measure 是 1-based，offset 是小节内四分音符数）。 */
+/**
+ * 一条 `.ly` 谱号事件（measure 是 1-based，offset 是小节内四分音符数）。
+ *
+ * `clef` 可以是裸谱号名（`'treble'`）或 `ClefSpec`（`{ kind: 'treble', octaveShift: 1 }`，
+ * 对应 `\clef "treble^8"` 这类八度谱号）。
+ */
 export interface ClefMarkInput {
   part: 'up' | 'down';
   measure: number;
   offset: number;
-  clef: Clef;
+  clef: ClefLike;
 }
 
 /** 一条 `.ly` 拼写事件（同一 offset 上的和弦给出多个音名）。 */
@@ -75,11 +81,13 @@ export const SPELLING_EXTRA_TOLERANCE = 24;
  * 合并换谱号事件。
  *
  * - `offset <= 0`：本小节起点就换（写进 `Measure.clef`）；
- * - `0 < offset < 小节长度`：写到 `Measure.clefChange`，该 tick 之后的音按新谱号定位；
+ * - `0 < offset < 小节长度`：写到 `Measure.clefChange`（只有一处）或
+ *   `Measure.clefChanges`（同一小节多处），该 tick 之后的音按新谱号定位；
  * - `offset >= 小节长度`：LilyPond 里谱号写在 `|` 之前，实际作用于下一小节。
  *
- * 模型只存一处中途换谱号；若一个小节里出现两次中途换谱号，第二处降级为
- * 「下一小节起点生效」（本曲没有这种情况）。
+ * 一小节里多次中途换谱号以前会被降级成「下一小节起点生效」；模型支持
+ * `clefChanges` 数组之后按真实 offset 全部保留（`clefChange` 只作为单项兼容入口）。
+ * 常规谱号仍写裸字符串，八度谱号写 `{ kind, octaveShift }`（`clefSpecValue`）。
  */
 export function applyClefMarks(score: Score, marks: ClefMarkInput[]): ClefApplyStats {
   const ticksPerQuarter = score.ticksPerQuarter;
@@ -100,41 +108,45 @@ export function applyClefMarks(score: Score, marks: ClefMarkInput[]): ClefApplyS
     }
     for (const list of byIndex.values()) list.sort((a, b) => a.offset - b.offset);
 
-    let current: Clef = part.clef;
-    let pending: Clef | null = null;
+    let current: ClefSpec = toClefSpec(part.clef);
+    let pending: ClefSpec | null = null;
 
     for (const measure of part.measures) {
       if (pending !== null) {
         current = pending;
         pending = null;
       }
-      measure.clef = current;
+      measure.clef = clefSpecValue(current);
       delete measure.clefChange;
+      delete measure.clefChanges;
+      const inside: Array<{ offset: number; clef: ClefLike }> = [];
 
       for (const mark of byIndex.get(measure.index) ?? []) {
         const tick = Math.round(mark.offset * ticksPerQuarter);
+        const spec = toClefSpec(mark.clef, current.kind);
         if (tick <= 0) {
-          measure.clef = mark.clef;
-          current = mark.clef;
+          measure.clef = clefSpecValue(spec);
+          current = spec;
           stats.applied += 1;
           stats.measureChanges += 1;
         } else if (tick >= measure.lengthTicks) {
           // 写在 `|` 之前的谱号：从下一小节开始生效
-          pending = mark.clef;
+          pending = spec;
           stats.applied += 1;
           stats.measureChanges += 1;
-        } else if (measure.clefChange) {
-          // 模型只存一处中途换谱号；第二处降级到下一小节
-          pending = mark.clef;
+        } else if (inside.length > 0 && clefSpecEquals(inside[inside.length - 1]!.clef, spec)) {
+          // 同一 tick 上重复写同一个谱号：幂等，不叠加
           stats.applied += 1;
-          stats.measureChanges += 1;
         } else {
-          measure.clefChange = { offset: tick, clef: mark.clef };
-          current = mark.clef;
+          inside.push({ offset: tick, clef: clefSpecValue(spec) });
+          current = spec;
           stats.applied += 1;
           stats.midMeasureChanges += 1;
         }
       }
+
+      if (inside.length === 1) measure.clefChange = inside[0]!;
+      else if (inside.length > 1) measure.clefChanges = inside;
     }
   }
 

@@ -134,9 +134,13 @@ describe('编辑器画布：竖拖按谱号反算', () => {
 
   it('桥接层提供的是按谱号的逆映射，而不是半音加法', () => {
     const bridge = read(BRIDGE_URL);
-    assert.match(bridge, /export function staffStepToMidi\(step: number, clef: Clef/, '缺少 staffStepToMidi');
-    assert.match(bridge, /bottomLineDiatonic/, '反算没有按谱号底线锚点');
-    assert.match(bridge, /staffStep\(midi, clef, fifths\) === 0/, '锚点没有从排版层反查（会漂移）');
+    // 谱号类型放宽到 ClefLike：8va/8vb 是 { kind, octaveShift }，不是裸字符串
+    assert.match(bridge, /export function staffStepToMidi\(step: number, clef: ClefLike/, '缺少 staffStepToMidi');
+    // 反算必须走共享映射的解析式（以前是「扫 midi 0..127 找 staffStep === 0」再反查，
+    // 那段扫描是第二份换算实现，会和渲染层漂移；现在只剩 midiOfStep 一份）
+    assert.match(bridge, /midiOfStep\(step, clef, fifths\)/, '反算没有委托共享 midiOfStep');
+    assert.match(bridge, /from '\.\/render\/clefMapping\.ts'/, '桥接层没有引用共享谱号映射');
+    assert.match(bridge, /bottomLineDiatonicOf\(clef\)/, '底线序号没有走共享 BOTTOM_LINE_DIATONIC');
   });
 });
 

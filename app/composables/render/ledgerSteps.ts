@@ -11,7 +11,7 @@
  * 纯函数、无 Vue / Nuxt 依赖，可被 Node 直接 import。
  */
 import type { Score } from '../scoreModel.ts';
-import { staffStep } from './scoreLayout.ts';
+import { effectiveClefAt, stepOf } from './clefMapping.ts';
 
 /** 「加线偏远」：步进 < -2（下方两条加线以下）或 > 10（上方四条加线以上）。 */
 export function isFarStep(step: number): boolean {
@@ -26,8 +26,12 @@ export function isAbsurdStep(step: number): boolean {
 /**
  * 统计全曲满足 `predicate(step)` 的**音高**个数。
  *
- * 遍历顺序：声部 → 小节 → 声部内音组 → 事件 → 音高。`step` 取事件所在小节的
- * 谱号 / 调号与音高自带的拼写计算，即「这个音在该处应画在第几线/间」。
+ * 遍历顺序：声部 → 小节 → 声部内音组 → 事件 → 音高。`step` 取**该事件所在 tick
+ * 实际生效的谱号**（`effectiveClefAt`，含小节中途换谱号与 8va/8vb 的八度偏移）、
+ * 调号与音高自带的拼写计算，即「这个音在该处应画在第几线/间」。
+ *
+ * 以前这里用的是 `measure.clef`（小节**起点**谱号），换谱号小节里换号之后的音会按
+ * 旧谱号统计 —— 报告里的「加线偏远 / 荒谬」数目与渲染出来的谱面对不上。
  *
  * @param score 目标乐谱（只读，不修改）
  * @param predicate 步进判定
@@ -39,8 +43,9 @@ export function countStepsWhere(score: Score, predicate: (step: number) => boole
     for (const measure of part.measures) {
       for (const voice of measure.events) {
         for (const event of voice) {
+          const clef = effectiveClefAt(measure, event.offset, part.clef);
           for (const pitch of event.pitches) {
-            const step = staffStep(pitch.midi, measure.clef, measure.keySignature, pitch.spelling);
+            const step = stepOf(pitch.midi, clef, measure.keySignature, pitch.spelling);
             if (predicate(step)) count += 1;
           }
         }
