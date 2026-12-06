@@ -1,6 +1,6 @@
 <template>
   <div class="root">
-    <LazySvgStaffPaper />
+    <SvgEditorGrandStaff />
     <DomDrawer>
       <template #repeat><DomRepeatBar /></template>
       <template #file><DomScoreFileBar /></template>
@@ -22,5 +22,8 @@ definePageMeta({ keepalive: true });
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
+  // 画布是双谱表大谱表（可纵向滚动），需要一条明确的列方向 flex 链把高度传下去。
+  display: flex;
+  flex-direction: column;
 }
 </style>
