@@ -3,7 +3,7 @@
  *
  * 主题是「两模块交界」：`scoreFile.ts` 的信封 + `tabModel.ts` 的六线谱模型。
  * 断言四件事：
- *  1. 手写的《希望之花》完整编配谱能通过**正式解析入口**（不是测试专用捷径）；
+ *  1. 手写的《命运之花 / 運命の華》完整编配谱能通过**正式解析入口**（不是测试专用捷径）；
  *  2. 序列化 -> 解析 -> 再序列化 是稳定的（字节级一致，便于 git diff）；
  *  3. 新增的 tab kind 不破坏旧文件：`kind: 'editor'` 照旧解析；
  *  4. 脏数据被挡在入口：越界品位 / 空 frets / 缺 tab 字段都返回 `tab-invalid`，
@@ -40,14 +40,14 @@ function demoScore() {
   return parsed.file.tab;
 }
 
-describe('希望之花完整编配谱：作为正式谱文件被解析', () => {
-  it('走 parseScoreFile 成功，kind = tab，标题是《希望之花》', () => {
+describe('命运之花完整编配谱：作为正式谱文件被解析', () => {
+  it('走 parseScoreFile 成功，kind = tab，标题是《命运之花》', () => {
     const parsed = parseScoreFile(DEMO_TEXT);
     assert.equal(parsed.ok, true, parsed.ok ? '' : `${parsed.error}: ${parsed.detail}`);
     assert.equal(parsed.file.kind, 'tab');
     assert.equal(parsed.file.format, 'anon-score');
     assert.equal(parsed.file.version, 1);
-    assert.match(parsed.file.title, /希望之花/);
+    assert.match(parsed.file.title, /命运之花/);
     assert.equal(parsed.file.source, 'anon-full-arrangement');
   });
 

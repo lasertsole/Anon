@@ -102,7 +102,7 @@
  * （那边是只读示例，这边是可编辑的工作副本，互不串味）。数据模型、渲染组件、
  * 录入口全部复用 `tabModel.ts` / `TabPage.vue` / `TabEditor.vue`，没有第二套实现。
  *
- * 默认内容：懒加载 `assets/data/hope-flower-guitar.json`（《希望之花》64 小节完整编配谱）。
+ * 默认内容：懒加载 `assets/data/hope-flower-guitar.json`（《命运之花 / 運命の華》64 小节完整编配谱）。
  * 它走的是同一个 `parseScoreFile()` 入口，所以「示例谱能打开」本身就是一次
  * 真实的手写文件校验——示例文件坏了会在控制台立刻显形，而不是白屏。
  */
