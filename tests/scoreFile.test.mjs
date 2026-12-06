@@ -389,7 +389,9 @@ describe('页面接线（防止功能被悄悄摘掉）', () => {
 
   it('编辑器页挂了谱文件面板', () => {
     const source = sfc('./app/pages/index.vue');
-    assert.match(source, /<DomScoreFileBar\s*\/>/);
+    // 面板现在要接视图模式与吉他谱（`:view-mode` / `:tab-score`），所以不能再要求自闭合写法；
+    // 断言的是「面板被挂上去了」，不是「它没有属性」。
+    assert.match(source, /<DomScoreFileBar\b/);
     assert.match(source, /DomScoreFileBar/);
   });
 

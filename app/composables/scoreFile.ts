@@ -35,6 +35,17 @@ import type {
 } from './scoreModel.ts';
 import { initialBpm, measureCount } from './scoreModel.ts';
 import type { DynamicMarkFile, DynamicMarkInput } from './dynamics.ts';
+import {
+  MAX_FRET,
+  TAB_STRING_COUNT,
+  validateTabScore,
+  type TabFret,
+  type TabMeasure,
+  type TabNote,
+  type TabScore,
+  type TabStaff,
+  type TabString
+} from './tab/tabModel.ts';
 
 /** 文件信封标识（写进 `format`，用来区分「别的 JSON」）。 */
 export const SCORE_FILE_FORMAT = 'anon-score';
@@ -53,8 +64,8 @@ export const SCORE_INDEX_VERSION = 1;
 export const SCORE_FILE_BPM_MIN = 40;
 export const SCORE_FILE_BPM_MAX = 300;
 
-/** 文件种类。 */
-export type ScoreFileKind = 'editor' | 'concert';
+/** 文件种类（`tab` 是 v1 内新增的第三种，旧文件只有前两种）。 */
+export type ScoreFileKind = 'editor' | 'concert' | 'tab';
 
 /** 编辑器谱的内容。 */
 export interface EditorScoreContent {
@@ -126,8 +137,25 @@ export interface AnonConcertScoreFile extends ScoreFileHeader {
   concert: ConcertScoreContent;
 }
 
+/**
+ * 六线谱文件（v1）。
+ *
+ * `tab` 直接放 `tabModel.ts` 的 `TabScore`，而不是像 editor 那样再扁平化一次：
+ * TAB 的音高本来由 `tuning + fret + capo` 派生，压成 midi 流会丢掉「哪根弦第几品」
+ * 这个唯一可编辑的源信息。渲染 / 编辑 / 播放都消费同一个对象，不做二次映射。
+ *
+ * 兼容性：这是**新增** kind，`kind: 'editor'` / `'concert'` 的文件结构一个字段都没动，
+ * 旧文件照旧能解析（见 tests/tabScoreFile.test.mjs 的向后兼容断言）。
+ */
+export interface AnonTabScoreFile extends ScoreFileHeader {
+  format: typeof SCORE_FILE_FORMAT;
+  version: typeof SCORE_FILE_VERSION;
+  kind: 'tab';
+  tab: TabScore;
+}
+
 /** 当前唯一支持的谱文件联合类型。 */
-export type AnonScoreFileV1 = AnonEditorScoreFile | AnonConcertScoreFile;
+export type AnonScoreFileV1 = AnonEditorScoreFile | AnonConcertScoreFile | AnonTabScoreFile;
 
 /** 解析失败时的机器可读错误码（UI 用它决定提示文案，不直接显示）。 */
 export const SCORE_FILE_ERROR = {
@@ -144,6 +172,7 @@ export const SCORE_FILE_ERROR = {
   bpmInvalid: 'bpm-invalid',
   concertMissing: 'concert-missing',
   scoreInvalid: 'score-invalid',
+  tabInvalid: 'tab-invalid',
   dynamicsInvalid: 'dynamics-invalid',
   indexInvalid: 'index-invalid',
   internalError: 'internal-error'
@@ -667,6 +696,148 @@ export function deriveScoreStats(score: Score): ScoreFileStats {
 }
 
 // ---------------------------------------------------------------------------
+// 六线谱的规范化
+// ---------------------------------------------------------------------------
+
+/** 合法演奏法（与 `TabFret['technique']` 一致）。 */
+const TAB_TECHNIQUES: Array<NonNullable<TabFret['technique']>> = [
+  'hammer',
+  'pull',
+  'slide',
+  'bend',
+  'vibrato',
+  'harmonic'
+];
+
+/** 规范化一个品位数字。 */
+function canonTabFret(raw: unknown, path: string): TabFret {
+  const code = SCORE_FILE_ERROR.tabInvalid;
+  const node = asRecord(raw, code, path);
+  const fret: TabFret = {
+    string: asInt(node.string, code, `${path}.string`, 1, TAB_STRING_COUNT) as TabString,
+    fret: asInt(node.fret, code, `${path}.fret`, 0, MAX_FRET)
+  };
+  const tie = optional(node.tieToNext, input => asBoolean(input, code, `${path}.tieToNext`));
+  if (tie !== undefined) fret.tieToNext = tie;
+  const technique = optionalEnum(node.technique, TAB_TECHNIQUES, code, `${path}.technique`);
+  if (technique !== undefined) fret.technique = technique;
+  return fret;
+}
+
+/** 规范化一个 TAB 事件（单音 / 和弦 / 休止）。 */
+function canonTabNote(raw: unknown, path: string): TabNote {
+  const code = SCORE_FILE_ERROR.tabInvalid;
+  const node = asRecord(raw, code, path);
+  const kind = asEnum(node.kind, ['note', 'rest'] as const, code, `${path}.kind`);
+  const frets = asArray(node.frets, code, `${path}.frets`).map((item, index) =>
+    canonTabFret(item, `${path}.frets[${index}]`)
+  );
+  if (kind === 'note' && frets.length === 0) invalid(code, `${path} is a note without frets`);
+  if (kind === 'rest' && frets.length > 0) invalid(code, `${path} is a rest with frets`);
+  const note: TabNote = {
+    id: asString(node.id, code, `${path}.id`),
+    kind,
+    offset: asInt(node.offset, code, `${path}.offset`, 0, 1_000_000),
+    onset: asInt(node.onset, code, `${path}.onset`, 0, 1_000_000_000),
+    duration: canonFraction(node.duration, code, `${path}.duration`),
+    frets,
+    voice: asInt(node.voice, code, `${path}.voice`, 0, 15)
+  };
+  const velocity = optional(node.velocity, input => asInt(input, code, `${path}.velocity`, 0, 127));
+  if (velocity !== undefined) note.velocity = velocity;
+  return note;
+}
+
+/** 规范化一个 TAB 小节。 */
+function canonTabMeasure(raw: unknown, path: string): TabMeasure {
+  const code = SCORE_FILE_ERROR.tabInvalid;
+  const node = asRecord(raw, code, path);
+  const voices = asArray(node.events, code, `${path}.events`).map((voice, voiceIndex) =>
+    asArray(voice, code, `${path}.events[${voiceIndex}]`).map((item, noteIndex) =>
+      canonTabNote(item, `${path}.events[${voiceIndex}][${noteIndex}]`)
+    )
+  );
+  const signature = asRecord(node.timeSignature, code, `${path}.timeSignature`);
+  const measure: TabMeasure = {
+    index: asInt(node.index, code, `${path}.index`, 0, 100_000),
+    events: voices,
+    timeSignature: {
+      num: asInt(signature.num, code, `${path}.timeSignature.num`, 1, 64),
+      den: asInt(signature.den, code, `${path}.timeSignature.den`, 1, 64)
+    },
+    lengthTicks: asInt(node.lengthTicks, code, `${path}.lengthTicks`, 1)
+  };
+  const barlineRight = optionalEnum(node.barlineRight, BARLINES, code, `${path}.barlineRight`);
+  if (barlineRight !== undefined) measure.barlineRight = barlineRight;
+  return measure;
+}
+
+/** 规范化一把吉他（= 一个六线谱表）。 */
+function canonTabStaff(raw: unknown, path: string): TabStaff {
+  const code = SCORE_FILE_ERROR.tabInvalid;
+  const node = asRecord(raw, code, path);
+  const tuningNodes = asArray(node.tuning, code, `${path}.tuning`);
+  if (tuningNodes.length !== TAB_STRING_COUNT) {
+    invalid(code, `${path}.tuning must have ${TAB_STRING_COUNT} strings`);
+  }
+  const tuning = tuningNodes.map((item, index) =>
+    asInt(item, code, `${path}.tuning[${index}]`, 0, 127)
+  ) as TabStaff['tuning'];
+  const staff: TabStaff = {
+    tuning,
+    measures: asArray(node.measures, code, `${path}.measures`).map((item, index) =>
+      canonTabMeasure(item, `${path}.measures[${index}]`)
+    )
+  };
+  const capo = optional(node.capo, input => asInt(input, code, `${path}.capo`, 0, MAX_FRET));
+  if (capo !== undefined) staff.capo = capo;
+  return staff;
+}
+
+/**
+ * 规范化一份六线谱。
+ *
+ * 两步：结构（字段类型 / 范围）在这里逐层校验，语义（offset 落在小节内、
+ * 同一事件不重复按同一根弦……）交给 `validateTabScore`——它是渲染层的同一份守门逻辑，
+ * 两边共用一套判断，不会出现「文件说合法、画出来越界」的分裂。
+ */
+export function canonTabScore(raw: unknown): TabScore {
+  const code = SCORE_FILE_ERROR.tabInvalid;
+  const node = asRecord(raw, code, 'tab');
+  const staves = asArray(node.staves, code, 'tab.staves').map((item, index) =>
+    canonTabStaff(item, `tab.staves[${index}]`)
+  );
+  if (staves.length === 0) invalid(code, 'tab.staves is empty');
+  const tempoNodes = asArray(node.tempoMap, code, 'tab.tempoMap');
+  if (tempoNodes.length === 0) invalid(code, 'tab.tempoMap is empty');
+  const tempoMap = tempoNodes.map((item, index) => {
+    const entry = asRecord(item, code, `tab.tempoMap[${index}]`);
+    return {
+      tick: asInt(entry.tick, code, `tab.tempoMap[${index}].tick`, 0),
+      usPerQuarter: asInt(entry.usPerQuarter, code, `tab.tempoMap[${index}].usPerQuarter`, 1, 60_000_000)
+    };
+  });
+  const score: TabScore = {
+    title: asString(node.title, code, 'tab.title'),
+    staves,
+    tempoMap,
+    ticksPerQuarter: asInt(node.ticksPerQuarter, code, 'tab.ticksPerQuarter', 1, 100_000),
+    totalTicks: asInt(node.totalTicks, code, 'tab.totalTicks', 0),
+    pickupTicks: asInt(node.pickupTicks, code, 'tab.pickupTicks', 0)
+  };
+  const subtitle = optionalString(node.subtitle, code, 'tab.subtitle');
+  if (subtitle !== undefined) score.subtitle = subtitle;
+  const composer = optionalString(node.composer, code, 'tab.composer');
+  if (composer !== undefined) score.composer = composer;
+  const source = optionalString(node.source, code, 'tab.source');
+  if (source !== undefined) score.source = source;
+
+  const validation = validateTabScore(score);
+  if (!validation.ok) invalid(code, validation.errors[0] ?? 'tab score is invalid');
+  return score;
+}
+
+// ---------------------------------------------------------------------------
 // 文件级 API
 // ---------------------------------------------------------------------------
 
@@ -685,7 +856,7 @@ function canonScoreFile(raw: unknown): AnonScoreFileV1 {
   if (version !== SCORE_FILE_VERSION) {
     invalid(SCORE_FILE_ERROR.versionUnsupported, `unsupported version ${version}`);
   }
-  const kind = asEnum(root.kind, ['editor', 'concert'] as const, SCORE_FILE_ERROR.kindInvalid, 'kind');
+  const kind = asEnum(root.kind, ['editor', 'concert', 'tab'] as const, SCORE_FILE_ERROR.kindInvalid, 'kind');
   const title = asString(root.title, SCORE_FILE_ERROR.titleInvalid, 'title');
   const savedAt = asString(root.savedAt, SCORE_FILE_ERROR.savedAtInvalid, 'savedAt');
   const source = optionalString(root.source, SCORE_FILE_ERROR.titleInvalid, 'source');
@@ -708,6 +879,14 @@ function canonScoreFile(raw: unknown): AnonScoreFileV1 {
       ...header,
       kind: 'editor',
       editor: canonEditorContent(root.editor)
+    };
+    return file;
+  }
+  if (kind === 'tab') {
+    const file: AnonTabScoreFile = {
+      ...header,
+      kind: 'tab',
+      tab: canonTabScore(root.tab)
     };
     return file;
   }
@@ -771,7 +950,7 @@ export function parseScoreIndex(raw: unknown): ScoreIndexParseResult {
       const entry: ScoreIndexEntry = {
         id: asString(node.id, code, `files[${index}].id`),
         title: asString(node.title, code, `files[${index}].title`),
-        kind: asEnum(node.kind, ['editor', 'concert'] as const, code, `files[${index}].kind`),
+        kind: asEnum(node.kind, ['editor', 'concert', 'tab'] as const, code, `files[${index}].kind`),
         path: asString(node.path, code, `files[${index}].path`),
         summary: asString(node.summary, code, `files[${index}].summary`)
       };
@@ -853,5 +1032,26 @@ export function createConcertScoreFile(
     ...(options.summary !== undefined ? { summary: options.summary } : {}),
     kind: 'concert',
     concert
+  };
+}
+
+/**
+ * 由一份六线谱构造 `kind: 'tab'` 谱文件的完整信封（编辑器吉他视图的保存按钮与测试共用）。
+ *
+ * 标题优先级：显式 `options.title` > 谱内 `tab.title` > `anon-score`。
+ */
+export function createTabScoreFile(
+  tab: TabScore,
+  options: { title: string; savedAt?: string; source?: string; summary?: string } = { title: '' }
+): AnonTabScoreFile {
+  return {
+    format: SCORE_FILE_FORMAT,
+    version: SCORE_FILE_VERSION,
+    title: options.title.trim() || tab.title || 'anon-score',
+    savedAt: options.savedAt ?? new Date().toISOString(),
+    ...(options.source !== undefined ? { source: options.source } : {}),
+    ...(options.summary !== undefined ? { summary: options.summary } : {}),
+    kind: 'tab',
+    tab
   };
 }

@@ -6,7 +6,11 @@
       class="file-bar__title"
       @click="collapsed = !collapsed">
       {{ t('scorePage.filePanel') }}
-      <span class="file-bar__count">{{ t('scorePage.fileKindEditor') }}</span>
+      <span
+        class="file-bar__count"
+        data-test="score-file-kind"
+        >{{ viewMode === 'tab' ? t('tab.guitarView') : t('scorePage.fileKindEditor') }}</span
+      >
       <span class="file-bar__fold">{{ collapsed ? '▸' : '▾' }}</span>
     </div>
 
@@ -66,16 +70,40 @@
 /**
  * 编辑器谱的「保存 / 打开」面板。
  *
- * - 保存：`useScore.snapshot()` -> `kind:'editor'` 谱文件 -> Blob 下载（`.anon.json`）；
- * - 打开：`<input type="file">` -> `parseScoreFile()` -> editor 谱 restore 回编辑器；
- *   concert 谱没有对应的本地路径，不能在编辑器里打开，所以给一条明确的错误提示
+ * - 保存：钢琴视图 `useScore.snapshot()` -> `kind:'editor'`；吉他视图
+ *   `createTabScoreFile(tabScore)` -> `kind:'tab'`；都走 Blob 下载（`.anon.json`）；
+ * - 打开：`<input type="file">` -> `parseScoreFile()` -> 按 kind 分流：
+ *   `editor` restore 回编辑器并切回钢琴视图；`tab` 抛给页面层装进吉他视图并切过去；
+ *   `concert` 没有对应的本地路径，给一条明确的错误提示
  *   （而不是「静默失败」或跳一个不存在的 `?file=` 路径）。
  *
  * 所有文案走中央四语字典，状态行用 `role="status"` + `aria-live="polite"` 播报。
  */
+import { watch, type PropType } from 'vue';
 import { useScore } from '@/composables/useScore';
-import { buildScoreFileName, createEditorScoreFile, parseScoreFile, serializeScoreFile } from '@/composables/scoreFile';
+import {
+  buildScoreFileName,
+  createEditorScoreFile,
+  createTabScoreFile,
+  parseScoreFile,
+  serializeScoreFile
+} from '@/composables/scoreFile';
+import type { TabScore } from '@/composables/tab/tabModel';
 import { downloadTextFile } from '@/composables/downloadFile';
+
+const props = defineProps({
+  /** 当前编辑器视图；决定保存哪一种 kind 的文件。 */
+  viewMode: { type: String as PropType<'piano' | 'tab'>, default: 'piano' },
+  /** 吉他视图的工作副本（钢琴视图下为 null）。 */
+  tabScore: { type: Object as PropType<TabScore | null>, default: null }
+});
+
+const emit = defineEmits<{
+  /** 打开了一份 `kind: 'tab'` 文件：交给页面层装进吉他视图。 */
+  tabFile: [tab: TabScore];
+  /** 恢复了一份 `kind: 'editor'` 文件：请页面层切回钢琴视图。 */
+  editorFile: [];
+}>();
 
 const { t } = useI18n();
 const { snapshot, restore } = useScore();
@@ -95,13 +123,31 @@ const status = ref<{ kind: 'idle' | 'success' | 'error'; key: string; params: Re
 /** 解析失败的机器可读细节（例如 `version-unsupported`），只在出错时显示。 */
 const detail = ref<string>('');
 
+/** 吉他视图：谱名默认为当前六线谱标题（保存出来的文件名才有意义）。 */
+watch(
+  () => props.tabScore?.title,
+  next => {
+    if (!title.value.trim() && next) title.value = next;
+  },
+  { immediate: true }
+);
+
 /** 状态行文本（语言切换时跟着重算）。 */
 const statusText = computed<string>(() => (status.value.key ? t(status.value.key, status.value.params) : ''));
 
 /** 保存当前编辑器谱为 `.anon.json` 并下载。 */
 function save(): void {
-  const name = title.value.trim() || t('scorePage.editorTitleDefault');
-  const file = createEditorScoreFile(snapshot(), { title: name, source: 'editor' });
+  const fallback = props.viewMode === 'tab' ? (props.tabScore?.title ?? '') : t('scorePage.editorTitleDefault');
+  const name = title.value.trim() || fallback;
+  if (props.viewMode === 'tab' && !props.tabScore) {
+    detail.value = '';
+    status.value = { kind: 'error', key: 'scorePage.saveFailed', params: {} };
+    return;
+  }
+  const file =
+    props.viewMode === 'tab'
+      ? createTabScoreFile(props.tabScore as TabScore, { title: name, source: 'editor-tab' })
+      : createEditorScoreFile(snapshot(), { title: name, source: 'editor' });
   const fileName = buildScoreFileName(name);
   const ok = downloadTextFile(serializeScoreFile(file), fileName);
   detail.value = '';
@@ -140,6 +186,15 @@ async function onFileChange(event: Event): Promise<void> {
     return;
   }
 
+  // 六线谱文件：装进吉他视图（页面层负责切视图），钢琴的 notes 一点不动。
+  if (parsed.file.kind === 'tab') {
+    detail.value = '';
+    emit('tabFile', parsed.file.tab);
+    title.value = parsed.file.title;
+    status.value = { kind: 'success', key: 'scorePage.restoreSuccess', params: { title: parsed.file.title } };
+    return;
+  }
+
   // 完整乐谱属于 `/score` 页面（那里有排版与播放），编辑器页面不能装作打开成功。
   if (parsed.file.kind === 'concert') {
     detail.value = '';
@@ -152,7 +207,10 @@ async function onFileChange(event: Event): Promise<void> {
   status.value = ok
     ? { kind: 'success', key: 'scorePage.restoreSuccess', params: { title: parsed.file.title } }
     : { kind: 'error', key: 'scorePage.restoreFailed', params: {} };
-  if (ok) title.value = parsed.file.title;
+  if (ok) {
+    title.value = parsed.file.title;
+    emit('editorFile');
+  }
 }
 </script>
 

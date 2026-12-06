@@ -143,7 +143,9 @@ describe('编辑器画布：竖拖按谱号反算', () => {
 describe('编辑器页接线', () => {
   it('index.vue 用 SvgEditorGrandStaff 替换旧画布', () => {
     const page = read(INDEX_URL);
-    assert.match(page, /<SvgEditorGrandStaff\s*\/>/, '编辑器页没有挂新画布');
+    // 画布现在由 `v-if="!isTabView"` 控制（吉他视图挂另一套），所以允许带属性；
+    // 断言仍然是「钢琴大谱表画布被挂上去了」。
+    assert.match(page, /<SvgEditorGrandStaff\b/, '编辑器页没有挂新画布');
     assert.ok(!page.includes('SvgStaffPaper'), '编辑器页仍在用旧单谱表画布');
   });
 
@@ -160,7 +162,7 @@ describe('编辑器页接线', () => {
     for (const slot of ['repeat', 'file', 'keyboard']) {
       assert.match(page, new RegExp(`#${slot}`), `index.vue 缺少 #${slot} slot`);
     }
-    assert.match(page, /<DomScoreFileBar\s*\/>/, 'index.vue 缺少谱文件面板');
+    assert.match(page, /<DomScoreFileBar\b/, 'index.vue 缺少谱文件面板');
     assert.match(page, /<DomPlayerBar\s*\/>/, 'index.vue 缺少播放条');
   });
 

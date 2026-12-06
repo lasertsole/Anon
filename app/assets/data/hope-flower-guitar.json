@@ -1,0 +1,921 @@
+{
+  "format": "anon-score",
+  "version": 1,
+  "title": "希望之花（希望の花）",
+  "savedAt": "2026-12-06T00:00:00.000Z",
+  "source": "editor-tab-demo",
+  "summary": "8 小节标准调弦（EADGBE）六线谱演示：Am–F–C–G 和弦走向 + 单音旋律，用于验证编辑器吉他视图的录入与渲染。",
+  "kind": "tab",
+  "tab": {
+    "title": "希望之花（希望の花）",
+    "subtitle": "哭泣少女乐队 · 简化演示片段（非完整曲谱）",
+    "composer": "トゲナシトゲアリ / 演示改编",
+    "staves": [
+      {
+        "tuning": [
+          64,
+          59,
+          55,
+          50,
+          45,
+          40
+        ],
+        "measures": [
+          {
+            "index": 0,
+            "events": [
+              [
+                {
+                  "id": "t0",
+                  "kind": "note",
+                  "offset": 0,
+                  "onset": 0,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 5,
+                      "fret": 0
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 78
+                },
+                {
+                  "id": "t1",
+                  "kind": "note",
+                  "offset": 384,
+                  "onset": 384,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 5,
+                      "fret": 0
+                    },
+                    {
+                      "string": 4,
+                      "fret": 2
+                    },
+                    {
+                      "string": 3,
+                      "fret": 2
+                    },
+                    {
+                      "string": 2,
+                      "fret": 1
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                },
+                {
+                  "id": "t2",
+                  "kind": "note",
+                  "offset": 768,
+                  "onset": 768,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 5,
+                      "fret": 0
+                    },
+                    {
+                      "string": 4,
+                      "fret": 2
+                    },
+                    {
+                      "string": 3,
+                      "fret": 2
+                    },
+                    {
+                      "string": 2,
+                      "fret": 1
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                },
+                {
+                  "id": "t3",
+                  "kind": "note",
+                  "offset": 1152,
+                  "onset": 1152,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 1,
+                      "fret": 5
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                }
+              ]
+            ],
+            "timeSignature": {
+              "num": 4,
+              "den": 4
+            },
+            "lengthTicks": 1536
+          },
+          {
+            "index": 1,
+            "events": [
+              [
+                {
+                  "id": "t4",
+                  "kind": "note",
+                  "offset": 0,
+                  "onset": 1536,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 6,
+                      "fret": 1
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 78
+                },
+                {
+                  "id": "t5",
+                  "kind": "note",
+                  "offset": 384,
+                  "onset": 1920,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 6,
+                      "fret": 1
+                    },
+                    {
+                      "string": 5,
+                      "fret": 3
+                    },
+                    {
+                      "string": 4,
+                      "fret": 3
+                    },
+                    {
+                      "string": 3,
+                      "fret": 2
+                    },
+                    {
+                      "string": 2,
+                      "fret": 1
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                },
+                {
+                  "id": "t6",
+                  "kind": "note",
+                  "offset": 768,
+                  "onset": 2304,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 6,
+                      "fret": 1
+                    },
+                    {
+                      "string": 5,
+                      "fret": 3
+                    },
+                    {
+                      "string": 4,
+                      "fret": 3
+                    },
+                    {
+                      "string": 3,
+                      "fret": 2
+                    },
+                    {
+                      "string": 2,
+                      "fret": 1
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                },
+                {
+                  "id": "t7",
+                  "kind": "note",
+                  "offset": 1152,
+                  "onset": 2688,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 1,
+                      "fret": 5
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                }
+              ]
+            ],
+            "timeSignature": {
+              "num": 4,
+              "den": 4
+            },
+            "lengthTicks": 1536
+          },
+          {
+            "index": 2,
+            "events": [
+              [
+                {
+                  "id": "t8",
+                  "kind": "note",
+                  "offset": 0,
+                  "onset": 3072,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 5,
+                      "fret": 3
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 78
+                },
+                {
+                  "id": "t9",
+                  "kind": "note",
+                  "offset": 384,
+                  "onset": 3456,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 5,
+                      "fret": 3
+                    },
+                    {
+                      "string": 4,
+                      "fret": 2
+                    },
+                    {
+                      "string": 3,
+                      "fret": 0
+                    },
+                    {
+                      "string": 2,
+                      "fret": 1
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                },
+                {
+                  "id": "t10",
+                  "kind": "note",
+                  "offset": 768,
+                  "onset": 3840,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 5,
+                      "fret": 3
+                    },
+                    {
+                      "string": 4,
+                      "fret": 2
+                    },
+                    {
+                      "string": 3,
+                      "fret": 0
+                    },
+                    {
+                      "string": 2,
+                      "fret": 1
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                },
+                {
+                  "id": "t11",
+                  "kind": "note",
+                  "offset": 1152,
+                  "onset": 4224,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 1,
+                      "fret": 7
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                }
+              ]
+            ],
+            "timeSignature": {
+              "num": 4,
+              "den": 4
+            },
+            "lengthTicks": 1536
+          },
+          {
+            "index": 3,
+            "events": [
+              [
+                {
+                  "id": "t12",
+                  "kind": "note",
+                  "offset": 0,
+                  "onset": 4608,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 6,
+                      "fret": 3
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 78
+                },
+                {
+                  "id": "t13",
+                  "kind": "note",
+                  "offset": 384,
+                  "onset": 4992,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 6,
+                      "fret": 3
+                    },
+                    {
+                      "string": 5,
+                      "fret": 2
+                    },
+                    {
+                      "string": 4,
+                      "fret": 0
+                    },
+                    {
+                      "string": 3,
+                      "fret": 0
+                    },
+                    {
+                      "string": 2,
+                      "fret": 0
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                },
+                {
+                  "id": "t14",
+                  "kind": "note",
+                  "offset": 768,
+                  "onset": 5376,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 6,
+                      "fret": 3
+                    },
+                    {
+                      "string": 5,
+                      "fret": 2
+                    },
+                    {
+                      "string": 4,
+                      "fret": 0
+                    },
+                    {
+                      "string": 3,
+                      "fret": 0
+                    },
+                    {
+                      "string": 2,
+                      "fret": 0
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                },
+                {
+                  "id": "t15",
+                  "kind": "note",
+                  "offset": 1152,
+                  "onset": 5760,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 1,
+                      "fret": 8
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                }
+              ]
+            ],
+            "timeSignature": {
+              "num": 4,
+              "den": 4
+            },
+            "lengthTicks": 1536
+          },
+          {
+            "index": 4,
+            "events": [
+              [
+                {
+                  "id": "t16",
+                  "kind": "note",
+                  "offset": 0,
+                  "onset": 6144,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 5,
+                      "fret": 0
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 78
+                },
+                {
+                  "id": "t17",
+                  "kind": "note",
+                  "offset": 384,
+                  "onset": 6528,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 5,
+                      "fret": 0
+                    },
+                    {
+                      "string": 4,
+                      "fret": 2
+                    },
+                    {
+                      "string": 3,
+                      "fret": 2
+                    },
+                    {
+                      "string": 2,
+                      "fret": 1
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                },
+                {
+                  "id": "t18",
+                  "kind": "note",
+                  "offset": 768,
+                  "onset": 6912,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 5,
+                      "fret": 0
+                    },
+                    {
+                      "string": 4,
+                      "fret": 2
+                    },
+                    {
+                      "string": 3,
+                      "fret": 2
+                    },
+                    {
+                      "string": 2,
+                      "fret": 1
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                },
+                {
+                  "id": "t19",
+                  "kind": "note",
+                  "offset": 1152,
+                  "onset": 7296,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 1,
+                      "fret": 8
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                }
+              ]
+            ],
+            "timeSignature": {
+              "num": 4,
+              "den": 4
+            },
+            "lengthTicks": 1536
+          },
+          {
+            "index": 5,
+            "events": [
+              [
+                {
+                  "id": "t20",
+                  "kind": "note",
+                  "offset": 0,
+                  "onset": 7680,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 6,
+                      "fret": 1
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 78
+                },
+                {
+                  "id": "t21",
+                  "kind": "note",
+                  "offset": 384,
+                  "onset": 8064,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 6,
+                      "fret": 1
+                    },
+                    {
+                      "string": 5,
+                      "fret": 3
+                    },
+                    {
+                      "string": 4,
+                      "fret": 3
+                    },
+                    {
+                      "string": 3,
+                      "fret": 2
+                    },
+                    {
+                      "string": 2,
+                      "fret": 1
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                },
+                {
+                  "id": "t22",
+                  "kind": "note",
+                  "offset": 768,
+                  "onset": 8448,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 6,
+                      "fret": 1
+                    },
+                    {
+                      "string": 5,
+                      "fret": 3
+                    },
+                    {
+                      "string": 4,
+                      "fret": 3
+                    },
+                    {
+                      "string": 3,
+                      "fret": 2
+                    },
+                    {
+                      "string": 2,
+                      "fret": 1
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                },
+                {
+                  "id": "t23",
+                  "kind": "note",
+                  "offset": 1152,
+                  "onset": 8832,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 1,
+                      "fret": 7
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                }
+              ]
+            ],
+            "timeSignature": {
+              "num": 4,
+              "den": 4
+            },
+            "lengthTicks": 1536
+          },
+          {
+            "index": 6,
+            "events": [
+              [
+                {
+                  "id": "t24",
+                  "kind": "note",
+                  "offset": 0,
+                  "onset": 9216,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 6,
+                      "fret": 3
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 78
+                },
+                {
+                  "id": "t25",
+                  "kind": "note",
+                  "offset": 384,
+                  "onset": 9600,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 6,
+                      "fret": 3
+                    },
+                    {
+                      "string": 5,
+                      "fret": 2
+                    },
+                    {
+                      "string": 4,
+                      "fret": 0
+                    },
+                    {
+                      "string": 3,
+                      "fret": 0
+                    },
+                    {
+                      "string": 2,
+                      "fret": 0
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                },
+                {
+                  "id": "t26",
+                  "kind": "note",
+                  "offset": 768,
+                  "onset": 9984,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 6,
+                      "fret": 3
+                    },
+                    {
+                      "string": 5,
+                      "fret": 2
+                    },
+                    {
+                      "string": 4,
+                      "fret": 0
+                    },
+                    {
+                      "string": 3,
+                      "fret": 0
+                    },
+                    {
+                      "string": 2,
+                      "fret": 0
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                },
+                {
+                  "id": "t27",
+                  "kind": "note",
+                  "offset": 1152,
+                  "onset": 10368,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 1,
+                      "fret": 5
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                }
+              ]
+            ],
+            "timeSignature": {
+              "num": 4,
+              "den": 4
+            },
+            "lengthTicks": 1536
+          },
+          {
+            "index": 7,
+            "events": [
+              [
+                {
+                  "id": "t28",
+                  "kind": "note",
+                  "offset": 0,
+                  "onset": 10752,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 5,
+                      "fret": 3
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 78
+                },
+                {
+                  "id": "t29",
+                  "kind": "note",
+                  "offset": 384,
+                  "onset": 11136,
+                  "duration": {
+                    "num": 1,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 5,
+                      "fret": 3
+                    },
+                    {
+                      "string": 4,
+                      "fret": 2
+                    },
+                    {
+                      "string": 3,
+                      "fret": 0
+                    },
+                    {
+                      "string": 2,
+                      "fret": 1
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                },
+                {
+                  "id": "t30",
+                  "kind": "note",
+                  "offset": 768,
+                  "onset": 11520,
+                  "duration": {
+                    "num": 2,
+                    "den": 1
+                  },
+                  "frets": [
+                    {
+                      "string": 5,
+                      "fret": 3
+                    },
+                    {
+                      "string": 4,
+                      "fret": 2
+                    },
+                    {
+                      "string": 3,
+                      "fret": 0
+                    },
+                    {
+                      "string": 2,
+                      "fret": 1
+                    },
+                    {
+                      "string": 1,
+                      "fret": 0
+                    }
+                  ],
+                  "voice": 0,
+                  "velocity": 70
+                }
+              ]
+            ],
+            "timeSignature": {
+              "num": 4,
+              "den": 4
+            },
+            "lengthTicks": 1536,
+            "barlineRight": "final"
+          }
+        ]
+      }
+    ],
+    "tempoMap": [
+      {
+        "tick": 0,
+        "usPerQuarter": 681818
+      }
+    ],
+    "ticksPerQuarter": 384,
+    "totalTicks": 12288,
+    "pickupTicks": 0,
+    "source": "hand-written demo fragment; simplified illustration of TAB entry, not a full transcription"
+  }
+}

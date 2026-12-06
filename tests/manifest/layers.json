@@ -41,7 +41,8 @@
         "tests/midiImport.test.mjs",
         "tests/pathetiqueParity.test.mjs",
         "tests/scoreFile.test.mjs",
-        "tests/spellingOverride.test.mjs"
+        "tests/spellingOverride.test.mjs",
+        "tests/tabScoreFile.test.mjs"
       ],
       "scripts": []
     },
@@ -51,6 +52,7 @@
       "description": "The subject is the assembled app rather than one module: the ScorePage.vue template contract (read as text, no Vue runtime) and the editor preview timeline wiring (ties + repeats + scheduling).",
       "files": [
         "tests/editorCanvasTemplate.test.mjs",
+        "tests/editorTabScore.test.mjs",
         "tests/featuresRelease.test.mjs",
         "tests/noteheadSfcContract.test.mjs",
         "tests/pageKeepalive.test.mjs",
