@@ -31,9 +31,11 @@ describe('两套播放引擎的循环模式', () => {
     });
   }
 
-  it('停止时清掉全局 Transport 的循环设置', () => {
+  it('停止时清掉全局 Transport 的循环设置，且不用可选链做赋值目标', () => {
     assert.match(PLAYBACK, /transport\.loop = false/);
     assert.match(PREVIEW, /transport\.loop = false/);
+    assert.doesNotMatch(PLAYBACK, /\?\.transport\.loop\s*=/);
+    assert.doesNotMatch(PREVIEW, /\?\.transport\.loop\s*=/);
   });
 });
 

@@ -328,7 +328,8 @@ export function stop(): void {
     try {
       engine?.transport.stop();
       // 清掉循环设置：Transport 是全局单例，不止本模块在用（编辑器预览共用）
-      engine?.transport.loop = false;
+      // 注意：可选链不能作为赋值目标，必须先判空再写 loop。
+      if (engine) engine.transport.loop = false;
       // cancel() 不带参数 = 从当前位置清空全部排程（不依赖「0 在过去」的隐含行为）
       engine?.transport.cancel();
     } catch {
