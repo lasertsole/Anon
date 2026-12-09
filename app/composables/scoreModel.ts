@@ -112,8 +112,13 @@ export type Articulation = 'staccato' | 'accent' | 'tenuto' | 'fermata' | 'trill
  *
  * 常规钢琴谱只用到 treble / bass；alto / tenor 是 C 谱号的两个合法锚点（中提琴、
  * 大提琴/长号），本模型允许它们出现在任何声部的任何小节。
+ *
+ * `percussion` 是**中性谱号 / 打击谱号**（两条实心斜线）：它不含音高信息，鼓件的
+ * 纵向位置由鼓谱约定（`band.percussionStepOf`）给出，而不是由 midi 反算。之所以
+ * 只加进「可接受的谱号种类」而不加进 `clefMapping.CLEF_KINDS`（那四个是**有音高的
+ * 基谱号**，各自有底线音高表），是为了不让「音高换算」去处理一个非音高谱号。
  */
-export type Clef = 'treble' | 'bass' | 'alto' | 'tenor';
+export type Clef = 'treble' | 'bass' | 'alto' | 'tenor' | 'percussion';
 
 /** 与 {@link Clef} 同义的具名别名（谱号映射模块与渲染层用它强调「只是字形种类」）。 */
 export type ClefKind = Clef;
@@ -147,6 +152,14 @@ export interface ClefChangeMark {
   /** 相对小节起点的 tick 偏移。 */
   offset: number;
   clef: ClefLike;
+  /**
+   * 只对某张谱表生效的换谱号（**乐队总谱的多谱表声部**用）。
+   *
+   * 省略 = 对全部谱表生效（旧钢琴谱里一个声部只有一张谱表，语义不变）。
+   * 把钢琴上下两只手合并成一个两谱表 Part 时，原本各自的 `clefChanges` 靠这个字段
+   * 保留“换的是哪只手”。
+   */
+  staff?: number;
 }
 
 /** 装饰音组（不占主时值，播放时抢占前一音的时间）。 */
@@ -235,6 +248,13 @@ export interface Measure {
    */
   clef: ClefLike;
   /**
+   * 多谱表声部的**逐谱表起始谱号**（乐队总谱用；下标 = 谱表号）。
+   *
+   * 省略时谱表 0 用 `clef`、其余用 `Part.instrument.clef[staff]`。`clef` 仍然是
+   * 旧钢琴谱 / 单谱表乐器的唯一入口，所以老数据完全不受影响。
+   */
+  staffClefs?: ClefLike[];
+  /**
    * 小节中途换谱号（换在第几 tick / 换成什么谱号）。
    *
    * 旧字段，等价于 `clefChanges` 只有一项时的写法；两者同时存在时按 `clefChanges`
@@ -251,12 +271,57 @@ export interface Measure {
   lengthTicks: number;
 }
 
-/** 一个声部（本曲 = 一只手的谱表）。 */
+/** 乐器记谱类别。 */
+export type InstrumentNotation = 'pitched' | 'tab' | 'percussion';
+
+/**
+ * 一件乐器在总谱里的元数据。
+ *
+ * 这里只放**与记谱规范有关**的硬信息（谱表数、谱号、移调、记谱类别），显示名不写
+ * 死文案，而是放 i18n 词条 key（`name`），由渲染层用 `t(spec.name)` 解析 —— 与
+ * `score.ts` 的 `DURATIONS` / `REPEAT_MARK_META` 同一套做法（模块级常量拿不到
+ * vue-i18n 的 setup 上下文）。
+ */
+export interface InstrumentSpec {
+  /** 乐器 id（'piano' | 'guitar' | 'bass' | 'drum' …）。 */
+  id: string;
+  /** 显示名的 **i18n key**（不是文案本身）。 */
+  name: string;
+  /** 谱表数（piano = 2，其余 = 1）。 */
+  staves: number;
+  /** 每张谱表的谱号：piano = [treble, bass]，bass 吉他 = [bass]，鼓 = [percussion]。 */
+  clef: Clef[];
+  /**
+   * 移调（半音）：**实际音高 − 记谱音高**。
+   *
+   * 吉他 / 贝斯记谱比实际高一个八度（8vb 记法），所以是 −12（实际比记谱低八度）；
+   * 钢琴、鼓是 0。`transposed` 谱按 `实际音高 − transposition` 还原成记谱音高显示，
+   * `concert` 谱直接用实际音高。
+   */
+  transposition: number;
+  /** 记谱类别：五线谱（有音高）/ 六线谱 / 打击谱。 */
+  notation: InstrumentNotation;
+}
+
+/** 一个声部（钢琴 = 一只手 / 一件乐器的一行谱表组）。 */
 export interface Part {
-  id: 'up' | 'down';
+  /**
+   * 声部 id。
+   *
+   * 旧钢琴谱沿用 `'up' | 'down'`（大量渲染 / 拖动代码按这两个值找声部），乐队总谱
+   * 用乐器 id（`'piano' | 'guitar' | 'bass' | 'drum'`）。放宽成 `string` 之后两条
+   * 入口共存，不需要为乐队谱另造一套 Part。
+   */
+  id: string;
   /** 起始谱号（可以是八度谱号，例如低音 8vb）。 */
   clef: ClefLike;
   measures: Measure[];
+  /**
+   * 乐器元数据（乐队总谱必填；钢琴 / 手写 fixture 可省略）。
+   *
+   * 省略时渲染层按「两谱表大谱表」处理，与泛化前的行为一致。
+   */
+  instrument?: InstrumentSpec;
 }
 
 /** tempo map 的一项（直接照抄 MIDI 结构）。 */
@@ -295,8 +360,48 @@ export function timeSignatureTicks(time: TimeSignature, ticksPerQuarter: number)
   return Math.round((time.num * 4 * ticksPerQuarter) / time.den);
 }
 
+/**
+ * 总谱的显示模式。
+ *
+ * - `concert`（C 谱）：所有乐器按**实际音高**显示（吉他 / 贝斯回移低八度），指挥用；
+ * - `transposed`：各乐器按**记谱音高**显示（吉他 / 贝斯高八度），演奏员读。
+ *
+ * 这个类型只描述「怎么看」，音高数据本身永远存实际音高（`Pitch.midi` 是音乐会音高），
+ * 移调发生在排版层（`layoutBandScore`），所以同一份数据可以随时切换两种谱。
+ */
+export type BandShowMode = 'concert' | 'transposed';
+
+/**
+ * 一份**乐队总谱**（conductor score / full score）。
+ *
+ * 与 `Score` 的区别只在 `parts` 的语义：`Score` 的 parts 是「同一件乐器的上下两只手」，
+ * 而 `BandScore` 的 parts 是**多件乐器**，每件乐器共享同一套小节边界 / 拍号 / 时间轴
+ * （由 `band/bandScore.ts` 的转换器负责补齐缺失小节并统一拍号）。
+ *
+ * 之所以不复用 `Score` 而是单独一个类型：`Score` 的 `parts[0]` 是「主声部」这一假设
+ * 被小节起点、力度、导入器大量使用；总谱里没有「主声部」，需要一个显式的多乐器契约。
+ * 两者字段同形，所以 `measureStartTicks()` 这类只看 `parts` 的纯函数两边都能用。
+ */
+export interface BandScore {
+  title: string;
+  subtitle?: string;
+  composer?: string;
+  /** 乐器声部（**已按总谱顺序排好**：Piano → Guitar → Bass → Drum）。 */
+  parts: Part[];
+  /** 速度表（整份总谱只有一套）。 */
+  tempoMap: TempoEvent[];
+  /** 每四分音符的 tick 数。 */
+  ticksPerQuarter: number;
+  /** 全曲总 tick。 */
+  totalTicks: number;
+  /** 弱起小节长度（tick）；0 表示没有弱起。 */
+  pickupTicks: number;
+  /** 数据来源说明。 */
+  source?: string;
+}
+
 /** 小节在整曲中的起点 tick（按各小节实际长度累加）。 */
-export function measureStartTick(score: Score, index: number): number {
+export function measureStartTick(score: Pick<Score, 'parts'>, index: number): number {
   let tick = 0;
   // 缓存小节数组：循环条件与循环体曾各调一次 firstPartMeasures()，对同一份乐谱重复取值。
   const measures = firstPartMeasures(score);
@@ -311,7 +416,7 @@ export function measureStartTick(score: Score, index: number): number {
  * 测试与构建脚本过去各自手抄同一段累加循环；统一从这里导出，
  * 避免「一处改了长度算法、另一处没跟上」的静默漂移。
  */
-export function measureStartTicks(score: Score): number[] {
+export function measureStartTicks(score: Pick<Score, 'parts'>): number[] {
   const starts: number[] = [];
   let tick = 0;
   for (const measure of firstPartMeasures(score)) {
@@ -322,13 +427,21 @@ export function measureStartTicks(score: Score): number[] {
 }
 
 /** 取主声部的小节数组（各声部小节数一致，取第一个即可）。 */
-export function firstPartMeasures(score: Score): Measure[] {
+export function firstPartMeasures(score: Pick<Score, 'parts'>): Measure[] {
   return score.parts[0]?.measures ?? [];
 }
 
 /** 全曲小节数。 */
-export function measureCount(score: Score): number {
+export function measureCount(score: Pick<Score, 'parts'>): number {
   return firstPartMeasures(score).length;
+}
+
+/**
+ * 总谱的小节数：各乐器中**最长**的那一条（`bandScore.ts` 会把短的那些补齐到同长，
+ * 这里取 max 只是为了在补齐之前也能安全地问「总谱有多少小节」）。
+ */
+export function bandMeasureCount(score: Pick<Score, 'parts'>): number {
+  return score.parts.reduce((max, part) => Math.max(max, part.measures.length), 0);
 }
 
 /** 展开一个声部的全部事件（按 onset 升序）。 */
@@ -337,7 +450,7 @@ export function flattenVoice(measure: Measure): NoteEvent[] {
 }
 
 /** 展开一份乐谱的全部事件。 */
-export function flattenScore(score: Score): NoteEvent[] {
+export function flattenScore(score: Pick<Score, 'parts'>): NoteEvent[] {
   const out: NoteEvent[] = [];
   for (const part of score.parts) {
     for (const measure of part.measures) out.push(...flattenVoice(measure));
@@ -346,17 +459,17 @@ export function flattenScore(score: Score): NoteEvent[] {
 }
 
 /** 全曲音符（不含休止符）的事件数。 */
-export function countNoteEvents(score: Score): number {
+export function countNoteEvents(score: Pick<Score, 'parts'>): number {
   return flattenScore(score).filter(event => event.kind === 'note').length;
 }
 
 /** 全曲发声的音高总数（和弦按音高个数计）。 */
-export function countPitches(score: Score): number {
+export function countPitches(score: Pick<Score, 'parts'>): number {
   return flattenScore(score).reduce((sum, event) => sum + event.pitches.length, 0);
 }
 
 /** 同一 onset 上最多同时发几个音。 */
-export function maxChordSize(score: Score): number {
+export function maxChordSize(score: Pick<Score, 'parts'>): number {
   const byOnset = new Map<number, number>();
   for (const event of flattenScore(score)) {
     if (event.kind !== 'note' || event.pitches.length === 0) continue;
@@ -368,7 +481,7 @@ export function maxChordSize(score: Score): number {
 }
 
 /** 音域：[最低音, 最高音]。 */
-export function pitchRange(score: Score): { min: number; max: number } {
+export function pitchRange(score: Pick<Score, 'parts'>): { min: number; max: number } {
   let min = Number.POSITIVE_INFINITY;
   let max = Number.NEGATIVE_INFINITY;
   for (const event of flattenScore(score)) {

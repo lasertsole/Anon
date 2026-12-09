@@ -189,5 +189,36 @@
     "crash": "Crash cymbal",
     "hits": "{count} hits",
     "hint": "Click a cell to add or remove a hit; playback uses the matching drum voice."
+  },
+  "band": {
+    "title": "Band Score",
+    "subtitle": "Piano · Guitar · Bass · Drum Set",
+    "loading": "Assembling band score…",
+    "failed": "Failed to load band score",
+    "play": "Play ensemble",
+    "stop": "Stop ensemble",
+    "mode": "Notation",
+    "prev": "Previous page",
+    "next": "Next page",
+    "aria": "Band score: {count} staves",
+    "concert": "Concert pitch",
+    "transposed": "Transposed score",
+    "instrument": {
+      "piano": "Piano",
+      "guitar": "Guitar",
+      "bass": "Bass",
+      "drum": "Drum Set",
+      "unknown": "Unknown instrument"
+    },
+    "drum": {
+      "kick": "Kick",
+      "snare": "Snare",
+      "hihat": "Hi-hat",
+      "tom1": "High tom",
+      "tom2": "Mid tom",
+      "floor": "Floor tom",
+      "ride": "Ride",
+      "crash": "Crash"
+    }
   }
 }

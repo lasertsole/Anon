@@ -250,7 +250,14 @@ const DYNAMIC_RAMPS: Array<NonNullable<DynamicMark['ramp']>> = ['cresc', 'decres
 const DYNAMIC_KINDS: Array<DynamicMarkInput['kind']> = ['level', 'accent', 'ramp', 'text'];
 const MARK_TYPES = Object.keys(REPEAT_MARK_META) as RepeatMarkType[];
 const ENDINGS: Array<NonNullable<RepeatMark['ending']>> = ['fine', 'coda'];
-const PART_IDS: Array<Part['id']> = ['up', 'down'];
+/**
+ * 钢琴谱文件里合法的声部 id。
+ *
+ * 注意：类型写成字面量联合而不是 `Array<Part['id']>` —— `Part.id` 已放宽为 `string`
+ * （乐队总谱用乐器 id 当声部 id），但**文件格式**里的钢琴声部仍然只允许 up / down；
+ * 用 `Part['id']` 会把校验放松成「任意字符串」，同时让力度记号的 part 字段失去类型。
+ */
+const PART_IDS: Array<'up' | 'down'> = ['up', 'down'];
 const DURATIONS = Object.keys(DURATION_BEATS) as NoteDuration[];
 
 /**

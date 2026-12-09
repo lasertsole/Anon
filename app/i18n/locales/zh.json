@@ -189,5 +189,36 @@
     "crash": "强音镲",
     "hits": "{count} 次鼓击",
     "hint": "点格子放/撤鼓击；播放时按鼓件发声。"
+  },
+  "band": {
+    "title": "乐队总谱",
+    "subtitle": "钢琴 · 吉他 · 贝斯 · 架子鼓",
+    "loading": "正在汇编乐队总谱…",
+    "failed": "乐队总谱载入失败",
+    "play": "齐奏播放",
+    "stop": "停止齐奏",
+    "mode": "谱式",
+    "prev": "上一页",
+    "next": "下一页",
+    "aria": "乐队总谱：{count} 行谱表",
+    "concert": "实际音高（C 谱）",
+    "transposed": "移调谱",
+    "instrument": {
+      "piano": "钢琴",
+      "guitar": "吉他",
+      "bass": "贝斯",
+      "drum": "架子鼓",
+      "unknown": "未知乐器"
+    },
+    "drum": {
+      "kick": "大鼓",
+      "snare": "军鼓",
+      "hihat": "踩镲",
+      "tom1": "高音桶鼓",
+      "tom2": "中音桶鼓",
+      "floor": "落地桶鼓",
+      "ride": "吊镲",
+      "crash": "强音镲"
+    }
   }
 }

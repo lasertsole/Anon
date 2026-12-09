@@ -127,7 +127,22 @@ export const CLEF_GEOMETRY: Record<ClefKind, ClefGlyphGeometry> = {
   treble: TREBLE,
   bass: BASS,
   alto: C_CLEF,
-  tenor: C_CLEF
+  tenor: C_CLEF,
+  /**
+   * 打击谱号（中性谱号）：**没有 SVG 字形**，渲染层用两条实心竖线画（见
+   * `BandScorePage.vue` 的 `percussionClefBars`）。这里给的几何只用于让这张表
+   * 保持「全 ClefKind 覆盖」，并让 `clefBox()` 之类的通用调用有确定的盒子：
+   * 墨迹取竖线的包围盒（高 ≈ 2 个线间距，宽 ≈ 0.75 个线间距），锚点在中线。
+   */
+  percussion: {
+    anchorY: 512,
+    inkTop: 256,
+    inkBottom: 768,
+    inkLeft: 396,
+    inkRight: 628,
+    // (768 - 256 + 1) / 1024 ≈ 0.5 ⇒ 盒子 4 个线间距时墨迹正好 2 个线间距。
+    heightInLineGaps: 4
+  }
 };
 
 /**
@@ -139,7 +154,7 @@ export const CLEF_GEOMETRY: Record<ClefKind, ClefGlyphGeometry> = {
  *
  * 统一写成 `5 - 从下往上第几条`，四者不再各写一个魔法数字。
  */
-const ANCHOR_LINE_FROM_BOTTOM: Record<ClefKind, number> = { treble: 2, bass: 4, alto: 3, tenor: 4 };
+const ANCHOR_LINE_FROM_BOTTOM: Record<ClefKind, number> = { treble: 2, bass: 4, alto: 3, tenor: 4, percussion: 3 };
 
 export function clefAnchorLineIndex(clef: ClefKind): number {
   return 5 - (ANCHOR_LINE_FROM_BOTTOM[clef] ?? 2);

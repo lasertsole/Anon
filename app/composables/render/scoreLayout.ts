@@ -15,14 +15,21 @@
 import {
   fracToNumber,
   noteSymbol,
+  type BandScore,
+  type BandShowMode,
+  type BarlineKind,
   type Clef,
   type ClefLike,
   type ClefSpec,
+  type InstrumentSpec,
   type Measure,
   type NoteEvent,
+  type Part,
   type Score,
   type TimeSignature
 } from '../scoreModel.ts';
+import { displayMidiOf, partStaffClef, partStaffCount } from '../band/bandScore.ts';
+import { percussionPositionOfMidi, type PercussionHead } from '../drum/drumNotation.ts';
 import {
   clefSpecEquals,
   clefSpecKey,
@@ -744,4 +751,558 @@ export function mergeGrandStaffSystems(upper: SystemPlacement[], lower: SystemPl
       })
     };
   });
+}
+
+/* -------------------------------------------------------------------------- */
+/* 乐队总谱（conductor score）：N 谱表系统                                       */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * 总谱排版参数。
+ *
+ * 在钢琴大谱表的参数之上多两个**分组间距**：
+ *  - `braceGap`：同一件乐器内部两行谱表之间（钢琴上下两只手）的净间距；
+ *  - `groupGap`：相邻乐器之间（方括号分组之间）的净间距，同时也是系统与系统之间
+ *    的间距 —— 与钢琴谱「行间距 = 谱表间距」的旧约定保持同一种视觉节奏。
+ */
+export interface BandLayoutOptions extends LayoutOptions {
+  braceGap: number;
+  groupGap: number;
+  /** 显示模式：concert（实际音高，指挥用）/ transposed（记谱音高，演奏员读）。 */
+  mode: BandShowMode;
+}
+
+/**
+ * 总谱默认参数。
+ *
+ * `measuresPerSystem = 2`：四件乐器的总谱一行要放 5 行谱表（钢琴 2 + 3），每行谱表
+ * 再塞 4 个小节会让音符挤成一片；真实乐队总谱一行通常也只有 1–4 小节，取 2 是
+ * 「四件乐器 + 常见密度」下的稳妥值。
+ */
+export const DEFAULT_BAND_LAYOUT: BandLayoutOptions = {
+  ...DEFAULT_LAYOUT,
+  measuresPerSystem: 2,
+  braceGap: 46,
+  groupGap: 54,
+  mode: 'concert'
+};
+
+/** 系统里的一行谱表。 */
+export interface BandStaffPlacement {
+  /** 所属声部 id（piano / guitar / bass / drum）。 */
+  partId: string;
+  /** 声部内的谱表号（piano：0 = 上、1 = 下；单谱表乐器恒为 0）。 */
+  staff: number;
+  /** 系统内的全局谱表号（自上而下 0..n-1）。 */
+  globalStaff: number;
+  /** 5 条线的 y（自上而下）。 */
+  lines: number[];
+}
+
+/** 一件乐器在系统里的谱表分组（决定画不画花括号）。 */
+export interface BandSystemGroup {
+  partId: string;
+  instrument: InstrumentSpec;
+  /** 分组的第一行（全局谱表号）。 */
+  firstStaff: number;
+  /** 分组的最后一行（全局谱表号；`firstStaff === lastStaff` 表示单谱表）。 */
+  lastStaff: number;
+  /**
+   * 是否画花括号：键盘类（两谱表以上）用 `{` 连起来，单谱表乐器不画。
+   * 这是键盘记谱惯例，也是「Guitar / Bass / Drum 各单谱表、无花括号」的规范。
+   */
+  brace: boolean;
+}
+
+/** 总谱里一个音高的位置（`EventPlacement.pitches` + 符头形状）。 */
+export interface BandPitchPlacement {
+  midi: number;
+  /** 全音阶步进（0 = 该谱表最下面一条线）。打击谱里由鼓件查表得到。 */
+  step: number;
+  ledgers: number[];
+  accidental?: string;
+  tieToNext: boolean;
+  /** 符头形状：鼓实心 / 镲 ×（同一和弦里可以混，例如 kick + hihat）。 */
+  head: PercussionHead;
+}
+
+/** 总谱里一个事件的位置（在 `EventPlacement` 上补声部 id 与符头形状）。 */
+export interface BandEventPlacement extends Omit<EventPlacement, 'staff' | 'pitches'> {
+  /** 全局谱表号。 */
+  staff: number;
+  /** 所属声部 id。 */
+  partId: string;
+  /** 逐音高位置（含符头形状）。 */
+  pitches: BandPitchPlacement[];
+  /** 第一个音高的符头形状（单个音的常见情况，省得调用方再取一次下标）。 */
+  head: PercussionHead;
+}
+
+/** 一张谱表在一个小节里要画的东西。 */
+export interface BandStaffMeasure {
+  events: BandEventPlacement[];
+  beams: BeamPlacement[];
+}
+
+/** 总谱里一个小节的位置（各谱表共享同一个宽度 = 纵向小节线对齐）。 */
+export interface BandMeasurePlacement {
+  index: number;
+  /** 小节左边缘 x。 */
+  x: number;
+  /** 小节宽度（本小节所有乐器共用）。 */
+  width: number;
+  /** 右小节线 x。 */
+  barlineX: number;
+  /** 小节号文本锚点。 */
+  numberX: number;
+  barlineRight?: BarlineKind;
+  /** 下标 = 全局谱表号。 */
+  staves: BandStaffMeasure[];
+  /** 本小节中途的换谱号图形（带全局谱表号）。 */
+  clefGlyphs: Array<ClefGlyph & { staff: number }>;
+  /**
+   * 本小节**整小节无声**的谱表（全局谱表号）：渲染层在这些谱表上画全休止符。
+   * 这是总谱的硬规则——对齐之后每件乐器每小节都要占位，没内容的画全休止。
+   */
+  restStaves: number[];
+  timeSignature: TimeSignature;
+}
+
+/** 一个总谱系统（一行 N 行谱表）。 */
+export interface BandSystemPlacement {
+  index: number;
+  /** 系统顶部 y。 */
+  y: number;
+  /**
+   * 每张谱表的 5 条线（下标 = 全局谱表号）。
+   *
+   * 这就是「把 `staffLines = {upper, lower}` 泛化成 N 行」的落点：钢琴大谱表只是
+   * `staves.length === 2` 的特例，`staves[0]` / `staves[1]` 与原 `upper` / `lower`
+   * 一一对应，旧渲染路径因此不需要改。
+   */
+  staves: number[][];
+  staffInfo: BandStaffPlacement[];
+  groups: BandSystemGroup[];
+  measures: BandMeasurePlacement[];
+  showsHeader: boolean;
+  showsClef: boolean;
+  /** 总谱惯例：每行谱表都在系统行首画拍号。 */
+  showsTimeSignature: boolean;
+  timeSignature: TimeSignature;
+  keySignature: number;
+  /** 每张谱表行首的谱号（下标 = 全局谱表号）。 */
+  clefs: ClefSpec[];
+}
+
+/** 一份总谱的整体排版。 */
+export interface BandLayout {
+  systems: BandSystemPlacement[];
+  /** 单个系统的高度（含系统间距）。 */
+  systemHeight: number;
+  /** 谱表总数（N）。 */
+  staffCount: number;
+  width: number;
+  mode: BandShowMode;
+}
+
+/** 声部某张谱表在**小节起点**的谱号（`staffClefs` → `clef` → 乐器默认谱号）。 */
+function bandStartClef(part: Part, measure: Measure | undefined, staff: number): ClefSpec {
+  const explicit = measure?.staffClefs?.[staff];
+  if (explicit) return toClefSpec(explicit, part.instrument?.clef[staff] ?? 'treble');
+  if (staff === 0) return startClefOf(measure, partStaffClef(part, measure, 0));
+  return toClefSpec(partStaffClef(part, measure, staff), part.instrument?.clef[0] ?? 'treble');
+}
+
+/**
+ * 某张谱表在某个 tick 处生效的谱号。
+ *
+ * 与 `clefMapping.effectiveClefAt()` 的差别只有「换谱号带不带谱表号」：带
+ * `staff` 的换谱号只影响那一行，没带的按旧语义影响整个声部（单谱表声部即唯一一行）。
+ */
+function bandClefAt(part: Part, measure: Measure, staff: number, tick: number): ClefSpec {
+  let current = bandStartClef(part, measure, staff);
+  for (const change of measureClefChanges(measure)) {
+    if (change.staff !== undefined && change.staff !== staff) continue;
+    if (tick >= change.offset) current = toClefSpec(change.clef, current.kind);
+  }
+  return current;
+}
+
+/** 声部里某张谱表在小节内的事件（按声部号组织，保持原顺序）。 */
+function eventsOnStaff(measure: Measure, staff: number): NoteEvent[][] {
+  return measure.events.map(voice => voice.filter(event => (event.staff ?? 0) === staff));
+}
+
+/** 该谱表在小节里是否多声部（决定符干固定朝向）。 */
+function staffHasMultipleVoices(measure: Measure, staff: number): boolean {
+  const voices = new Set<number>();
+  for (const voice of eventsOnStaff(measure, staff)) {
+    for (const event of voice) {
+      if (event.kind !== 'note' || event.grace) continue;
+      voices.add(event.voice);
+      if (voices.size > 1) return true;
+    }
+  }
+  return false;
+}
+
+/** 排一个小节里某件乐器的全部事件（按谱表分）。 */
+function placeBandMeasureEvents(options: {
+  part: Part;
+  measure: Measure;
+  x: number;
+  width: number;
+  baseStaff: number;
+  layout: BandLayoutOptions;
+  fifths: number;
+  glyphs: Array<ClefGlyph & { staff: number }>;
+  glyphWidth: number;
+}): BandEventPlacement[] {
+  const { part, measure, x, width, baseStaff, layout, fifths, glyphs, glyphWidth } = options;
+  const staves = partStaffCount(part);
+  const percussion = part.instrument?.notation === 'percussion';
+  const usable = Math.max(1, width - layout.measurePadding * 2);
+  const length = Math.max(1, measure.lengthTicks);
+  const out: BandEventPlacement[] = [];
+
+  for (let localStaff = 0; localStaff < staves; localStaff += 1) {
+    const globalStaff = baseStaff + localStaff;
+    const polyphonic = staffHasMultipleVoices(measure, localStaff);
+    const staffGlyphs = glyphs.filter(glyph => glyph.staff === globalStaff);
+    for (const voice of eventsOnStaff(measure, localStaff)) {
+      let lastX = Number.NEGATIVE_INFINITY;
+      for (const event of voice) {
+        const ratio = event.offset / length;
+        const shift = staffGlyphs.filter(glyph => glyph.tick <= event.offset).length * glyphWidth;
+        let eventX = x + layout.measurePadding + ratio * usable + shift;
+        eventX = Math.max(eventX, lastX + layout.minEventSpacing);
+        lastX = eventX;
+        const clefSpec = bandClefAt(part, measure, localStaff, event.offset);
+        const pitches: BandPitchPlacement[] = event.pitches.map(pitch => {
+          if (percussion) {
+            // 鼓件不是音高：位置与符头形状按通用鼓谱约定查表（零音高换算）
+            const position = percussionPositionOfMidi(pitch.midi);
+            return {
+              midi: pitch.midi,
+              step: position.step,
+              ledgers: ledgerSteps(position.step),
+              accidental: undefined,
+              tieToNext: pitch.tieToNext ?? false,
+              head: position.head
+            };
+          }
+          const displayMidi = displayMidiOf(part, pitch.midi, layout.mode);
+          // 移调只动八度时（±12）拼写字母不变，可以继续用覆盖数据的 spelling；
+          // 一旦发生非八度移调，spelling 会指到错误的音级，此时一律按调号重拼。
+          const spelling = displayMidi === pitch.midi ? pitch.spelling : undefined;
+          const step = staffStep(displayMidi, clefSpec, fifths, spelling);
+          return {
+            midi: pitch.midi,
+            step,
+            ledgers: ledgerSteps(step),
+            accidental: pitch.accidental,
+            tieToNext: pitch.tieToNext ?? false,
+            head: 'normal' as PercussionHead
+          };
+        });
+        const head: PercussionHead = pitches[0]?.head ?? 'normal';
+        out.push({
+          event,
+          x: Math.min(x + width - layout.measurePadding, eventX),
+          pitches,
+          voice: event.voice ?? 0,
+          staff: globalStaff,
+          partId: part.id,
+          head,
+          stem: stemDirectionFor(
+            pitches.map(pitch => pitch.step),
+            event.voice ?? 0,
+            polyphonic
+          ),
+          clef: clefSpec.kind,
+          clefSpec
+        });
+      }
+    }
+  }
+  return out.sort((a, b) => a.x - b.x || a.staff - b.staff);
+}
+
+/** 一个小节里这张谱表的内容量（事件数，用于定宽）。 */
+function measureEventCount(measure: Measure | undefined, staff: number): number {
+  if (!measure) return 0;
+  let count = 0;
+  for (const voice of measure.events) for (const event of voice) if ((event.staff ?? 0) === staff) count += 1;
+  return count;
+}
+
+/**
+ * 总谱排版。
+ *
+ * 与 `layoutPart` + `mergeGrandStaffSystems` 的关系：
+ *  - 钢琴路径仍走原来那两个函数（两谱表专用，几何被 PDF 对位锁死，不动）；
+ *  - 总谱走这一条：N 行谱表一个系统，**小节宽度按“本小节所有乐器里内容最多/最长者”
+ *    统一算一次**，所有乐器共用同一个 `width` / `barlineX` —— 纵向小节线因此天然对齐，
+ *    这就是总谱排版的核心规则（不是把每件乐器各自排一遍再硬对齐）。
+ */
+export function layoutBandScore(score: BandScore, options: BandLayoutOptions = DEFAULT_BAND_LAYOUT): BandLayout {
+  const lineGap = options.lineGap;
+  const staffHeight = lineGap * 4;
+  const measureCount = score.parts.reduce((max, part) => Math.max(max, part.measures.length), 0);
+  const perSystem = Math.max(1, options.measuresPerSystem);
+
+  // 全局谱表号：各声部按顺序接着排（piano 占 0/1，guitar 2，bass 3，drum 4）
+  const groups: Array<{ part: Part; baseStaff: number; staves: number }> = [];
+  let staffCount = 0;
+  for (const part of score.parts) {
+    const staves = partStaffCount(part);
+    groups.push({ part, baseStaff: staffCount, staves });
+    staffCount += staves;
+  }
+  if (staffCount === 0) staffCount = 1;
+
+  /** 系统内一行谱表的垂直位置（自上而下）：组内用 braceGap，组间用 groupGap。 */
+  const staffTops: number[] = [];
+  let cursor = lineGap;
+  let index = 0;
+  for (const group of groups) {
+    for (let localStaff = 0; localStaff < group.staves; localStaff += 1) {
+      if (localStaff > 0) cursor += options.braceGap;
+      else if (index > 0) cursor += options.groupGap;
+      staffTops.push(cursor);
+      cursor += staffHeight;
+      index += 1;
+    }
+  }
+  const contentHeight = cursor;
+  const systemHeight = contentHeight + options.groupGap;
+
+  const headerPadding = options.headerPadding ?? 0;
+  const contentWidth = options.systemWidth - options.headerWidth - headerPadding;
+  const glyphWidth = lineGap * 3.4;
+
+  const systems: BandSystemPlacement[] = [];
+  /**
+   * 跨系统延续的谱号状态（每个全局谱表一份）。
+   *
+   * 初值必须是**各谱表第一小节的实际谱号**（钢琴下谱表是 bass、鼓是 percussion）：
+   * 若统一按 treble 起，第一小节就会误判「换了谱号」而在行首之外再补一个谱号图形。
+   */
+  const runningClefs: ClefSpec[] = [];
+  for (const group of groups) {
+    for (let localStaff = 0; localStaff < group.staves; localStaff += 1) {
+      runningClefs.push(bandStartClef(group.part, group.part.measures[0], localStaff));
+    }
+  }
+  while (runningClefs.length < staffCount) runningClefs.push({ kind: 'treble', octaveShift: 0 });
+
+  for (let start = 0; start < measureCount; start += perSystem) {
+    const length = Math.min(perSystem, measureCount - start);
+    const indices: number[] = [];
+    for (let i = 0; i < length; i += 1) indices.push(start + i);
+
+    const y = systems.length * systemHeight;
+    const staffLines = staffTops.map(top => [0, 1, 2, 3, 4].map(step => y + top + step * lineGap));
+
+    // 小节宽度：本小节所有乐器中「最长 / 内容最多」的那个说了算
+    const ticks = indices.map(i => {
+      let max = 1;
+      for (const group of groups) max = Math.max(max, group.part.measures[i]?.lengthTicks ?? 0);
+      return Math.max(1, max);
+    });
+    const densities = indices.map(i => {
+      let max = 1;
+      for (const group of groups) {
+        for (let localStaff = 0; localStaff < group.staves; localStaff += 1) {
+          max = Math.max(max, measureEventCount(group.part.measures[i], localStaff));
+        }
+      }
+      return max;
+    });
+    const maxTicks = Math.max(...ticks, 1);
+    const maxDensity = Math.max(...densities, 1);
+    const weights = indices.map((_, i) => 0.6 + 0.2 * (ticks[i]! / maxTicks) + 0.2 * (densities[i]! / maxDensity));
+    const weightSum = weights.reduce((sum, weight) => sum + weight, 0) || 1;
+    const minimums = densities.map(count => count * options.minEventSpacing + options.measurePadding * 2);
+    const minimumSum = minimums.reduce((sum, value) => sum + value, 0);
+    const rawWidths = weights.map(weight => (weight / weightSum) * contentWidth);
+    const widths =
+      minimumSum >= contentWidth
+        ? minimums.map(value => (contentWidth * value) / minimumSum)
+        : rawWidths.map((raw, i) => {
+            const extra = contentWidth - minimumSum;
+            return minimums[i]! + extra * (raw / weightSum);
+          });
+    const widthTotal = widths.reduce((sum, value) => sum + value, 0) || 1;
+    const scale = contentWidth / widthTotal;
+
+    let measureX = options.headerWidth + headerPadding;
+    const placed: BandMeasurePlacement[] = [];
+    for (let i = 0; i < indices.length; i += 1) {
+      const measureIndex = indices[i]!;
+      const width = Math.max(lineGap * 8, widths[i]! * scale);
+      const glyphs: Array<ClefGlyph & { staff: number }> = [];
+      const staves: BandStaffMeasure[] = [];
+      const restStaves: number[] = [];
+      const reference = groups[0]?.part.measures[measureIndex];
+
+      for (const group of groups) {
+        const measure = group.part.measures[measureIndex];
+        for (let localStaff = 0; localStaff < group.staves; localStaff += 1) {
+          const globalStaff = group.baseStaff + localStaff;
+          if (!measure) continue;
+          // 行首谱号画在 header 里；小节中途换了谱号才在谱面里补画
+          const startClef = bandStartClef(group.part, measure, localStaff);
+          if (!clefSpecEquals(startClef, runningClefs[globalStaff]!)) {
+            glyphs.push({ x: measureX + 2, tick: 0, clef: startClef.kind, clefSpec: startClef, staff: globalStaff });
+          }
+          const usable = Math.max(1, width - options.measurePadding * 2);
+          for (const change of measureClefChanges(measure)) {
+            if (change.staff !== undefined && change.staff !== localStaff) continue;
+            const shift = glyphs.filter(glyph => glyph.staff === globalStaff).length * glyphWidth;
+            glyphs.push({
+              x:
+                measureX + options.measurePadding + (change.offset / Math.max(1, measure.lengthTicks)) * usable + shift,
+              tick: change.offset,
+              clef: toClefSpec(change.clef, startClef.kind).kind,
+              clefSpec: toClefSpec(change.clef, startClef.kind),
+              staff: globalStaff
+            });
+          }
+        }
+      }
+
+      const allEvents: BandEventPlacement[] = [];
+      for (const group of groups) {
+        const measure = group.part.measures[measureIndex];
+        if (!measure) {
+          for (let localStaff = 0; localStaff < group.staves; localStaff += 1)
+            restStaves.push(group.baseStaff + localStaff);
+          continue;
+        }
+        for (let localStaff = 0; localStaff < group.staves; localStaff += 1) {
+          const globalStaff = group.baseStaff + localStaff;
+          if (eventsOnStaff(measure, localStaff).every(voice => voice.length === 0)) restStaves.push(globalStaff);
+        }
+        allEvents.push(
+          ...placeBandMeasureEvents({
+            part: group.part,
+            measure,
+            x: measureX,
+            width,
+            baseStaff: group.baseStaff,
+            layout: options,
+            fifths: measure.keySignature,
+            glyphs,
+            glyphWidth
+          })
+        );
+      }
+
+      for (let staff = 0; staff < staffCount; staff += 1) {
+        const staffEvents = allEvents.filter(item => item.staff === staff);
+        const owner = groups.find(group => staff >= group.baseStaff && staff < group.baseStaff + group.staves);
+        const measure = owner?.part.measures[measureIndex];
+        if (!measure) {
+          staves.push({ events: [], beams: [] });
+          continue;
+        }
+        const localStaff = staff - owner!.baseStaff;
+        // `computeBeams` 的 polyphonic 判定读的是 measure 里的 staff 号，所以用声部内的
+        // 局部谱表号喂它，算完再把符杠的 staff 换回全局谱表号。
+        const local = staffEvents.map(item => ({ ...item, staff: localStaff }));
+        const beams = computeBeams(local, measure, score.ticksPerQuarter).map(beam => ({
+          ...beam,
+          id: `${beam.id}-${staff}`,
+          staff
+        }));
+        staves.push({ events: staffEvents, beams });
+      }
+
+      placed.push({
+        index: measureIndex,
+        x: measureX,
+        width,
+        barlineX: measureX + width,
+        numberX: measureX + 3,
+        barlineRight: reference?.barlineRight,
+        staves,
+        clefGlyphs: glyphs,
+        restStaves,
+        timeSignature: reference?.timeSignature ?? { num: 4, den: 4 }
+      });
+
+      measureX += width;
+    }
+
+    // 谱号状态推进到本系统结束（供下一系统判断「行首是否要补画」）
+    for (const group of groups) {
+      const lastMeasure = group.part.measures[indices[indices.length - 1]!];
+      for (let localStaff = 0; localStaff < group.staves; localStaff += 1) {
+        const globalStaff = group.baseStaff + localStaff;
+        if (!lastMeasure) continue;
+        let current = bandStartClef(group.part, lastMeasure, localStaff);
+        for (const change of measureClefChanges(lastMeasure)) {
+          if (change.staff !== undefined && change.staff !== localStaff) continue;
+          current = toClefSpec(change.clef, current.kind);
+        }
+        runningClefs[globalStaff] = current;
+      }
+    }
+
+    const firstMeasure = groups[0]?.part.measures[indices[0]!];
+    const systemGroups: BandSystemGroup[] = groups.map(group => ({
+      partId: group.part.id,
+      instrument: group.part.instrument ?? {
+        id: group.part.id,
+        name: 'band.instrument.unknown',
+        staves: group.staves,
+        clef: Array.from({ length: group.staves }, () => 'treble' as Clef),
+        transposition: 0,
+        notation: 'pitched'
+      },
+      firstStaff: group.baseStaff,
+      lastStaff: group.baseStaff + group.staves - 1,
+      brace: group.staves > 1
+    }));
+
+    systems.push({
+      index: systems.length,
+      y,
+      staves: staffLines,
+      staffInfo: groups.flatMap(group =>
+        Array.from({ length: group.staves }, (_, localStaff) => ({
+          partId: group.part.id,
+          staff: localStaff,
+          globalStaff: group.baseStaff + localStaff,
+          lines: staffLines[group.baseStaff + localStaff]!
+        }))
+      ),
+      groups: systemGroups,
+      measures: placed,
+      showsHeader: systems.length === 0,
+      showsClef: true,
+      showsTimeSignature: true,
+      timeSignature: firstMeasure?.timeSignature ?? { num: 4, den: 4 },
+      keySignature: firstMeasure?.keySignature ?? 0,
+      clefs: staffLines.map((_, staff) => {
+        const owner = groups.find(group => staff >= group.baseStaff && staff < group.baseStaff + group.staves);
+        if (!owner) return { kind: 'treble', octaveShift: 0 } as ClefSpec;
+        const measure = owner.part.measures[indices[0]!];
+        return bandStartClef(owner.part, measure, staff - owner.baseStaff);
+      })
+    });
+  }
+
+  return { systems, systemHeight, staffCount, width: options.systemWidth, mode: options.mode };
+}
+
+/** 系统里某件乐器的谱表行（按全局谱表号升序）。 */
+export function bandGroupStaves(system: BandSystemPlacement, partId: string): BandStaffPlacement[] {
+  return system.staffInfo.filter(info => info.partId === partId);
+}
+
+/** 总谱里最底下一行谱表的 y（用来放力度 / 鼓谱图例）。 */
+export function bandBottomStaffY(system: BandSystemPlacement): number {
+  return system.staves[system.staves.length - 1]?.[4] ?? system.y;
 }

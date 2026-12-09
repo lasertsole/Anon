@@ -29,8 +29,17 @@ import type { ClefChangeMark, ClefKind, ClefLike, ClefSpec, Measure, OctaveShift
 
 export type { ClefKind, ClefLike, ClefSpec, OctaveShift } from '../scoreModel.ts';
 
-/** 四种基谱号（字形种类）。 */
+/**
+ * 四个**有音高的**基谱号（字形种类）。
+ *
+ * 注意：`percussion`（打击谱号 / 中性谱号）不在这个表里 —— 它没有底线音高，
+ * 鼓件的纵向位置由鼓谱约定给出（`band/percussion.ts`）。它仍然是一个合法的
+ * `ClefKind`（`isClefKind` 接受），只是不参与音高换算表。
+ */
 export const CLEF_KINDS: readonly ClefKind[] = ['treble', 'bass', 'alto', 'tenor'];
+
+/** 打击谱号（中性谱号，两条实心斜线）：不含音高信息。 */
+export const PERCUSSION_CLEF_KIND = 'percussion' as const;
 
 /** 合法的八度偏移。 */
 export const OCTAVE_SHIFTS: readonly OctaveShift[] = [1, 0, -1];
@@ -38,8 +47,9 @@ export const OCTAVE_SHIFTS: readonly OctaveShift[] = [1, 0, -1];
 /** 一个全音阶步进 = 半个线间距；一个八度 = 7 个步进（谱面上 3.5 个线间距）。 */
 export const STEPS_PER_OCTAVE = 7;
 
-/** 是否是合法的基谱号种类。 */
+/** 是否是合法的基谱号种类（含打击谱号）。 */
 export function isClefKind(value: unknown): value is ClefKind {
+  if (value === PERCUSSION_CLEF_KIND) return true;
   return typeof value === 'string' && (CLEF_KINDS as readonly string[]).includes(value);
 }
 
@@ -132,7 +142,14 @@ export const BOTTOM_LINE_DIATONIC: Record<ClefKind, number> = {
   treble: diatonicIndex({ letter: 2, alter: 0, octave: 4 }),
   bass: diatonicIndex({ letter: 4, alter: 0, octave: 2 }),
   alto: diatonicIndex({ letter: 3, alter: 0, octave: 3 }),
-  tenor: diatonicIndex({ letter: 1, alter: 0, octave: 3 })
+  tenor: diatonicIndex({ letter: 1, alter: 0, octave: 3 }),
+  /**
+   * 打击谱号没有「底线音高」：`stepOf` 对它的结果没有乐理意义（鼓件位置由
+   * `band/percussion.ts` 的 `percussionStepOf` 按鼓件查表）。这里仍给一个条目，
+   * 只是为了让这张表保持「全 ClefKind 覆盖」，并让误用 `stepOf(midi, 'percussion')`
+   * 的调用得到一个与高音谱号一致的可比数值，而不是 NaN。
+   */
+  percussion: diatonicIndex({ letter: 2, alter: 0, octave: 4 })
 };
 
 /** 八度偏移对应的全音阶步进偏移（+1 八度 = +7 个步进）。 */
@@ -326,7 +343,9 @@ export function parseClefName(text: string): ClefSpec | null {
           ? 'alto'
           : body === 'tenor' || body === 'c4'
             ? 'tenor'
-            : null;
+            : body === 'percussion' || body === 'neutral' || body === 'perc'
+              ? PERCUSSION_CLEF_KIND
+              : null;
   if (!kind) return null;
   return { kind, octaveShift };
 }
