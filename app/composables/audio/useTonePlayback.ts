@@ -27,6 +27,11 @@ import { loadTone, type ToneModule } from './toneClient';
 const isPlaying = ref(false);
 const positionSec = ref(0);
 const currentEventId = ref<string | null>(null);
+/**
+ * 当前时刻「正在发声」的全部谱面事件 id（和弦 / 左右手齐奏会同时有多个）。
+ * 播放高亮用它；`currentEventId` 保留给文案 / `activeMeasure` 等单值消费者。
+ */
+const currentEventIds = ref<string[]>([]);
 const activeMeasure = ref<number | null>(null);
 /**
  * 采样器 `loaded` 状态的「变化版本号」。
@@ -255,6 +260,7 @@ function installDiagnostics(): void {
     isPlaying: isPlaying.value,
     positionSec: positionSec.value,
     currentEventId: currentEventId.value,
+    currentEventIds: currentEventIds.value,
     activeMeasure: activeMeasure.value,
     samplesReady: samplesReady.value,
     samplerLoaded: samplerLoadedNow(),
@@ -294,6 +300,7 @@ export function stop(): void {
   }
   isPlaying.value = false;
   currentEventId.value = null;
+  currentEventIds.value = [];
   activeMeasure.value = null;
 }
 
@@ -348,6 +355,23 @@ export async function play(plan: PlaybackPlan, fromSec = 0): Promise<void> {
       const elapsed = transport.seconds;
       const position = current.fromSec + elapsed;
       positionSec.value = position;
+
+      // 高亮：当前时刻正在发声的全部事件（和弦的多个音指向同一 eventId，去重）
+      // plan.notes 已按 startSec 升序；O(n) 每 tick（n≈2.4k，20 tick/s）足够快。
+      const activeIds: string[] = [];
+      const seenEvents = new Set<string>();
+      for (const note of current.plan.notes) {
+        if (note.startSec > position) break;
+        if (position < note.startSec + note.durationSec && !seenEvents.has(note.eventId)) {
+          seenEvents.add(note.eventId);
+          activeIds.push(note.eventId);
+        }
+      }
+      // 只在集合真的变化时写入，避免空转重绘（但仍保证停止/换音时正确回落）
+      const previousIds = currentEventIds.value;
+      if (previousIds.length !== activeIds.length || activeIds.some((id, index) => id !== previousIds[index])) {
+        currentEventIds.value = activeIds;
+      }
 
       // 高亮：推进到「最后一个起点 <= 当前位置」的音
       let index = current.cursor;
@@ -409,6 +433,7 @@ export function useTonePlayback() {
     isPlaying: readonly(isPlaying),
     positionSec: readonly(positionSec),
     currentEventId: readonly(currentEventId),
+    currentEventIds: readonly(currentEventIds),
     activeMeasure: readonly(activeMeasure),
     samplesReady: readonly(samplesReady),
     play,

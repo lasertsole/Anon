@@ -297,14 +297,14 @@
                 :x2="stemOf(placement, system).x"
                 :y1="stemOf(placement, system).y1"
                 :y2="stemOf(placement, system).y2"
-                stroke="#000"
+                :stroke="isHighlighted(placement.event.id) ? '#1971c2' : '#000'"
                 :stroke-width="lineStroke * 1.2" />
               <path
                 v-for="flag in stemOf(placement, system).flags"
                 :key="`flag-${placement.event.id}-${flag}`"
                 :d="flag"
                 fill="none"
-                stroke="#000"
+                :stroke="isHighlighted(placement.event.id) ? '#1971c2' : '#000'"
                 :stroke-width="lineStroke * 1.4" />
 
               <!-- 附点 -->
@@ -932,9 +932,15 @@ function bracePath(system: SystemPlacement): string {
   return `M ${x} ${top} C ${x - bulge} ${top + lineGap.value}, ${x - bulge} ${middle - lineGap.value}, ${x} ${middle} C ${x - bulge} ${middle + lineGap.value}, ${x - bulge} ${bottom - lineGap.value}, ${x} ${bottom}`;
 }
 
+/**
+ * 高亮事件 id 的 Set 视图：`highlighted` 每个 tick 都可能变化（播放时同时发声的音
+ * 是多个），逐音符 `includes()` 是 O(n)；用 Set 把每次查询降到 O(1)。
+ */
+const highlightedSet = computed(() => new Set(props.highlighted));
+
 /** 是否高亮（当前播放位置）。 */
 function isHighlighted(eventId: string): boolean {
-  return props.highlighted.includes(eventId);
+  return highlightedSet.value.has(eventId);
 }
 
 /** 测试 / 调试用：把排版结果暴露出来。 */
