@@ -16,12 +16,15 @@
     </div>
 
     <!-- 渲染层直接复用乐谱页的六线谱组件（与钢琴大谱表零共享） -->
-    <div class="editorTabScore__paper">
+    <div
+      class="editorTabScore__paper"
+      @click="onPaperClick">
       <SvgTabPage
         :score="score"
         :from-system="0"
         :systems-per-page="systemCount"
-        :show-measure-numbers="true" />
+        :show-measure-numbers="true"
+        :highlighted="highlightedNoteIds" />
     </div>
 
     <!-- 录入口：选小节 / 弦 / 品位 / 拍位，事件抛给页面层落到 tabModel.addTabFret -->
@@ -52,8 +55,9 @@
  */
 import { computed, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { playNote, useTonePreview } from '@/composables/audio/useTonePreview';
 import { DEFAULT_TAB_LAYOUT } from '@/composables/render/tabLayout';
-import { mainTabStaff, type TabScore, type TabString } from '@/composables/tab/tabModel';
+import { fretToMidi, mainTabStaff, type TabScore, type TabString } from '@/composables/tab/tabModel';
 
 const props = defineProps({
   /** 当前编辑的六线谱。 */
@@ -90,6 +94,35 @@ const tuningLabel = computed(() => {
     .tuning.map(midi => names[((midi % 12) + 12) % 12])
     .join(' ');
 });
+
+const { isPlaying, currentNoteId, stop } = useTonePreview();
+
+/**
+ * 播放高亮：`currentNoteId` 由预览引擎推进，吉他视图里它装的是 tab 音符 id
+ * （`tabToPreviewEvents` 的 `noteId` 与 `TabNote.id` 同源），所以直接交给
+ * `SvgTabPage` 的 `highlighted`，谱面亮起的就是正在响的那个音。
+ */
+const highlightedNoteIds = computed<string[]>(() => (currentNoteId.value ? [currentNoteId.value] : []));
+
+/**
+ * 点谱面上的品位数字 -> 立刻听到那个音的音高（定弦 + 品位 + 变调夹）。
+ *
+ * 事件委托到纸面容器上：`TabPage.vue` 的品位数字本来就带 `data-string` /
+ * `data-fret`，读这两个属性即可，不必给共享的渲染组件加一个只有编辑器用的回调
+ * prop。若整段正在播放，先停掉——单音试听优先，避免两套排程叠在一起。
+ */
+function onPaperClick(event: MouseEvent): void {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const node = target.closest<SVGElement>('[data-fret][data-string]');
+  if (!node) return;
+  const string = Number(node.dataset.string);
+  const fret = Number(node.dataset.fret);
+  if (!Number.isInteger(string) || string < 1 || string > 6) return;
+  if (!Number.isInteger(fret) || fret < 0) return;
+  if (isPlaying.value) stop('fret-click');
+  playNote(fretToMidi(mainTabStaff(props.score), { string: string as TabString, fret }));
+}
 </script>
 
 <style lang="scss" scoped>
@@ -138,6 +171,11 @@ const tuningLabel = computed(() => {
     background: #fff;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
     border-radius: 0.4rem;
+
+    // 品位数字可点（点了发声），给一个「可以点」的指针提示
+    :deep(.tab-fret-number) {
+      cursor: pointer;
+    }
   }
 
   &__editor {
