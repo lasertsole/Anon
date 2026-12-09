@@ -37,6 +37,42 @@ const currentNoteId = ref<string | null>(null);
 /** 最近一次发声的 MIDI（键盘弹奏/播放共用），供 UI 显示音名。 */
 const lastPlayedMidi = ref<number | null>(null);
 
+/**
+ * 预览播放模式：`once` 播到结尾停止（历史行为）；`loop` 播到结尾从头继续。
+ * 与 `useTonePlayback` 各自持一份（编辑器预览与 /score 是不同场景），
+ * 但共用同一个 localStorage key，重启后两处都记得上次选择。
+ */
+export type PreviewLoopMode = 'once' | 'loop';
+
+const LOOP_STORAGE_KEY = 'anon:playbackLoop';
+
+/** localStorage 在 SSR / generate 阶段不可用，读写都要判环境。 */
+function loadLoopMode(): PreviewLoopMode {
+  if (import.meta.server) return 'once';
+  try {
+    return localStorage.getItem(LOOP_STORAGE_KEY) === 'loop' ? 'loop' : 'once';
+  } catch {
+    return 'once';
+  }
+}
+
+function persistLoopMode(mode: PreviewLoopMode): void {
+  if (import.meta.server) return;
+  try {
+    localStorage.setItem(LOOP_STORAGE_KEY, mode);
+  } catch {
+    // 隐私模式 / 配额不足：保持内存状态即可
+  }
+}
+
+const loopMode = ref<PreviewLoopMode>(loadLoopMode());
+
+/** 切换预览播放模式并持久化（UI 在播放中禁用下拉，避免边播边切）。 */
+export function setLoopMode(mode: PreviewLoopMode): void {
+  loopMode.value = mode;
+  persistLoopMode(mode);
+}
+
 type ToneSynth = InstanceType<ToneModule['Synth']>;
 type ToneMonoSynth = InstanceType<ToneModule['MonoSynth']>;
 type TonePart = InstanceType<ToneModule['Part']>;
@@ -232,6 +268,10 @@ interface ActivePreview {
   timeline: PreviewEvent[];
   totalSec: number;
   cursor: number;
+  /** 本次播放是否为循环模式（循环时 transport 会回卷，永不自然结束）。 */
+  loop: boolean;
+  /** 上一 tick 的 transport 位置，用于识别循环回卷（位置倒退）。 */
+  lastElapsed: number;
 }
 
 /** 当前正在进行的预览播放（无播放时为 null）。 */
@@ -259,6 +299,7 @@ function installDiagnostics(): void {
     hasSynth: synth !== null,
     lastStopReason,
     lastError,
+    loopMode: loopMode.value,
     transportSeconds: active ? active.transport.seconds : -1,
     totalSec: active ? active.totalSec : -1
   });
@@ -321,6 +362,8 @@ export function stop(reason = 'manual'): void {
     }
     try {
       current.transport.stop();
+      // 清掉循环设置：Transport 是全局单例，不止本模块在用（/score 播放共用）
+      current.transport.loop = false;
       // cancel() 不带参数 = 清空全部排程（与 useTonePlayback 一致，不依赖 cancel(0) 的隐含语义）
       current.transport.cancel();
     } catch {
@@ -424,6 +467,14 @@ export function playPreviewEvents(
       transport.stop();
       transport.cancel();
 
+      // 循环模式：Tone Transport 原生循环 [0, totalSec]，Part 事件随回卷重放
+      const loop = loopMode.value === 'loop';
+      transport.loop = loop;
+      if (loop) {
+        transport.loopStart = 0;
+        transport.loopEnd = Math.max(0.1, total);
+      }
+
       const part = new Tone.Part<{ time: number; event: PreviewEvent }>(
         (time, value) => {
           voice.trigger(value.event, time);
@@ -439,6 +490,12 @@ export function playPreviewEvents(
         const current = active;
         if (!current) return;
         const elapsed = current.transport.seconds;
+        // 循环回卷：位置倒退说明已回到开头，高亮指针复位（下一轮从头高亮）
+        if (current.loop && elapsed + 1e-3 < current.lastElapsed) {
+          current.cursor = -1;
+          currentNoteId.value = null;
+        }
+        current.lastElapsed = elapsed;
         let index = current.cursor;
         while (index + 1 < current.timeline.length && current.timeline[index + 1]!.time <= elapsed) {
           index += 1;
@@ -449,11 +506,12 @@ export function playPreviewEvents(
           currentNoteId.value = event.noteId;
           lastPlayedMidi.value = event.midi;
         }
-        if (elapsed >= current.totalSec + 0.2)
+        // 循环模式由 Transport 回卷接管，永不自然结束
+        if (!current.loop && elapsed >= current.totalSec + 0.2)
           stop(`end(elapsed=${elapsed.toFixed(2)}, total=${current.totalSec.toFixed(2)})`);
       }, 40);
 
-      active = { part, transport, ticker, timeline: events, totalSec: total, cursor: -1 };
+      active = { part, transport, ticker, timeline: events, totalSec: total, cursor: -1, loop, lastElapsed: 0 };
     } catch (error) {
       // Tone 加载失败：复位状态，不把 UI 卡在「播放中」
       lastError = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -498,6 +556,8 @@ export function useTonePreview() {
     isPlaying: readonly(isPlaying),
     currentNoteId: readonly(currentNoteId),
     lastPlayedMidi: readonly(lastPlayedMidi),
+    loopMode: readonly(loopMode),
+    setLoopMode,
     play,
     playBass,
     playDrum,

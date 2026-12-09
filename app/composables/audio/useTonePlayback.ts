@@ -33,6 +33,44 @@ const currentEventId = ref<string | null>(null);
  */
 const currentEventIds = ref<string[]>([]);
 const activeMeasure = ref<number | null>(null);
+
+/**
+ * 播放模式：`once` 播到结尾停止（历史行为）；`loop` 播到结尾从曲首继续，直到手动停止。
+ *
+ * 状态是模块级单例（和 `isPlaying` 等一样），`/score` 与编辑器看到同一份；
+ * 持久化到 localStorage，重启后保持上次选择。
+ */
+export type PlaybackLoopMode = 'once' | 'loop';
+
+const LOOP_STORAGE_KEY = 'anon:playbackLoop';
+
+/** localStorage 在 SSR / generate 阶段不可用，读写都要判环境。 */
+function loadLoopMode(): PlaybackLoopMode {
+  if (import.meta.server) return 'once';
+  try {
+    return localStorage.getItem(LOOP_STORAGE_KEY) === 'loop' ? 'loop' : 'once';
+  } catch {
+    return 'once';
+  }
+}
+
+function persistLoopMode(mode: PlaybackLoopMode): void {
+  if (import.meta.server) return;
+  try {
+    localStorage.setItem(LOOP_STORAGE_KEY, mode);
+  } catch {
+    // 隐私模式 / 配额不足：保持内存状态即可
+  }
+}
+
+const loopMode = ref<PlaybackLoopMode>(loadLoopMode());
+
+/** 切换播放模式并持久化（UI 在播放中禁用下拉，避免边播边切）。 */
+export function setLoopMode(mode: PlaybackLoopMode): void {
+  loopMode.value = mode;
+  persistLoopMode(mode);
+}
+
 /**
  * 采样器 `loaded` 状态的「变化版本号」。
  *
@@ -222,6 +260,10 @@ interface ActivePlayback {
   remainingSec: number;
   /** 进度指针：最后一个已经「进入播放位置」的音。 */
   cursor: number;
+  /** 本次播放是否为循环模式（循环时 transport 位置 = 曲内绝对秒数）。 */
+  loop: boolean;
+  /** 上一 tick 的曲内位置，用于识别循环回卷（位置倒退）。 */
+  lastPosition: number;
   plan: PlaybackPlan;
 }
 
@@ -265,6 +307,7 @@ function installDiagnostics(): void {
     samplesReady: samplesReady.value,
     samplerLoaded: samplerLoadedNow(),
     triggeredNotes,
+    loopMode: loopMode.value,
     transportSeconds: engine ? engine.transport.seconds : -1,
     source: engine ? (samplerLoadedNow() ? 'sampler' : 'synth') : 'none'
   });
@@ -284,6 +327,8 @@ export function stop(): void {
     }
     try {
       engine?.transport.stop();
+      // 清掉循环设置：Transport 是全局单例，不止本模块在用（编辑器预览共用）
+      engine?.transport.loop = false;
       // cancel() 不带参数 = 从当前位置清空全部排程（不依赖「0 在过去」的隐含行为）
       engine?.transport.cancel();
     } catch {
@@ -332,10 +377,23 @@ export async function play(plan: PlaybackPlan, fromSec = 0): Promise<void> {
     // 同上：cancel() 清空历史排程，而不是靠 cancel(0) 的「0 已在过去」语义
     transport.cancel();
 
-    // 只把「还没过去」的音放进 Part，时间相对本次起点（避免依赖 Transport offset 语义）
-    const events = plan.notes
-      .filter(note => note.startSec >= start - 1e-6)
-      .map(note => ({ time: Math.max(0, note.startSec - start), note }));
+    // 循环模式：直接用 Tone Transport 的循环区间（全曲 0 → durationSec），
+    // Part 事件挂在 transport 时间轴上，回卷时会自然重放，无需自造重启逻辑。
+    const loop = loopMode.value === 'loop';
+    transport.loop = loop;
+    if (loop) {
+      // 「从头循环」：循环区间总是整曲，从 fromSec 起播时先播到结尾再回到 0
+      transport.loopStart = 0;
+      transport.loopEnd = Math.max(0.1, plan.durationSec);
+    }
+
+    // 单次：只把「还没过去」的音放进 Part，时间相对本次起点（避免依赖 Transport offset 语义）
+    // 循环：放全曲事件并用 Transport offset 从起点开始，回卷后才能从曲首重放
+    const events = loop
+      ? plan.notes.map(note => ({ time: note.startSec, note }))
+      : plan.notes
+          .filter(note => note.startSec >= start - 1e-6)
+          .map(note => ({ time: Math.max(0, note.startSec - start), note }));
     if (events.length === 0) {
       stop();
       return;
@@ -345,7 +403,7 @@ export async function play(plan: PlaybackPlan, fromSec = 0): Promise<void> {
       triggerNote(value.note, time);
     }, events);
     part.start(0);
-    transport.start('+0.05');
+    transport.start('+0.05', loop ? start : 0);
 
     const remainingSec = Math.max(0.1, plan.durationSec - start);
     const cursorBase = plan.notes.findIndex(note => note.startSec >= start - 1e-6);
@@ -353,8 +411,17 @@ export async function play(plan: PlaybackPlan, fromSec = 0): Promise<void> {
       const current = active;
       if (!current) return;
       const elapsed = transport.seconds;
-      const position = current.fromSec + elapsed;
+      // 循环模式下 transport 从起点开始计时（含 offset），位置即曲内绝对秒数
+      const position = current.loop ? elapsed : current.fromSec + elapsed;
       positionSec.value = position;
+
+      // 循环回卷：位置倒退说明已回到曲首，高亮指针复位（下一轮从头高亮）
+      if (current.loop && position + 1e-3 < current.lastPosition) {
+        current.cursor = -1;
+        currentEventId.value = null;
+        activeMeasure.value = null;
+      }
+      current.lastPosition = position;
 
       // 高亮：当前时刻正在发声的全部事件（和弦的多个音指向同一 eventId，去重）
       // plan.notes 已按 startSec 升序；O(n) 每 tick（n≈2.4k，20 tick/s）足够快。
@@ -385,7 +452,8 @@ export async function play(plan: PlaybackPlan, fromSec = 0): Promise<void> {
         activeMeasure.value = note?.measureIndex ?? null;
       }
 
-      if (elapsed >= current.remainingSec + 0.2) stop();
+      // 循环模式由 Transport 回卷接管，永不自然结束；单次播到结尾停
+      if (!current.loop && elapsed >= current.remainingSec + 0.2) stop();
     }, 50);
 
     active = {
@@ -394,6 +462,8 @@ export async function play(plan: PlaybackPlan, fromSec = 0): Promise<void> {
       fromSec: start,
       remainingSec,
       cursor: cursorBase < 0 ? -1 : cursorBase,
+      loop,
+      lastPosition: start,
       plan
     };
   } catch {
@@ -436,6 +506,8 @@ export function useTonePlayback() {
     currentEventIds: readonly(currentEventIds),
     activeMeasure: readonly(activeMeasure),
     samplesReady: readonly(samplesReady),
+    loopMode: readonly(loopMode),
+    setLoopMode,
     play,
     stop,
     preloadSamples,

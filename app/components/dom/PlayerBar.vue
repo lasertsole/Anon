@@ -6,6 +6,16 @@
       @click="toggle">
       {{ isPlaying ? t('player.stop') : t('player.play') }}
     </button>
+    <!-- 播放模式：单次（播到结尾停）/ 循环（播到结尾从头继续）；播放中锁定 -->
+    <select
+      class="player-bar__loop"
+      data-test="player-loop-mode"
+      v-model="loopModeProxy"
+      :disabled="isPlaying"
+      :title="t('player.loopMode')">
+      <option value="once">{{ t('player.loopOnce') }}</option>
+      <option value="loop">{{ t('player.loopLoop') }}</option>
+    </select>
     <label class="player-bar__bpm">
       {{ t('player.tempo') }}
       <input
@@ -64,13 +74,14 @@
 <script lang="ts" setup>
 import { DURATIONS, midiToName } from '@/composables/score';
 import { useScore } from '@/composables/useScore';
-import { useTonePreview } from '@/composables/audio/useTonePreview';
+import { useTonePreview, type PreviewLoopMode } from '@/composables/audio/useTonePreview';
 import { useTabPreviewBridge } from '@/composables/tab/tabPreviewBridge';
 
 // 组件内文案统一走 useI18n 的 t()：语言切换时模板/computed 会随 locale 一起重算。
 const { t } = useI18n();
 
-const { isPlaying, currentNoteId, lastPlayedMidi, play, playPreviewEvents, stop } = useTonePreview();
+const { isPlaying, currentNoteId, lastPlayedMidi, play, playPreviewEvents, stop, loopMode, setLoopMode } =
+  useTonePreview();
 const { notes, marks, bpm, selectedId, selectedDuration, setBpm, addNote, removeNote, canToggleTie, toggleTie, reset } =
   useScore();
 
@@ -91,6 +102,12 @@ watch(tabMode, () => {
 const bpmProxy = computed<number>({
   get: () => bpm.value,
   set: value => setBpm(value)
+});
+
+/** 播放模式下拉：读引擎的 loopMode，写时走 setLoopMode（持久化到 localStorage）。 */
+const loopModeProxy = computed<PreviewLoopMode>({
+  get: () => loopMode.value,
+  set: value => setLoopMode(value)
 });
 
 /** 只有相邻同音高音符才能连音。 */
@@ -168,6 +185,18 @@ const currentLabel = computed<string>(() => {
       border: 1px solid #adb5bd;
       border-radius: 0.3rem;
       background: #fff;
+    }
+  }
+
+  &__loop {
+    padding: 0.2rem 0.35rem;
+    border: 1px solid #adb5bd;
+    border-radius: 0.3rem;
+    background: #fff;
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
   }
 

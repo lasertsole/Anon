@@ -67,6 +67,7 @@
         "tests/noteheadSfcContract.test.mjs",
         "tests/pageKeepalive.test.mjs",
         "tests/pageViewport.test.mjs",
+        "tests/playbackLoop.test.mjs",
         "tests/previewTimeline.test.mjs",
         "tests/runLayer.test.mjs",
         "tests/scoreFeedback.test.mjs",

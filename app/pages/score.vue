@@ -8,6 +8,16 @@
         @click="toggle">
         {{ isPlaying ? t('player.stop') : t('player.play') }}
       </button>
+      <!-- 播放模式：单次（播到结尾停）/ 循环（播到结尾从头继续）；播放中锁定 -->
+      <select
+        class="toolbar__select"
+        data-test="score-loop-mode"
+        v-model="loopModeProxy"
+        :disabled="isPlaying"
+        :title="t('player.loopMode')">
+        <option value="once">{{ t('player.loopOnce') }}</option>
+        <option value="loop">{{ t('player.loopLoop') }}</option>
+      </select>
       <!-- 视图切换：钢琴大谱表 / 吉他六线谱（两套渲染完全独立） -->
       <div
         class="toolbar__switch"
@@ -178,7 +188,7 @@ import {
 import { applyNotations, type NotationInput } from '@/composables/import/articulations';
 import { buildPlaybackPlan, type PlaybackPlan } from '@/composables/audio/playbackPlan';
 import { createDynamicShape, countDynamicMarks, type DynamicMarkFile } from '@/composables/dynamics';
-import { useTonePlayback } from '@/composables/audio/useTonePlayback';
+import { useTonePlayback, type PlaybackLoopMode } from '@/composables/audio/useTonePlayback';
 import { measureTimings } from '@/composables/scoreTimeline';
 import { initialBpm, type Score } from '@/composables/scoreModel';
 import {
@@ -205,7 +215,7 @@ definePageMeta({ keepalive: false });
 
 const { t } = useI18n();
 const route = useRoute();
-const { isPlaying, currentEventIds, activeMeasure, play, stop } = useTonePlayback();
+const { isPlaying, currentEventIds, activeMeasure, play, stop, loopMode, setLoopMode } = useTonePlayback();
 
 /** 每页 4 个系统 × 每系统 4 小节 = 16 小节（与原谱 PDF 的「一行 4 小节」一致，全曲 14 页）。 */
 const systemsPerPage = 4;
@@ -285,6 +295,12 @@ const tempoLabel = computed(() => {
 // 当前时刻所有正在发声的事件（和弦 / 左右手齐奏）；停止时为空数组。
 // `slice()` 把 composable 暴露的只读数组还原成可写数组（props 类型要求 string[]）。
 const highlighted = computed<string[]>(() => currentEventIds.value.slice());
+
+/** 播放模式下拉：读引擎的 loopMode，写时走 setLoopMode（持久化到 localStorage）。 */
+const loopModeProxy = computed<PlaybackLoopMode>({
+  get: () => loopMode.value,
+  set: value => setLoopMode(value)
+});
 
 /** 每个小节（0-based）的起始 tick（两手小节长度一致，取第一只手即可）。 */
 function measureStarts(current: Score): number[] {
@@ -559,6 +575,19 @@ watch(activeMeasure, measure => {
   &__item {
     font-size: 0.85rem;
     color: #333;
+  }
+
+  // 播放模式下拉：和 __btn 同一套描边 / 圆角
+  &__select {
+    padding: 0.25rem 0.4rem;
+    border: 1px solid #bbb;
+    border-radius: 0.4rem;
+    background: #fff;
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
   }
 
   &__notice {
