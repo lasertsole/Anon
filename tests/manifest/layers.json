@@ -31,7 +31,8 @@
         "tests/sustainPedal.test.mjs",
         "tests/tabLayout.test.mjs",
         "tests/toneSamples.test.mjs",
-        "tests/useScore.test.mjs"
+        "tests/useScore.test.mjs",
+        "tests/version.test.mjs"
       ],
       "scripts": []
     },
