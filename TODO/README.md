@@ -10,20 +10,22 @@
 
 ## 总时间线（假设 1–2 人、接近全职、带 AI 辅助）
 
-| 阶段 | 文档 | 解锁 | 时长 |
-|---|---|---|---|
-| P1 | [phase-1-tone.md](phase-1-tone.md) | Tone 接管音频层，score→Tone Transport 播放 | 1–1.5 月 |
-| P2 | [phase-2-instruments.md](phase-2-instruments.md) | 多乐器（Tone 合成器/采样器）+ 混音器雏形 | 1–1.5 月 |
-| P3 | [phase-3-sequencer.md](phase-3-sequencer.md) | MIDI 序列编辑——**跨进工作站** | 3–4 月 |
-| P4 | [phase-4-recording.md](phase-4-recording.md) | **Rust 在此进入**：原生低延迟录音（判据） | 3–5 月 |
-| P5 | [phase-5-mixing.md](phase-5-mixing.md) | Tone 效果链 + 混音器 + 自动化 | 1.5–2.5 月 |
-| P6 | [phase-6-export.md](phase-6-export.md) | Tone 离线导出 + WSOLA 拉伸（唯一自研 DSP） | 1.5–2.5 月 |
-| P7 | [phase-7-polish.md](phase-7-polish.md) | 工程化成熟 + 发布 | 持续 |
-| — | [architecture.md](architecture.md) | 分层架构 + Rust 收窄理由 + 原生音频 core 蓝图 | — |
-| — | [tone-worklet-wasm.md](tone-worklet-wasm.md) | 哪几个 Tone worklet 日后可换 wasm + 规则 | — |
-| — | [risks-and-cuts.md](risks-and-cuts.md) | 风险登记 + 范围裁剪 + 关键路径 | — |
+| 阶段 | 文档                                             | 解锁                                          | 时长       |
+| ---- | ------------------------------------------------ | --------------------------------------------- | ---------- |
+| P2   | [phase-2-instruments.md](phase-2-instruments.md) | 多乐器（Tone 合成器/采样器）+ 混音器雏形      | 1–1.5 月   |
+| P3   | [phase-3-sequencer.md](phase-3-sequencer.md)     | MIDI 序列编辑——**跨进工作站**                 | 3–4 月     |
+| P4   | [phase-4-recording.md](phase-4-recording.md)     | **Rust 在此进入**：原生低延迟录音（判据）     | 3–5 月     |
+| P5   | [phase-5-mixing.md](phase-5-mixing.md)           | Tone 效果链 + 混音器 + 自动化                 | 1.5–2.5 月 |
+| P6   | [phase-6-export.md](phase-6-export.md)           | Tone 离线导出 + WSOLA 拉伸（唯一自研 DSP）    | 1.5–2.5 月 |
+| P7   | [phase-7-polish.md](phase-7-polish.md)           | 工程化成熟 + 发布                             | 持续       |
+| —    | [architecture.md](architecture.md)               | 分层架构 + Rust 收窄理由 + 原生音频 core 蓝图 | —          |
+| —    | [tone-worklet-wasm.md](tone-worklet-wasm.md)     | 哪几个 Tone worklet 日后可换 wasm + 规则      | —          |
+| —    | [risks-and-cuts.md](risks-and-cuts.md)           | 风险登记 + 范围裁剪 + 关键路径                | —          |
+
+> P1（Tone 接管音频层）已执行完毕，计划文档 `phase-1-tone.md` 已删除；实施与验收证据见 [PHASE1_TONE_REPORT.md](../PHASE1_TONE_REPORT.md)。
 
 **里程碑**：
+
 - **可用 MVP 工作站**（P1–P4：写谱→多乐器→录一轨→放）：~7–11 月。
 - **能出成品的混音工作站**（P5–P6）：~10–14 月。
 - **敢和成熟产品正面对比**：2–3 年，取决于 P7 持续投入。
