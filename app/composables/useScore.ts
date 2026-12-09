@@ -1,14 +1,19 @@
 /**
  * 共享乐谱状态（composable 单例）。
- * 谱面渲染、拖动编辑、键盘弹奏、播放都读写同一份音符数组。
- * 每份乐谱有自己的 BPM（随谱面持久化到 localStorage）。
+ *
+ * 真值从旧的扁平 `ScoreNote[]` 迁到 [EditorDocument](./editor/editorDocument.ts)
+ * （`NoteEvent` 模型：和弦 / 休止 / 附点 / 连音 / 倚音 / slur / 演奏法 / 力度 /
+ * 谱号变更 / 多声部）。对外的 `notes` / `marks` / `bpm` 是**派生视图**：
+ * 选中、拖动、播放高亮、反复记号仍按「一个音一个 id」工作，渲染与存档走文档。
+ *
+ * 旧存档（`anon-score-notes`）在读取时转换成文档，旧 `kind:'editor'` 谱文件由
+ * `restore()` 走同一套转换——旧文件不需要迁移也能打开。
  */
-import { readonly, ref, type Ref } from 'vue';
+import { computed, readonly, ref } from 'vue';
 import {
   SCALE,
   createSampleMelody,
   nextMarkId,
-  nextNoteId,
   type NoteDuration,
   type RepeatEnding,
   type RepeatMark,
@@ -17,12 +22,43 @@ import {
 } from './score.ts';
 import { playNote } from './audio/useTonePreview.ts';
 import { canonEditorContent, SCORE_FILE_BPM_MAX, SCORE_FILE_BPM_MIN, type EditorScoreContent } from './scoreFile.ts';
+import {
+  addChordTone,
+  addClefChange,
+  addDynamic,
+  createEditorDocument,
+  createNoteEvent,
+  createRestEvent,
+  documentFromNotes,
+  documentToNotes,
+  durationFraction,
+  findEvent,
+  insertEvent,
+  moveEvent,
+  parseEditorDocument,
+  removeChordTone,
+  removeDynamic,
+  removeEvent,
+  setEventDuration,
+  setEventGrace,
+  setEventPitches,
+  setEventStaff,
+  setEventVoice,
+  setKeySignature,
+  setSlur,
+  setTimeSignature,
+  toggleArticulation,
+  type DurationSpec,
+  type EditorDocument
+} from './editor/editorDocument.ts';
+import type { Articulation, ClefLike, DynamicLevel, TimeSignature } from './scoreModel.ts';
 
 const DEFAULT_BPM = 120;
 const BPM_STORAGE_KEY = 'anon-score-bpm';
-/** 与示例旋律一同保存的音符快照 key，用于刷新后恢复谱面。 */
+/** 文档快照（新真值）。 */
+const DOCUMENT_STORAGE_KEY = 'anon-editor-document';
+/** 旧模型的音符 / 记号快照 key（只读兼容 + 写入镜像，旧版本刷新回来仍能读）。 */
 const SCORE_STORAGE_KEY = 'anon-score-notes';
-/** 反复记号的快照 key。 */
 const MARKS_STORAGE_KEY = 'anon-score-marks';
 
 /** localStorage 在 SSR / generate 阶段不可用，读写都要判环境。 */
@@ -49,13 +85,8 @@ function loadBpm(): number {
   return Number.isFinite(raw) && raw >= 40 && raw <= 300 ? raw : DEFAULT_BPM;
 }
 
-/**
- * 读回上次编辑的谱面。
- *
- * 没有存档 / 存档坏了都返回空谱：edition 是编辑工作台，不预填示范旋律
- * （示例谱只从谱文件库打开；想听示例可以按播放条的 reset）。
- */
-function loadNotes(): ScoreNote[] {
+/** 读回旧模型的音符快照（没有文档存档时的迁移来源）。 */
+function loadLegacyNotes(): ScoreNote[] {
   try {
     const parsed: unknown = JSON.parse(storageGet(SCORE_STORAGE_KEY) ?? 'null');
     if (!Array.isArray(parsed)) return [];
@@ -85,8 +116,8 @@ const VALID_MARK_TYPES: RepeatMarkType[] = [
   'ds'
 ];
 
-/** 读取持久化的反复记号，过滤掉字段缺失/类型非法的脏数据。 */
-function loadMarks(): RepeatMark[] {
+/** 读取旧的反复记号快照。 */
+function loadLegacyMarks(): RepeatMark[] {
   try {
     const parsed: unknown = JSON.parse(storageGet(MARKS_STORAGE_KEY) ?? 'null');
     if (!Array.isArray(parsed)) return [];
@@ -103,29 +134,52 @@ function loadMarks(): RepeatMark[] {
   }
 }
 
-const notes = ref<ScoreNote[]>(loadNotes());
-/** 谱面上的反复记号（导航路标）。 */
-const marks = ref<RepeatMark[]>(loadMarks());
-/** 当前乐谱的速度（每分钟拍数），与谱面一起持久化。 */
-const bpm = ref<number>(loadBpm());
+/** 读回文档；没有新存档就把旧音符流迁移成文档。 */
+function loadDocument(): EditorDocument {
+  const raw = storageGet(DOCUMENT_STORAGE_KEY);
+  if (raw) {
+    try {
+      const parsed = parseEditorDocument(JSON.parse(raw));
+      if (parsed) return parsed;
+    } catch {
+      // 存档坏了：退回旧模型 / 空谱
+    }
+  }
+  return documentFromNotes(loadLegacyNotes(), { marks: loadLegacyMarks(), bpm: loadBpm() });
+}
+
+/** 编辑器的真值文档。 */
+const doc = ref<EditorDocument>(loadDocument());
+/** 派生视图：发声事件 -> 旧 `ScoreNote`（选中 / 拖动 / 高亮用）。 */
+const notes = computed<ScoreNote[]>(() => documentToNotes(doc.value));
+/** 反复记号（存在文档里，视图只读）。 */
+const marks = computed<RepeatMark[]>(() => doc.value.marks);
+/** 当前乐谱的速度。 */
+const bpm = computed<number>(() => doc.value.bpm);
 const selectedId = ref<string | null>(null);
-/** 弹奏模式的默认值：键盘按键时同时把音符加入谱面。 */
 const DEFAULT_KEYBOARD_ADDS_NOTE = true;
-/** 新增音符的默认时值。 */
 const DEFAULT_SELECTED_DURATION: NoteDuration = 'quarter';
-/** 弹奏模式：键盘按键时是否同时把音符加入谱面。 */
 const keyboardAddsNote = ref<boolean>(DEFAULT_KEYBOARD_ADDS_NOTE);
-/** 新增音符使用的时值。 */
 const selectedDuration = ref<NoteDuration>(DEFAULT_SELECTED_DURATION);
 
+/**
+ * 写盘：文档是主存档；同时镜像一份旧键，旧版本打开同一浏览器时仍能读到谱面。
+ */
 function persist(): void {
-  storageSet(SCORE_STORAGE_KEY, JSON.stringify(notes.value));
-  storageSet(BPM_STORAGE_KEY, String(bpm.value));
-  storageSet(MARKS_STORAGE_KEY, JSON.stringify(marks.value));
+  storageSet(DOCUMENT_STORAGE_KEY, JSON.stringify(doc.value));
+  storageSet(BPM_STORAGE_KEY, String(doc.value.bpm));
+  storageSet(SCORE_STORAGE_KEY, JSON.stringify(documentToNotes(doc.value)));
+  storageSet(MARKS_STORAGE_KEY, JSON.stringify(doc.value.marks));
+}
+
+/** 提交一份新文档（纯函数式替换 + 持久化）。 */
+function commit(next: EditorDocument): void {
+  doc.value = next;
+  persist();
 }
 
 function clampMidi(midi: number): number {
-  return Math.min(SCALE[SCALE.length - 1]!, Math.max(SCALE[0]!, midi));
+  return Math.min(SCALE[SCALE.length - 1]!, Math.max(SCALE[0]!, Math.round(midi)));
 }
 
 /** 选中音符。 */
@@ -137,97 +191,129 @@ function select(id: string | null): void {
 function setBpm(value: number): void {
   const next = Math.round(value);
   if (!Number.isFinite(next)) return;
-  bpm.value = Math.min(SCORE_FILE_BPM_MAX, Math.max(SCORE_FILE_BPM_MIN, next));
-  storageSet(BPM_STORAGE_KEY, String(bpm.value));
+  commit({ ...doc.value, bpm: Math.min(SCORE_FILE_BPM_MAX, Math.max(SCORE_FILE_BPM_MIN, next)) });
 }
 
-/** 在谱面末尾添加一个音符（可指定音高/时值），并即时发声。 */
+/** 旧视图里的一份音符（`addNote` 的返回值保持旧形状）。 */
+function viewOf(id: string): ScoreNote | undefined {
+  return notes.value.find(note => note.id === id);
+}
+
+/** 新音符默认落在哪个谱表：与桥接层的 C4 分界一致。 */
+function defaultStaff(midi: number): 0 | 1 {
+  return midi >= 60 ? 0 : 1;
+}
+
+/** 在谱面末尾（或选中音之后）添加一个音符，并即时发声。 */
 function addNote(midi: number = 60, duration?: NoteDuration): ScoreNote {
-  const note: ScoreNote = {
-    id: nextNoteId(),
-    midi: clampMidi(midi),
-    duration: duration ?? selectedDuration.value
-  };
-  notes.value.push(note);
-  selectedId.value = note.id;
-  playNote(note.midi, note.duration);
-  persist();
-  return note;
+  const value = clampMidi(midi);
+  const base = duration ?? selectedDuration.value;
+  const event = createNoteEvent({ midis: [value], duration: { base }, staff: defaultStaff(value) });
+  const at = selectedId.value ? doc.value.events.findIndex(item => item.id === selectedId.value) : -1;
+  commit(insertEvent(doc.value, event, at >= 0 ? at + 1 : undefined));
+  selectedId.value = event.id;
+  playNote(value, base);
+  return viewOf(event.id) ?? { id: event.id, midi: value, duration: base };
 }
 
-/** 删除音符。 */
+/** 插入一个休止符（不发声），返回事件 id。 */
+function addRest(duration?: NoteDuration): string {
+  const event = createRestEvent({ duration: { base: duration ?? selectedDuration.value } });
+  const at = selectedId.value ? doc.value.events.findIndex(item => item.id === selectedId.value) : -1;
+  commit(insertEvent(doc.value, event, at >= 0 ? at + 1 : undefined));
+  return event.id;
+}
+
+/** 删除音符 / 休止。 */
 function removeNote(id: string): void {
-  const index = notes.value.findIndex(n => n.id === id);
-  if (index < 0) return;
-  notes.value.splice(index, 1);
-  // 若删除的是连音起点/终点，清掉上游残留的连音标记
-  if (index > 0) delete notes.value[index - 1]!.tieToNext;
-  // 反复记号是位置锚点：被删音符之后的记号整体左移一格
-  marks.value.forEach(mark => {
-    if (mark.index > index) mark.index = Math.max(0, mark.index - 1);
-  });
+  if (findEvent(doc.value, id) === undefined) return;
+  commit(removeEvent(doc.value, id));
   if (selectedId.value === id) selectedId.value = null;
-  persist();
 }
 
-/** 更新音符音高（拖动用）。 */
+/** 更新音符音高（拖动用）；和弦只改根音，其余音等距平移。 */
 function setNoteMidi(id: string, midi: number): void {
-  const note = notes.value.find(n => n.id === id);
-  if (!note) return;
-  note.midi = clampMidi(midi);
+  const event = findEvent(doc.value, id);
+  if (!event || event.pitches.length === 0) return;
+  const delta = clampMidi(midi) - event.pitches[0]!.midi;
+  const pitches = event.pitches.map(pitch => ({
+    ...pitch,
+    midi: clampMidi(pitch.midi + delta)
+  }));
+  commit(setEventPitches(doc.value, id, pitches));
   normalizeTies();
-  persist();
 }
 
-/** 更新音符时值。 */
+/** 更新音符时值（基值，附点 / 连音由 `setNoteDurationSpec` 处理）。 */
 function setNoteDuration(id: string, duration: NoteDuration): void {
-  const note = notes.value.find(n => n.id === id);
-  if (note) {
-    note.duration = duration;
-    persist();
-  }
+  if (!findEvent(doc.value, id)) return;
+  commit(setEventDuration(doc.value, id, { base: duration }));
+}
+
+/** 更新时值组合（基值 + 附点 + 连音）。 */
+function setNoteDurationSpec(id: string, spec: DurationSpec): void {
+  if (!findEvent(doc.value, id)) return;
+  commit(setEventDuration(doc.value, id, spec));
 }
 
 /** 把音符移动到指定下标（左右拖动改顺序）。 */
 function moveNote(id: string, toIndex: number): void {
-  const from = notes.value.findIndex(n => n.id === id);
-  if (from < 0) return;
-  const target = Math.max(0, Math.min(notes.value.length - 1, toIndex));
-  if (from === target) return;
-  const [note] = notes.value.splice(from, 1);
-  if (!note) return;
-  notes.value.splice(target, 0, note);
+  if (!findEvent(doc.value, id)) return;
+  commit(moveEvent(doc.value, id, toIndex));
   normalizeTies();
-  persist();
 }
 
 /**
- * 连音只在「相邻 + 同音高」时成立。任何改音高/换序/删除后都重新校验，
+ * 连音只在「相邻 + 同音高」时成立。任何改音高 / 换序 / 删除后都重新校验，
  * 避免拖动后留下指向不同音高的悬空连音线。
  */
 function normalizeTies(): void {
-  notes.value.forEach((note, index) => {
-    const next = notes.value[index + 1];
-    if (note.tieToNext && (!next || next.midi !== note.midi)) delete note.tieToNext;
+  const list = doc.value.events;
+  let changed = false;
+  const next = list.map((event, index) => {
+    if (event.kind !== 'note' || !event.pitches.some(pitch => pitch.tieToNext)) return event;
+    const following = list[index + 1];
+    const same =
+      following !== undefined && following.kind === 'note' && following.pitches[0]?.midi === event.pitches[0]?.midi;
+    if (same) return event;
+    changed = true;
+    return {
+      ...event,
+      pitches: event.pitches.map(pitch => {
+        const copy = { ...pitch };
+        delete copy.tieToNext;
+        return copy;
+      })
+    };
   });
+  if (changed) commit({ ...doc.value, events: next });
 }
 
 /** 当前音符能否与后一个音符连音（相邻且同音高）。 */
 function canToggleTie(id: string): boolean {
-  const index = notes.value.findIndex(n => n.id === id);
+  const list = doc.value.events;
+  const index = list.findIndex(item => item.id === id);
   if (index < 0) return false;
-  const note = notes.value[index]!;
-  const next = notes.value[index + 1];
-  return Boolean(next && next.midi === note.midi);
+  const note = list[index]!;
+  const next = list[index + 1];
+  return Boolean(
+    note.kind === 'note' && next && next.kind === 'note' && next.pitches[0]?.midi === note.pitches[0]?.midi
+  );
 }
 
 /** 切换连音：只有相邻同音高才允许，返回是否成功。 */
 function toggleTie(id: string): boolean {
   if (!canToggleTie(id)) return false;
-  const note = notes.value.find(n => n.id === id)!;
-  if (note.tieToNext) delete note.tieToNext;
-  else note.tieToNext = true;
-  persist();
+  const event = findEvent(doc.value, id);
+  if (!event) return false;
+  const tied = event.pitches.some(pitch => pitch.tieToNext);
+  const pitches = event.pitches.map(pitch => {
+    const copy = { ...pitch };
+    if (tied) delete copy.tieToNext;
+    else copy.tieToNext = true;
+    return copy;
+  });
+  commit(setEventPitches(doc.value, id, pitches));
   return true;
 }
 
@@ -237,7 +323,7 @@ function toggleTie(id: string): boolean {
  */
 const SINGLETON_MARKS: RepeatMarkType[] = ['segno', 'coda', 'toCoda', 'fine', 'dc', 'ds'];
 
-/** 把位置夹到合法区间（0..音符数）。 */
+/** 把位置夹到合法区间（0..发声事件数）。 */
 function clampMarkIndex(index: number): number {
   const value = Math.round(index);
   if (!Number.isFinite(value)) return 0;
@@ -262,24 +348,19 @@ function addMark(input: {
     if (input.ending) mark.ending = input.ending;
   }
   if (input.type === 'repeatEnd') mark.times = Math.max(2, Math.round(input.times ?? 2));
-  marks.value.push(mark);
-  persist();
+  commit({ ...doc.value, marks: [...doc.value.marks, mark] });
   return mark;
 }
 
 /** 删除指定 id 的记号。 */
 function removeMark(id: string): void {
-  const index = marks.value.findIndex(m => m.id === id);
-  if (index < 0) return;
-  marks.value.splice(index, 1);
-  persist();
+  commit({ ...doc.value, marks: doc.value.marks.filter(mark => mark.id !== id) });
 }
 
 /** 清除全部反复记号。 */
 function clearMarks(): void {
-  if (marks.value.length === 0) return;
-  marks.value = [];
-  persist();
+  if (doc.value.marks.length === 0) return;
+  commit({ ...doc.value, marks: [] });
 }
 
 /**
@@ -308,10 +389,8 @@ function toggleMark(
 
 /** 重置为示例旋律，BPM / 弹奏模式 / 时值都回到默认。 */
 function reset(): void {
-  notes.value = createSampleMelody();
-  marks.value = [];
+  doc.value = documentFromNotes(createSampleMelody(), { bpm: DEFAULT_BPM });
   selectedId.value = null;
-  bpm.value = DEFAULT_BPM;
   keyboardAddsNote.value = DEFAULT_KEYBOARD_ADDS_NOTE;
   selectedDuration.value = DEFAULT_SELECTED_DURATION;
   persist();
@@ -320,9 +399,8 @@ function reset(): void {
 /**
  * 当前谱的可序列化快照（深拷贝）。
  *
- * 用途：保存成谱文件前先拿一份「不会跟着后续编辑一起变」的副本。
- * 音符 / 记号的每个字段都显式复制，可选字段为空时整键省略，
- * 保证 `snapshot()` 的输出能直接 `JSON.stringify` 成稳定文本。
+ * `notes` / `marks` / `bpm` 保持旧文件形状；`notation` 是新文档本体（含全部记谱），
+ * 旧解析器忽略它也能拿到一份可用的简化谱。
  */
 function snapshot(): EditorScoreContent {
   return {
@@ -340,15 +418,16 @@ function snapshot(): EditorScoreContent {
       ...(mark.ending !== undefined ? { ending: mark.ending } : {}),
       ...(mark.times !== undefined ? { times: mark.times } : {})
     })),
-    bpm: bpm.value
+    bpm: bpm.value,
+    notation: JSON.parse(JSON.stringify(doc.value)) as EditorDocument
   };
 }
 
 /**
  * 用一份快照整体替换当前谱（打开谱文件用）。
  *
- * 先走 scoreFile 的同一套校验（脏数据一律拒绝，返回 false，当前谱保持不动），
- * 再整体替换 + persist —— 不做「逐条合并」，否则旧谱残留的音符会混进新谱。
+ * 先走 scoreFile 的同一套校验（脏数据一律拒绝，返回 false，当前谱保持不动）。
+ * 有 `notation` 就按文档恢复（无损）；没有就把旧的 `notes` 转成文档（读时迁移）。
  */
 function restore(input: unknown): boolean {
   let content: EditorScoreContent;
@@ -357,28 +436,155 @@ function restore(input: unknown): boolean {
   } catch {
     return false;
   }
-  notes.value = content.notes;
-  marks.value = content.marks;
-  bpm.value = Math.min(SCORE_FILE_BPM_MAX, Math.max(SCORE_FILE_BPM_MIN, Math.round(content.bpm)));
+  const base = content.notation
+    ? { ...content.notation, bpm: content.bpm, marks: content.marks.map(mark => ({ ...mark })) }
+    : documentFromNotes(content.notes, {
+        marks: content.marks,
+        bpm: content.bpm,
+        ...(content.instrument ? { instrument: content.instrument } : {})
+      });
+  doc.value = base;
   selectedId.value = null;
   persist();
   return true;
 }
 
+/** 当前选中的事件 id（没有选中返回 null）。 */
+function selectedEventId(): string | null {
+  return selectedId.value;
+}
+
+/** 给选中音叠加一个和弦音；返回是否成功。 */
+function addChordToneToSelection(midi: number): boolean {
+  const id = selectedId.value;
+  if (!id) return false;
+  const event = findEvent(doc.value, id);
+  if (!event || event.kind !== 'note') return false;
+  commit(addChordTone(doc.value, id, clampMidi(midi)));
+  return true;
+}
+
+/** 删除选中音上的一个和弦音。 */
+function removeChordToneFromSelection(midi: number): boolean {
+  const id = selectedId.value;
+  if (!id) return false;
+  const event = findEvent(doc.value, id);
+  if (!event || event.kind !== 'note') return false;
+  commit(removeChordTone(doc.value, id, midi));
+  return true;
+}
+
+/** 给选中音挂 / 摘演奏法。 */
+function toggleSelectedArticulation(articulation: Articulation): boolean {
+  const id = selectedId.value;
+  if (!id) return false;
+  commit(toggleArticulation(doc.value, id, articulation));
+  return true;
+}
+
+/** 给选中音加倚音组（`midis` 为空 = 清除）。 */
+function setSelectedGrace(midis: number[]): boolean {
+  const id = selectedId.value;
+  if (!id) return false;
+  commit(setEventGrace(doc.value, id, midis.map(clampMidi)));
+  return true;
+}
+
+/** 把选中音与紧随其后的音连成一条 slur（不影响发声）。 */
+function slurSelectionToNext(): boolean {
+  const id = selectedId.value;
+  if (!id) return false;
+  const index = doc.value.events.findIndex(event => event.id === id);
+  const next = doc.value.events[index + 1];
+  if (index < 0 || !next) return false;
+  commit(setSlur(doc.value, id, next.id));
+  return true;
+}
+
+/** 在选中音处加一个力度记号。 */
+function addDynamicAtSelection(input: {
+  text: string;
+  level?: DynamicLevel;
+  ramp?: 'cresc' | 'decresc' | 'calando';
+}): boolean {
+  const id = selectedId.value;
+  if (!id || !findEvent(doc.value, id)) return false;
+  commit(addDynamic(doc.value, { eventId: id, ...input }));
+  return true;
+}
+
+/** 在选中音处换谱号（该谱表从其位置起生效）。 */
+function addClefChangeAtSelection(part: 'up' | 'down', clef: ClefLike): boolean {
+  const id = selectedId.value;
+  if (!id || !findEvent(doc.value, id)) return false;
+  commit(addClefChange(doc.value, { part, eventId: id, clef }));
+  return true;
+}
+
+/** 删除一个力度记号。 */
+function removeDynamicMark(id: string): void {
+  commit(removeDynamic(doc.value, id));
+}
+
+/** 改拍号。 */
+function setScoreTimeSignature(time: TimeSignature): void {
+  commit(setTimeSignature(doc.value, time));
+}
+
+/** 改调号（五度圈位置）。 */
+function setScoreKeySignature(fifths: number): void {
+  commit(setKeySignature(doc.value, fifths));
+}
+
+/** 改选中音的声部。 */
+function setSelectedVoice(voice: number): boolean {
+  const id = selectedId.value;
+  if (!id) return false;
+  commit(setEventVoice(doc.value, id, voice));
+  return true;
+}
+
+/** 改选中音的谱表。 */
+function setSelectedStaff(staff: number): boolean {
+  const id = selectedId.value;
+  if (!id) return false;
+  commit(setEventStaff(doc.value, id, staff));
+  return true;
+}
+
+/** 清空整份谱（保留 BPM / 拍号 / 调号 / 谱号设置）。 */
+function clearAll(): void {
+  const blank = createEditorDocument({
+    bpm: doc.value.bpm,
+    timeSignature: doc.value.timeSignature,
+    keySignature: doc.value.keySignature,
+    clefs: doc.value.clefs
+  });
+  doc.value = blank;
+  selectedId.value = null;
+  persist();
+}
+
+/** 当前文档的只读视图（渲染层用它排版；返回普通 `EditorDocument`，不做深只读包装）。 */
+const scoreDocument = computed<EditorDocument>(() => doc.value);
+
 export function useScore() {
   return {
-    notes: readonly(notes) as Ref<ScoreNote[]>,
-    marks: readonly(marks) as Ref<RepeatMark[]>,
-    bpm: readonly(bpm) as Ref<number>,
+    notes,
+    marks,
+    bpm,
+    document: scoreDocument,
     selectedId: readonly(selectedId),
     keyboardAddsNote,
     selectedDuration,
     select,
     setBpm,
     addNote,
+    addRest,
     removeNote,
     setNoteMidi,
     setNoteDuration,
+    setNoteDurationSpec,
     moveNote,
     canToggleTie,
     toggleTie,
@@ -387,7 +593,22 @@ export function useScore() {
     toggleMark,
     clearMarks,
     reset,
+    clearAll,
     snapshot,
-    restore
+    restore,
+    selectedEventId,
+    addChordToneToSelection,
+    removeChordToneFromSelection,
+    toggleSelectedArticulation,
+    setSelectedGrace,
+    slurSelectionToNext,
+    addDynamicAtSelection,
+    removeDynamicMark,
+    addClefChangeAtSelection,
+    setScoreTimeSignature,
+    setScoreKeySignature,
+    setSelectedVoice,
+    setSelectedStaff,
+    durationFraction
   };
 }

@@ -220,5 +220,37 @@
       "ride": "吊镲",
       "crash": "强音镲"
     }
+  },
+  "notation": {
+    "duration": "时值",
+    "dotNone": "无附点",
+    "dotOne": "附点",
+    "dotTwo": "双附点",
+    "tupletNone": "无连音",
+    "tuplet3": "三连音",
+    "tuplet5": "五连音",
+    "tuplet7": "七连音",
+    "rest": "插入休止符",
+    "chord": "和弦",
+    "chordAdd": "叠加和弦音",
+    "grace": "倚音",
+    "graceAdd": "加倚音",
+    "slur": "连到下一音",
+    "staccato": "断奏",
+    "fermata": "延长",
+    "dynamic": "力度",
+    "dynamicAdd": "加力度记号",
+    "add": "应用",
+    "clef": "换谱号",
+    "clefAdd": "插入换谱号",
+    "timeSignature": "拍号",
+    "keySignature": "调号",
+    "meterApply": "应用拍号与调号",
+    "voice": "声部",
+    "voiceMain": "主声部",
+    "voiceSecond": "第二声部",
+    "staff": "谱表",
+    "staffUp": "上谱表",
+    "staffDown": "下谱表"
   }
 }

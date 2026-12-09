@@ -220,5 +220,37 @@
       "ride": "Ride",
       "crash": "Crash"
     }
+  },
+  "notation": {
+    "duration": "Note value",
+    "dotNone": "No dot",
+    "dotOne": "Dotted",
+    "dotTwo": "Double-dotted",
+    "tupletNone": "No tuplet",
+    "tuplet3": "Triplet",
+    "tuplet5": "Quintuplet",
+    "tuplet7": "Septuplet",
+    "rest": "Insert a rest",
+    "chord": "Chord",
+    "chordAdd": "Add a chord tone",
+    "grace": "Grace note",
+    "graceAdd": "Add a grace note",
+    "slur": "Slur to the next note",
+    "staccato": "Staccato",
+    "fermata": "Fermata",
+    "dynamic": "Dynamics",
+    "dynamicAdd": "Add a dynamic mark",
+    "add": "Apply",
+    "clef": "Clef change",
+    "clefAdd": "Insert a clef change",
+    "timeSignature": "Time signature",
+    "keySignature": "Key signature",
+    "meterApply": "Apply time and key",
+    "voice": "Voice",
+    "voiceMain": "Main voice",
+    "voiceSecond": "Second voice",
+    "staff": "Staff",
+    "staffUp": "Upper staff",
+    "staffDown": "Lower staff"
   }
 }

@@ -39,6 +39,7 @@ import type {
 import { initialBpm, measureCount } from './scoreModel.ts';
 import { normalizeOctaveShift } from './render/clefMapping.ts';
 import type { DynamicMarkFile, DynamicMarkInput } from './dynamics.ts';
+import { parseEditorDocument, type EditorDocument } from './editor/editorDocument.ts';
 import {
   MAX_FRET,
   TAB_STRING_COUNT,
@@ -87,6 +88,14 @@ export interface EditorScoreContent {
    * 旧文件没有这个字段，解析后也不补默认值，保证 `serialize(parse(x)) === x`。
    */
   instrument?: 'piano' | 'bass';
+  /**
+   * 记谱文档（和弦 / 休止 / 附点 / 连音 / 倚音 / slur / 演奏法 / 力度 / 谱号变更 /
+   * 多声部）。缺省 = 旧文件，按 `notes` 读时转换成文档。
+   *
+   * `notes` / `marks` / `bpm` 仍然写，且与文档保持一致：旧版本 / 第三方工具只看这三个
+   * 字段也能打开一份可用的简化谱，新版本用 `notation` 无损恢复全部记号。
+   */
+  notation?: EditorDocument;
 }
 
 /** 真实钢琴谱的内容（`dynamics` 有值时用它恢复力度曲线与谱面记号文本）。 */
@@ -438,6 +447,11 @@ export function canonEditorContent(raw: unknown): EditorScoreContent {
     'editor.instrument'
   );
   if (instrument !== undefined) content.instrument = instrument;
+  // 新文档本体：形状合法才收；坏掉的 notation 不阻断旧字段（旧文件永远能打开）。
+  if (node.notation !== undefined) {
+    const notation = parseEditorDocument(node.notation);
+    if (notation) content.notation = notation;
+  }
   return content;
 }
 

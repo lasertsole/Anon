@@ -220,5 +220,37 @@
       "ride": "ライドシンバル",
       "crash": "クラッシュシンバル"
     }
+  },
+  "notation": {
+    "duration": "音価",
+    "dotNone": "付点なし",
+    "dotOne": "付点",
+    "dotTwo": "二重付点",
+    "tupletNone": "連符なし",
+    "tuplet3": "三連符",
+    "tuplet5": "五連符",
+    "tuplet7": "七連符",
+    "rest": "休符を挿入",
+    "chord": "和音",
+    "chordAdd": "和音の音を追加",
+    "grace": "装飾音",
+    "graceAdd": "装飾音を追加",
+    "slur": "次の音へスラー",
+    "staccato": "スタッカート",
+    "fermata": "フェルマータ",
+    "dynamic": "強弱記号",
+    "dynamicAdd": "強弱記号を追加",
+    "add": "適用",
+    "clef": "譜号変更",
+    "clefAdd": "譜号変更を挿入",
+    "timeSignature": "拍子",
+    "keySignature": "調号",
+    "meterApply": "拍子と調号を適用",
+    "voice": "声部",
+    "voiceMain": "主声部",
+    "voiceSecond": "第2声部",
+    "staff": "譜表",
+    "staffUp": "上段",
+    "staffDown": "下段"
   }
 }

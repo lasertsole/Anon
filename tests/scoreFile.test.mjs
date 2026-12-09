@@ -32,6 +32,17 @@ import {
   serializeScoreFile
 } from '../app/composables/scoreFile.ts';
 import { createDynamicShape } from '../app/composables/dynamics.ts';
+import {
+  createEditorDocument,
+  createNoteEvent,
+  createRestEvent,
+  insertEvent,
+  addChordTone,
+  setEventDuration,
+  setSlur,
+  toggleArticulation,
+  TRIPLET
+} from '../app/composables/editor/editorDocument.ts';
 import { measureCount, measureStartTicks } from '../app/composables/scoreModel.ts';
 import { buildPlaybackPlan } from '../app/composables/audio/playbackPlan.ts';
 import { loadPathetiqueScoreFile } from './lib/pathetiqueFixture.mjs';
@@ -125,6 +136,53 @@ describe('编辑器谱文件：往返', () => {
     assert.equal(parsed.ok, true);
     parsed.file.editor.notes[0].midi = 1;
     assert.equal(content.notes[0].midi, 60);
+  });
+
+  it('记谱文档随文件往返：和弦 / 休止 / 附点 / 三连音 / slur / 演奏法都不丢', () => {
+    let doc = createEditorDocument({ bpm: 96 });
+    const chord = createNoteEvent({ midis: [60], duration: { base: 'quarter', dots: 1 } });
+    doc = insertEvent(doc, chord);
+    doc = addChordTone(doc, chord.id, 67);
+    const rest = createRestEvent({ duration: { base: 'eighth' } });
+    doc = insertEvent(doc, rest);
+    const third = createNoteEvent({ midis: [72], duration: { base: 'eighth', tuplet: TRIPLET } });
+    doc = insertEvent(doc, third);
+    doc = setSlur(doc, chord.id, third.id);
+    doc = toggleArticulation(doc, chord.id, 'staccato');
+    doc = setEventDuration(doc, third.id, { base: 'eighth', tuplet: TRIPLET });
+
+    const content = { notes: [], marks: [], bpm: 96, notation: doc };
+    const text = serializeScoreFile(
+      createEditorScoreFile(content, { title: 'notation', savedAt: '2026-11-30T00:00:00.000Z' })
+    );
+    const parsed = parseScoreFile(text);
+    assert.equal(parsed.ok, true);
+    const restored = parsed.file.editor.notation;
+    assert.ok(restored, '文件里的记谱文档必须解析回来');
+    assert.deepEqual(
+      restored.events.map(event => event.kind),
+      ['note', 'rest', 'note']
+    );
+    assert.deepEqual(
+      restored.events[0].pitches.map(pitch => pitch.midi),
+      [60, 67]
+    );
+    assert.deepEqual(restored.events[0].duration, { num: 3, den: 2 });
+    assert.deepEqual(restored.events[0].articulations, ['staccato']);
+    assert.equal(restored.events[0].slurStart, true);
+    assert.equal(restored.events[2].slurEnd, true);
+    assert.deepEqual(restored.events[2].tuplet, { num: 2, den: 3 });
+    assert.equal(serializeScoreFile(parsed.file), text, '带记谱文档的文件也必须稳定往返');
+  });
+
+  it('旧 editor 文件（没有 notation）仍然解析成 notes / marks / bpm', () => {
+    const content = sampleEditorContent();
+    const parsed = parseScoreFile(
+      serializeScoreFile(createEditorScoreFile(content, { title: 'legacy', savedAt: '2026-11-30T00:00:00.000Z' }))
+    );
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.file.editor.notation, undefined);
+    assert.equal(parsed.file.editor.notes.length, content.notes.length);
   });
 });
 

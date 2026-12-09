@@ -220,5 +220,37 @@
       "ride": "라이드 심벌",
       "crash": "크래시 심벌"
     }
+  },
+  "notation": {
+    "duration": "음표 길이",
+    "dotNone": "점 없음",
+    "dotOne": "점음표",
+    "dotTwo": "겹점음표",
+    "tupletNone": "잇단음 없음",
+    "tuplet3": "셋잇단음",
+    "tuplet5": "다섯잇단음",
+    "tuplet7": "일곱잇단음",
+    "rest": "쉼표 삽입",
+    "chord": "화음",
+    "chordAdd": "화음 음 추가",
+    "grace": "꾸밈음",
+    "graceAdd": "꾸밈음 추가",
+    "slur": "다음 음으로 슬러",
+    "staccato": "스타카토",
+    "fermata": "페르마타",
+    "dynamic": "셈여림",
+    "dynamicAdd": "셈여림 기호 추가",
+    "add": "적용",
+    "clef": "보표 변경",
+    "clefAdd": "보표 변경 삽입",
+    "timeSignature": "박자표",
+    "keySignature": "조표",
+    "meterApply": "박자표와 조표 적용",
+    "voice": "성부",
+    "voiceMain": "주성부",
+    "voiceSecond": "제2성부",
+    "staff": "보표",
+    "staffUp": "윗보표",
+    "staffDown": "아랫보표"
   }
 }

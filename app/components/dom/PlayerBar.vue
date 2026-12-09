@@ -76,14 +76,27 @@ import { DURATIONS, midiToName } from '@/composables/score';
 import { useScore } from '@/composables/useScore';
 import { useTonePreview, type PreviewLoopMode } from '@/composables/audio/useTonePreview';
 import { useTabPreviewBridge } from '@/composables/tab/tabPreviewBridge';
+import { documentToPreviewTimeline, isSimpleDocument } from '@/composables/editor/editorDocument';
 
 // 组件内文案统一走 useI18n 的 t()：语言切换时模板/computed 会随 locale 一起重算。
 const { t } = useI18n();
 
 const { isPlaying, currentNoteId, lastPlayedMidi, play, playPreviewEvents, stop, loopMode, setLoopMode } =
   useTonePreview();
-const { notes, marks, bpm, selectedId, selectedDuration, setBpm, addNote, removeNote, canToggleTie, toggleTie, reset } =
-  useScore();
+const {
+  notes,
+  marks,
+  bpm,
+  document,
+  selectedId,
+  selectedDuration,
+  setBpm,
+  addNote,
+  removeNote,
+  canToggleTie,
+  toggleTie,
+  reset
+} = useScore();
 
 /**
  * 非钢琴视图的播放数据（由编辑器页同步过来）。
@@ -127,6 +140,10 @@ function toggle(): void {
   } else if (tabPreviewEvents.value !== null) {
     // 吉他 / 贝斯 / 鼓视图：播放谱面上那份适配结果（空谱 -> events 为空 -> 不发声）
     playPreviewEvents(tabPreviewEvents.value, undefined, { voice: tabPreviewVoice.value });
+  } else if (!isSimpleDocument(document.value)) {
+    // 有和弦 / 附点 / 连音 / 倚音 / 演奏法：按文档的精确时值排程（断奏缩短、延长加长）。
+    const { events, totalSec } = documentToPreviewTimeline(document.value);
+    playPreviewEvents(events, totalSec, { voice: 'synth' });
   } else {
     // 反复记号参与播放：由播放引擎展开演奏顺序（段落反复 / 房子 / D.C. / D.S.）
     play(notes.value, bpm.value, marks.value);

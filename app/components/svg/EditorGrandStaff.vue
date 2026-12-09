@@ -216,13 +216,14 @@
 import { DEFAULT_LAYOUT, layoutScore, mergeGrandStaffSystems } from '@/composables/render/scoreLayout';
 import type { ClefLike } from '@/composables/scoreModel';
 import { editorNotesToScore, fractionToDurationName } from '@/composables/editorScoreBridge';
+import { documentToScore, isSimpleDocument } from '@/composables/editor/editorDocument';
 import { midiOfStep } from '@/composables/render/clefMapping';
 import { computeVoltaSpans } from '@/composables/repeatNavigation';
 import type { NoteDuration, RepeatMark } from '@/composables/score';
 import { useScore } from '@/composables/useScore';
 import { playNote, useTonePreview } from '@/composables/audio/useTonePreview';
 
-const { notes, marks, bpm, selectedId, select, setNoteMidi, moveNote } = useScore();
+const { notes, marks, bpm, document, selectedId, select, setNoteMidi, moveNote } = useScore();
 const { currentNoteId } = useTonePreview();
 const { t } = useI18n();
 
@@ -280,12 +281,18 @@ const width = DEFAULT_LAYOUT.systemWidth;
 const topOffset = lineGap * 11;
 
 /** 派生乐谱：编辑器状态 -> 结构化大谱表。computed，永远是派生值。 */
-const derivedScore = computed(() =>
-  editorNotesToScore(notes.value, bpm.value, {
-    clefMap: props.clefMap,
-    clefChanges: props.measureClefs
-  })
-);
+const derivedScore = computed(() => {
+  // 简单谱（单音 / 五档时值 / 无记号）继续走旧桥接：输出与改动前逐字节一致。
+  if (isSimpleDocument(document.value)) {
+    return editorNotesToScore(notes.value, bpm.value, {
+      clefMap: props.clefMap,
+      clefChanges: props.measureClefs
+    });
+  }
+  // 有和弦 / 休止 / 附点 / 连音 / 倚音 / slur / 演奏法 / 力度 / 换谱号 / 多声部：
+  // 直接由文档排版（同一套 ScorePage 渲染），谱号仍按当前视图的 clefMap 覆盖。
+  return documentToScore(document.value, { clefs: props.clefMap });
+});
 
 /** 与 ScorePage 相同的排版调用。 */
 const layout = computed(() => layoutScore(derivedScore.value, DEFAULT_LAYOUT));
@@ -372,6 +379,23 @@ const selectedGeometry = computed<NoteGeometry | null>(
 );
 
 /**
+ * 一个事件一个锚点（和弦的多个音高共用同一位置）。
+ *
+ * 反复记号 / 房子 / 文字记号都按「第 index 个发声事件之前」锚定，去重后才能和
+ * `notes.value`（每个事件一项）的 index 对齐。
+ */
+const noteGeometries = computed<NoteGeometry[]>(() => {
+  const seen = new Set<string>();
+  const out: NoteGeometry[] = [];
+  for (const hit of geometries.value) {
+    if (seen.has(hit.id)) continue;
+    seen.add(hit.id);
+    out.push(hit);
+  }
+  return out;
+});
+
+/**
  * 记号锚点（「第 index 个音符之前」）-> 屏幕坐标 + 所在系统。
  *
  * 与旧画布同一套语义，只是坐标从 layoutScore 来：锚在第一个音之前就放到它左边，
@@ -379,7 +403,7 @@ const selectedGeometry = computed<NoteGeometry | null>(
  * 后者所在系统的行首侧。
  */
 function anchorFor(index: number): { x: number; systemIndex: number } | null {
-  const list = geometries.value;
+  const list = noteGeometries.value;
   if (!list.length) {
     // 空谱面上也要能标出「第 0 个音之前」的反复记号：锚在行首内容右侧。
     const system = systems.value[0];

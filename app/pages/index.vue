@@ -84,6 +84,9 @@
       </div>
     </header>
 
+    <!-- 记谱工具条：只服务大谱表视图（吉他 / 鼓有自己的编辑器）。 -->
+    <DomNotationBar v-if="!isTabView" />
+
     <SvgEditorGrandStaff
       v-if="!isTabView"
       :clef-map="clefMap" />
@@ -133,7 +136,8 @@ import {
   DomRepeatBar,
   DomScoreFileBar,
   DomEditorTabScore,
-  DomEditorDrumScore
+  DomEditorDrumScore,
+  DomNotationBar
 } from '#components';
 import {
   addTabFret,
