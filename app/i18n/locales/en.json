@@ -112,6 +112,10 @@
     "libraryTabAll": "All",
     "libraryTabPiano": "Piano",
     "libraryTabGuitar": "Guitar",
+    "libraryTabBass": "Bass",
+    "libraryTabDrum": "Drums",
+    "libraryBassDemoSummary": "8-bar rock bassline demo",
+    "libraryDrumDemoSummary": "8-bar rock beat demo",
     "libraryHopeFlowerSummary": "64-bar complete arrangement",
     "filePanel": "Score files",
     "saveFile": "Save score file",
@@ -124,6 +128,7 @@
     "fileNeedsEditor": "This is an editor score — open it in the editor or the score library",
     "fileKindEditor": "Editor score",
     "fileKindConcert": "Full score",
+    "fileKindDrum": "Drum chart",
     "openInEditor": "Open in the editor",
     "openInScore": "Open on the score page",
     "builtInDemo": "Built-in demo",
@@ -166,6 +171,20 @@
     "add": "Add",
     "remove": "Remove",
     "empty": "No notes in this bar yet",
-    "hint": "Pick a string and fret, then Add. Same beat merges into a chord."
+    "hint": "Pick a string and fret, then Add. Same beat merges into a chord.",
+    "bassView": "Bass",
+    "drumView": "Drums"
+  },
+  "drum": {
+    "kick": "Kick",
+    "snare": "Snare",
+    "hihat": "Hi-hat",
+    "tom1": "High tom",
+    "tom2": "Mid tom",
+    "floor": "Floor tom",
+    "ride": "Ride cymbal",
+    "crash": "Crash cymbal",
+    "hits": "{count} hits",
+    "hint": "Click a cell to add or remove a hit; playback uses the matching drum voice."
   }
 }

@@ -65,7 +65,7 @@
             <span
               class="library__kind"
               :class="`library__kind--${entry.kind}`"
-              >{{ kindLabel(entry.kind) }}</span
+              >{{ kindLabel(entry) }}</span
             >
             <span class="library__builtin">{{ t('scorePage.builtInDemo') }}</span>
           </span>
@@ -94,10 +94,12 @@
  * 用同一种格式（`.anon.json`），点击即恢复：
  *  - `kind:'editor'`  -> restore 到 useScore 后回编辑器；
  *  - `kind:'concert'` -> 带 `?file=` 打开 `/score`（完整排版 + 216 BPM 演奏）；
- *  - `kind:'tab'`     -> 带 `?tab=` 回编辑器吉他视图（六线谱播放与谱面同源）。
+ *  - `kind:'tab'`     -> 带 `?tab=` 回编辑器吉他视图（六线谱播放与谱面同源）；
+ *  - `kind:'drum'`    -> 带 `?drum=` 回编辑器鼓视图；
+ *  - `instrument:'bass'` 的 editor -> 带 `?bass=` 回编辑器贝斯视图。
  *
- * 顶部 Tab 按乐器分档：全部 / 钢琴 / 吉他。钢琴档包含 `editor` 与 `concert`
- * （两者都是钢琴谱），吉他档只有 `tab`。
+ * 顶部 Tab 按乐器分档：全部 / 钢琴 / 吉他 / 贝斯 / 架子鼓。钢琴档包含
+ * `editor` 与 `concert`（不带 bass 标记），其余档按 `kind` + `instrument` 分流。
  */
 import { isScoreFilePath, parseScoreFile, parseScoreIndex, type ScoreIndexEntry } from '@/composables/scoreFile';
 import { useScore } from '@/composables/useScore';
@@ -120,28 +122,42 @@ const notice = ref<{ kind: 'idle' | 'success' | 'error'; key: string; params: Re
 
 const noticeText = computed<string>(() => (notice.value.key ? t(notice.value.key, notice.value.params) : ''));
 
-/** 库内分档：全部 / 钢琴（editor + concert）/ 吉他（tab）。 */
-type LibraryTab = 'all' | 'piano' | 'guitar';
+/** 库内分档：全部 / 钢琴 / 吉他 / 贝斯 / 架子鼓。 */
+type LibraryTab = 'all' | 'piano' | 'guitar' | 'bass' | 'drum';
 
 /** Tab 顺序与四语文案 key（运行时拼 key，四语字典必须在，见 i18n 测试）。 */
 const LIBRARY_TABS: ReadonlyArray<{ id: LibraryTab; labelKey: string }> = [
   { id: 'all', labelKey: 'scorePage.libraryTabAll' },
   { id: 'piano', labelKey: 'scorePage.libraryTabPiano' },
-  { id: 'guitar', labelKey: 'scorePage.libraryTabGuitar' }
+  { id: 'guitar', labelKey: 'scorePage.libraryTabGuitar' },
+  { id: 'bass', labelKey: 'scorePage.libraryTabBass' },
+  { id: 'drum', labelKey: 'scorePage.libraryTabDrum' }
 ];
 
 const activeTab = ref<LibraryTab>('all');
 
-/** 当前 Tab 下的条目（piano 档同时容纳 editor / concert）。 */
+/** 当前 Tab 下的条目（piano 档同时容纳 editor / concert，其余按 instrument 分档）。 */
 const filtered = computed<ScoreIndexEntry[]>(() => {
   if (activeTab.value === 'all') return files.value;
-  if (activeTab.value === 'guitar') return files.value.filter(entry => entry.kind === 'tab');
-  return files.value.filter(entry => entry.kind !== 'tab');
+  if (activeTab.value === 'guitar') {
+    return files.value.filter(entry => entry.kind === 'tab' && (entry.instrument ?? 'guitar') === 'guitar');
+  }
+  if (activeTab.value === 'bass') {
+    return files.value.filter(entry => entry.instrument === 'bass');
+  }
+  if (activeTab.value === 'drum') {
+    return files.value.filter(entry => entry.kind === 'drum' || entry.instrument === 'drum');
+  }
+  return files.value.filter(
+    entry => entry.instrument === undefined || (entry.kind === 'editor' && entry.instrument === 'piano')
+  );
 });
 
 /** 内置条目的本地化简介（清单里的 summary 只是英文兜底）。 */
 const ENTRY_SUMMARY_KEYS: Readonly<Record<string, string>> = {
-  'hope-flower-guitar': 'scorePage.libraryHopeFlowerSummary'
+  'hope-flower-guitar': 'scorePage.libraryHopeFlowerSummary',
+  'demo-bass': 'scorePage.libraryBassDemoSummary',
+  'demo-drum': 'scorePage.libraryDrumDemoSummary'
 };
 
 /** 卡片简介：已知内置谱用四语文案，其余用清单里的 summary。 */
@@ -150,10 +166,12 @@ function entrySummary(entry: ScoreIndexEntry): string {
   return key ? t(key) : entry.summary;
 }
 
-/** 文件种类 -> 四语标签。 */
-function kindLabel(kind: ScoreIndexEntry['kind']): string {
-  if (kind === 'tab') return t('tab.guitarView');
-  return kind === 'editor' ? t('scorePage.fileKindEditor') : t('scorePage.fileKindConcert');
+/** 文件种类 + 乐器 -> 四语标签。 */
+function kindLabel(entry: ScoreIndexEntry): string {
+  if (entry.kind === 'drum') return t('scorePage.fileKindDrum');
+  if (entry.instrument === 'bass') return t('tab.bassView');
+  if (entry.kind === 'tab') return t('tab.guitarView');
+  return entry.kind === 'editor' ? t('scorePage.fileKindEditor') : t('scorePage.fileKindConcert');
 }
 
 /** 读清单。 */
@@ -190,6 +208,15 @@ async function openEntry(entry: ScoreIndexEntry): Promise<void> {
   // 六线谱交给编辑器吉他视图：`?tab=` 由 index.vue 载入（播放与谱面同源）。
   if (entry.kind === 'tab') {
     await navigateTo({ path: '/', query: { tab: entry.path } });
+    return;
+  }
+  // 鼓谱交给编辑器鼓视图；贝斯复用 editor 文件但要切到 bass 谱号 / 音色。
+  if (entry.kind === 'drum' || entry.instrument === 'drum') {
+    await navigateTo({ path: '/', query: { drum: entry.path } });
+    return;
+  }
+  if (entry.instrument === 'bass') {
+    await navigateTo({ path: '/', query: { bass: entry.path } });
     return;
   }
   try {
@@ -340,6 +367,11 @@ onMounted(loadIndex);
     &--tab {
       background: #ebfbee;
       color: #2b8a3e;
+    }
+
+    &--drum {
+      background: #f3f0ff;
+      color: #6741d9;
     }
   }
 

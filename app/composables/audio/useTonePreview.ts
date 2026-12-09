@@ -16,11 +16,21 @@ import { readonly, ref } from 'vue';
 import { DURATION_BEATS, type NoteDuration, type RepeatMark, type ScoreNote } from '../score.ts';
 import { buildPreviewTimeline, DEFAULT_PREVIEW_BPM, type PreviewEvent } from './previewTimeline.ts';
 import { loadTone, type ToneModule } from './toneClient.ts';
+import { buildDrumPreviewEvents, drumPreviewDuration } from '../drum/drumPlayback.ts';
+import { DRUM_MIDI, type DrumKind, type DrumScore } from '../drum/drumModel.ts';
+import { createDrumKit, type DrumKit } from './drumVoices.ts';
 
 /** 预览音量（0..1 的 Tone velocity）。 */
 const PREVIEW_VELOCITY = 0.72;
 /** 预览旋律的默认速度（编辑器 BPM 由调用方传入）。 */
 const DEFAULT_BPM = DEFAULT_PREVIEW_BPM;
+
+/**
+ * 预览音色：钢琴（默认三角波）/ 贝斯（锯齿 + 低通）/ 鼓（合成鼓组）。
+ *
+ * 三者共用同一条排程（`playPreviewEvents`），区别只在「事件里的 midi 喂给谁」。
+ */
+export type PreviewVoiceName = 'synth' | 'bass' | 'drum';
 
 const isPlaying = ref<boolean>(false);
 const currentNoteId = ref<string | null>(null);
@@ -28,6 +38,7 @@ const currentNoteId = ref<string | null>(null);
 const lastPlayedMidi = ref<number | null>(null);
 
 type ToneSynth = InstanceType<ToneModule['Synth']>;
+type ToneMonoSynth = InstanceType<ToneModule['MonoSynth']>;
 type TonePart = InstanceType<ToneModule['Part']>;
 type ToneTransport = ReturnType<ToneModule['getTransport']>;
 
@@ -35,6 +46,17 @@ let synth: ToneSynth | null = null;
 let synthPromise: Promise<{ Tone: ToneModule; synth: ToneSynth }> | null = null;
 /** 与 synth 配对的 Tone 模块（避免每次触发都 await）。和 `synth` 同时建立、同时释放。 */
 let synthTone: ToneModule | null = null;
+
+/** 贝斯声部（锯齿 + 低通）：与钢琴单音合成器并列，按需懒建。 */
+let bassSynth: ToneMonoSynth | null = null;
+let bassPromise: Promise<{ Tone: ToneModule; synth: ToneMonoSynth }> | null = null;
+let bassTone: ToneModule | null = null;
+
+/** 鼓组（常驻，四声部合成）：按需懒建。 */
+let drumKit: DrumKit | null = null;
+let drumPromise: Promise<{ Tone: ToneModule; kit: DrumKit }> | null = null;
+let drumTone: ToneModule | null = null;
+
 /** 合成器「代号」：dispose 后递增，用来识别仍在飞行中的旧初始化。 */
 let synthGeneration = 0;
 
@@ -72,6 +94,79 @@ function ensureSynth(): Promise<{ Tone: ToneModule; synth: ToneSynth }> {
 }
 
 /**
+ * 懒建贝斯声部（只建一次，停止播放不销毁）。
+ *
+ * 音色取「锯齿 + 低通 + 短促滤波器包络」的经典合成贝斯：比钢琴的三角波更厚，
+ * 不需要采样，也不会把低频写成正弦哼哼。
+ */
+function ensureBass(): Promise<{ Tone: ToneModule; synth: ToneMonoSynth }> {
+  if (bassSynth && bassTone) return Promise.resolve({ Tone: bassTone, synth: bassSynth });
+  if (!bassPromise) {
+    const generation = synthGeneration;
+    bassPromise = (async () => {
+      const Tone = await loadTone();
+      const created = new Tone.MonoSynth({
+        oscillator: { type: 'sawtooth' },
+        filter: { type: 'lowpass', Q: 1, rolloff: -24 },
+        filterEnvelope: {
+          attack: 0.005,
+          decay: 0.18,
+          sustain: 0.35,
+          release: 0.4,
+          baseFrequency: 110,
+          octaves: 2.4
+        },
+        envelope: { attack: 0.01, decay: 0.2, sustain: 0.7, release: 0.25 }
+      });
+      created.volume.value = -8;
+      created.toDestination();
+      if (generation !== synthGeneration) {
+        try {
+          created.dispose();
+        } catch {
+          // 上下文已关闭时忽略
+        }
+        throw new Error('tone bass synth was disposed during initialization');
+      }
+      bassSynth = created;
+      bassTone = Tone;
+      return { Tone, synth: created };
+    })().catch((error: unknown) => {
+      bassPromise = null;
+      throw error;
+    });
+  }
+  return bassPromise;
+}
+
+/** 懒建鼓组（只建一次，停止播放不销毁）。 */
+function ensureDrumKit(): Promise<{ Tone: ToneModule; kit: DrumKit }> {
+  if (drumKit && drumTone) return Promise.resolve({ Tone: drumTone, kit: drumKit });
+  if (!drumPromise) {
+    const generation = synthGeneration;
+    drumPromise = (async () => {
+      const Tone = await loadTone();
+      const kit = createDrumKit(Tone);
+      if (generation !== synthGeneration) {
+        try {
+          kit.dispose();
+        } catch {
+          // 上下文已关闭时忽略
+        }
+        throw new Error('tone drum kit was disposed during initialization');
+      }
+      drumKit = kit;
+      drumTone = Tone;
+      return { Tone, kit };
+    })().catch((error: unknown) => {
+      drumPromise = null;
+      throw error;
+    });
+  }
+  return drumPromise;
+}
+
+/**
  * 释放常驻预览合成器（`Tone.Synth` 节点及其到 Destination 的连接）。
  *
  * 由 `useTonePreview()` 的 scope 销毁时自动调用（引用计数归零），也可以手动调用。
@@ -79,17 +174,40 @@ function ensureSynth(): Promise<{ Tone: ToneModule; synth: ToneSynth }> {
  */
 export function disposePreviewSynth(): void {
   const current = synth;
+  const currentBass = bassSynth;
+  const currentKit = drumKit;
   // 先停播放（清理 Part / ticker），再拆节点
   stop();
   synth = null;
   synthTone = null;
+  bassSynth = null;
+  bassTone = null;
+  drumKit = null;
+  drumTone = null;
   synthGeneration += 1;
   synthPromise = null;
-  if (!current) return;
-  try {
-    current.dispose();
-  } catch {
-    // 上下文已关闭时忽略
+  bassPromise = null;
+  drumPromise = null;
+  if (current) {
+    try {
+      current.dispose();
+    } catch {
+      // 上下文已关闭时忽略
+    }
+  }
+  if (currentBass) {
+    try {
+      currentBass.dispose();
+    } catch {
+      // 上下文已关闭时忽略
+    }
+  }
+  if (currentKit) {
+    try {
+      currentKit.dispose();
+    } catch {
+      // 上下文已关闭时忽略
+    }
   }
 }
 
@@ -149,21 +267,41 @@ function installDiagnostics(): void {
 /**
  * 即时弹奏单个音符（键盘/拖动/点击触发）。
  * 不会打断正在进行的序列播放调度（Tone 的触发是排到时间轴上的）。
+ *
+ * @param midi MIDI 音高
+ * @param duration 时值（只决定试听长度）
+ * @param voice 音色：`'synth'`（钢琴，默认）/ `'bass'`（贝斯视图点音）
  */
-export function playNote(midi: number, duration: NoteDuration = 'quarter'): void {
+export function playNote(midi: number, duration: NoteDuration = 'quarter', voice: 'synth' | 'bass' = 'synth'): void {
   installDiagnostics();
   lastPlayedMidi.value = midi;
   const beats = DURATION_BEATS[duration] ?? DURATION_BEATS.quarter;
   const durationSec = Math.max(0.25, Math.min(beats * (60 / DEFAULT_BPM), 1.2));
   void (async () => {
     try {
-      const { Tone, synth: voice } = await ensureSynth();
+      const { Tone, synth: node } = voice === 'bass' ? await ensureBass() : await ensureSynth();
       await Tone.start();
-      voice.triggerAttackRelease(Tone.Frequency(midi, 'midi'), durationSec, undefined, PREVIEW_VELOCITY);
+      node.triggerAttackRelease(Tone.Frequency(midi, 'midi'), durationSec, undefined, PREVIEW_VELOCITY);
       // 只有真的发声成功才计数
       previewVoices += 1;
     } catch {
       // 音频上下文不可用时静默降级（不阻断谱面编辑）
+    }
+  })();
+}
+
+/** 即时敲一下某件鼓（编辑器鼓视图点格子 / 试听）。 */
+export function playDrumHit(drum: DrumKind, velocity = 0.9): void {
+  installDiagnostics();
+  lastPlayedMidi.value = DRUM_MIDI[drum];
+  void (async () => {
+    try {
+      const { Tone, kit } = await ensureDrumKit();
+      await Tone.start();
+      kit.trigger(DRUM_MIDI[drum], undefined, velocity);
+      previewVoices += 1;
+    } catch {
+      // 音频上下文不可用时静默降级
     }
   })();
 }
@@ -196,9 +334,56 @@ export function stop(reason = 'manual'): void {
       // 上下文已关闭时忽略
     }
   }
+  if (bassSynth) {
+    try {
+      bassSynth.triggerRelease();
+    } catch {
+      // 上下文已关闭时忽略
+    }
+  }
+  if (drumKit) {
+    try {
+      drumKit.releaseAll();
+    } catch {
+      // 上下文已关闭时忽略
+    }
+  }
   isPlaying.value = false;
   currentNoteId.value = null;
   lastPlayedMidi.value = null;
+}
+
+/** 一个音色的触发句柄：统一成「给一个事件 + 时间，发一次声」。 */
+interface PreviewVoice {
+  Tone: ToneModule;
+  trigger: (event: PreviewEvent, time?: number) => void;
+}
+
+/** 按名字取（必要时懒建）一个音色句柄。 */
+async function ensureVoice(name: PreviewVoiceName): Promise<PreviewVoice> {
+  if (name === 'drum') {
+    const { Tone, kit } = await ensureDrumKit();
+    return { Tone, trigger: (event, time) => kit.trigger(event.midi, time, PREVIEW_VELOCITY) };
+  }
+  if (name === 'bass') {
+    const { Tone, synth: node } = await ensureBass();
+    return {
+      Tone,
+      trigger: (event, time) =>
+        node.triggerAttackRelease(Tone.Frequency(event.midi, 'midi'), event.durationSec, time, PREVIEW_VELOCITY)
+    };
+  }
+  const { Tone, synth: node } = await ensureSynth();
+  return {
+    Tone,
+    trigger: (event, time) =>
+      node.triggerAttackRelease(Tone.Frequency(event.midi, 'midi'), event.durationSec, time, PREVIEW_VELOCITY)
+  };
+}
+
+/** 播放选项：选音色（默认钢琴）。 */
+export interface PreviewPlaybackOptions {
+  voice?: PreviewVoiceName;
 }
 
 /**
@@ -210,12 +395,18 @@ export function stop(reason = 'manual'): void {
  *
  * @param events 绝对秒数的发声事件（按时间升序）
  * @param totalSec 总时长；省略时按最后一个事件的尾端推算
+ * @param options 音色（钢琴 / 贝斯 / 鼓）
  */
-export function playPreviewEvents(events: PreviewEvent[], totalSec?: number): void {
+export function playPreviewEvents(
+  events: PreviewEvent[],
+  totalSec?: number,
+  options: PreviewPlaybackOptions = {}
+): void {
   stop();
   if (events.length === 0) return;
 
   const total = totalSec ?? events.reduce((max, event) => Math.max(max, event.time + event.durationSec), 0);
+  const voiceName = options.voice ?? 'synth';
 
   installDiagnostics();
   previewVoices = 0;
@@ -224,7 +415,8 @@ export function playPreviewEvents(events: PreviewEvent[], totalSec?: number): vo
 
   void (async () => {
     try {
-      const { Tone, synth: voice } = await ensureSynth();
+      const voice = await ensureVoice(voiceName);
+      const Tone = voice.Tone;
       await Tone.start();
       if (!isPlaying.value) return;
 
@@ -234,12 +426,7 @@ export function playPreviewEvents(events: PreviewEvent[], totalSec?: number): vo
 
       const part = new Tone.Part<{ time: number; event: PreviewEvent }>(
         (time, value) => {
-          voice.triggerAttackRelease(
-            Tone.Frequency(value.event.midi, 'midi'),
-            value.event.durationSec,
-            time,
-            PREVIEW_VELOCITY
-          );
+          voice.trigger(value.event, time);
           // 排到时间轴上且没抛错才算一次发声
           previewVoices += 1;
         },
@@ -285,7 +472,23 @@ export function playPreviewEvents(events: PreviewEvent[], totalSec?: number): vo
  */
 export function play(notes: ScoreNote[], bpm = DEFAULT_BPM, marks: RepeatMark[] = []): void {
   const { events, totalSec } = buildPreviewTimeline(notes, bpm, marks);
-  playPreviewEvents(events, totalSec);
+  playPreviewEvents(events, totalSec, { voice: 'synth' });
+}
+
+/**
+ * 播放一段贝斯声部（同一个 `ScoreNote[]` 模型，只换音色）。
+ *
+ * 贝斯视图与钢琴视图共享 `notes / marks / bpm`：切换视图不复制数据，播放差异只在音色。
+ */
+export function playBass(notes: ScoreNote[], bpm = DEFAULT_BPM, marks: RepeatMark[] = []): void {
+  const { events, totalSec } = buildPreviewTimeline(notes, bpm, marks);
+  playPreviewEvents(events, totalSec, { voice: 'bass' });
+}
+
+/** 播放一份鼓谱（事件里的 midi 是鼓 key，由鼓组按 key 发声）。 */
+export function playDrum(score: DrumScore): void {
+  const events = buildDrumPreviewEvents(score);
+  playPreviewEvents(events, drumPreviewDuration(events), { voice: 'drum' });
 }
 
 export function useTonePreview() {
@@ -296,8 +499,11 @@ export function useTonePreview() {
     currentNoteId: readonly(currentNoteId),
     lastPlayedMidi: readonly(lastPlayedMidi),
     play,
+    playBass,
+    playDrum,
     stop,
     playNote,
+    playDrumHit,
     playPreviewEvents,
     disposePreviewSynth
   };

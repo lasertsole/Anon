@@ -75,10 +75,11 @@ const { notes, marks, bpm, selectedId, selectedDuration, setBpm, addNote, remove
   useScore();
 
 /**
- * 吉他视图的播放数据（由编辑器页同步过来）。
- * null = 钢琴视图（播 notes）；数组 = 吉他视图（播这份 tab 适配结果，空数组就不发声）。
+ * 非钢琴视图的播放数据（由编辑器页同步过来）。
+ * null = 钢琴视图（播 notes）；数组 = 吉他 / 贝斯 / 鼓视图（播这份适配结果，空数组就不发声）。
+ * `tabPreviewVoice` 决定用哪种音色（吉他 = 钢琴合成器，贝斯 = 锯齿贝斯，鼓 = 合成鼓组）。
  */
-const { tabPreviewEvents } = useTabPreviewBridge();
+const { tabPreviewEvents, tabPreviewVoice } = useTabPreviewBridge();
 const tabMode = computed<boolean>(() => tabPreviewEvents.value !== null);
 
 /** 播放中切视图：先停掉旧数据源的排程，避免两套谱的音响重叠。 */
@@ -107,8 +108,8 @@ function toggle(): void {
   if (isPlaying.value) {
     stop();
   } else if (tabPreviewEvents.value !== null) {
-    // 吉他视图：播放谱面上那份 TabScore（空谱 -> events 为空 -> 不发声）
-    playPreviewEvents(tabPreviewEvents.value);
+    // 吉他 / 贝斯 / 鼓视图：播放谱面上那份适配结果（空谱 -> events 为空 -> 不发声）
+    playPreviewEvents(tabPreviewEvents.value, undefined, { voice: tabPreviewVoice.value });
   } else {
     // 反复记号参与播放：由播放引擎展开演奏顺序（段落反复 / 房子 / D.C. / D.S.）
     play(notes.value, bpm.value, marks.value);

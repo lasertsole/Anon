@@ -112,6 +112,10 @@
     "libraryTabAll": "全部",
     "libraryTabPiano": "钢琴",
     "libraryTabGuitar": "吉他",
+    "libraryTabBass": "贝斯",
+    "libraryTabDrum": "架子鼓",
+    "libraryBassDemoSummary": "8 小节 rock bassline 示范",
+    "libraryDrumDemoSummary": "8 小节 rock beat 示范",
     "libraryHopeFlowerSummary": "64 小节完整编配示范",
     "filePanel": "谱文件",
     "saveFile": "保存谱文件",
@@ -124,6 +128,7 @@
     "fileNeedsEditor": "该文件是编辑器谱，请在编辑器或谱文件库中打开",
     "fileKindEditor": "编辑器谱",
     "fileKindConcert": "完整乐谱",
+    "fileKindDrum": "鼓谱",
     "openInEditor": "在编辑器中打开",
     "openInScore": "在乐谱页打开",
     "builtInDemo": "内置示例",
@@ -166,6 +171,20 @@
     "add": "录入",
     "remove": "删除",
     "empty": "本小节还没有音符",
-    "hint": "选弦与品位后点录入；同一拍位会合并成和弦"
+    "hint": "选弦与品位后点录入；同一拍位会合并成和弦",
+    "bassView": "贝斯谱",
+    "drumView": "鼓谱"
+  },
+  "drum": {
+    "kick": "底鼓",
+    "snare": "军鼓",
+    "hihat": "踩镲",
+    "tom1": "高音嗵鼓",
+    "tom2": "中音嗵鼓",
+    "floor": "落地嗵鼓",
+    "ride": "叮叮镲",
+    "crash": "强音镲",
+    "hits": "{count} 次鼓击",
+    "hint": "点格子放/撤鼓击；播放时按鼓件发声。"
   }
 }

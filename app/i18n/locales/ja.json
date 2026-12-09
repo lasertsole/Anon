@@ -112,6 +112,10 @@
     "libraryTabAll": "すべて",
     "libraryTabPiano": "ピアノ",
     "libraryTabGuitar": "ギター",
+    "libraryTabBass": "ベース",
+    "libraryTabDrum": "ドラム",
+    "libraryBassDemoSummary": "8小節のロックベースライン例",
+    "libraryDrumDemoSummary": "8小節のロックビート例",
     "libraryHopeFlowerSummary": "64 小節の完全アレンジ",
     "filePanel": "スコアファイル",
     "saveFile": "スコアファイルを保存",
@@ -124,6 +128,7 @@
     "fileNeedsEditor": "このファイルはエディタ用スコアです。エディタまたはライブラリで開いてください",
     "fileKindEditor": "エディタ譜",
     "fileKindConcert": "フルスコア",
+    "fileKindDrum": "ドラム譜",
     "openInEditor": "エディタで開く",
     "openInScore": "楽譜ページで開く",
     "builtInDemo": "内蔵デモ",
@@ -166,6 +171,20 @@
     "add": "入力",
     "remove": "削除",
     "empty": "この小節にはまだ音符がありません",
-    "hint": "弦とフレットを選んで入力してください。同じ拍はコードにまとまります"
+    "hint": "弦とフレットを選んで入力してください。同じ拍はコードにまとまります",
+    "bassView": "ベース譜",
+    "drumView": "ドラム譜"
+  },
+  "drum": {
+    "kick": "キック",
+    "snare": "スネア",
+    "hihat": "ハイハット",
+    "tom1": "ハイタム",
+    "tom2": "ミッドタム",
+    "floor": "フロアタム",
+    "ride": "ライドシンバル",
+    "crash": "クラッシュシンバル",
+    "hits": "{count} ヒット",
+    "hint": "セルをクリックしてヒットを追加・削除します。再生時は各ドラムの音で鳴ります。"
   }
 }

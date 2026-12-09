@@ -307,7 +307,7 @@ describe('内置谱文件（真实落盘）', () => {
     for (const entry of parsed.files) {
       assert.ok(entry.id.length > 0);
       assert.ok(entry.title.length > 0);
-      assert.ok(['editor', 'concert', 'tab'].includes(entry.kind));
+      assert.ok(['editor', 'concert', 'tab', 'drum'].includes(entry.kind));
       assert.ok(isScoreFilePath(entry.path), `路径必须落在 /scores/ 下：${entry.path}`);
       assert.ok(entry.summary.length > 0);
     }
@@ -320,6 +320,8 @@ describe('内置谱文件（真实落盘）', () => {
       'tab',
       '《命运之花》应是吉他谱（kind: tab）'
     );
+    assert.equal(parsed.files.find(entry => entry.id === 'demo-bass')?.instrument, 'bass');
+    assert.equal(parsed.files.find(entry => entry.id === 'demo-drum')?.kind, 'drum');
   });
 
   it('《悲怆》Op.13 III：211 小节 / 2403 音 / ♩=216', () => {

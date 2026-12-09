@@ -50,6 +50,7 @@ import {
   type TabStaff,
   type TabString
 } from './tab/tabModel.ts';
+import { DRUM_KINDS, validateDrumScore, type DrumMeasure, type DrumNote, type DrumScore } from './drum/drumModel.ts';
 
 /** 文件信封标识（写进 `format`，用来区分「别的 JSON」）。 */
 export const SCORE_FILE_FORMAT = 'anon-score';
@@ -68,14 +69,24 @@ export const SCORE_INDEX_VERSION = 1;
 export const SCORE_FILE_BPM_MIN = 40;
 export const SCORE_FILE_BPM_MAX = 300;
 
-/** 文件种类（`tab` 是 v1 内新增的第三种，旧文件只有前两种）。 */
-export type ScoreFileKind = 'editor' | 'concert' | 'tab';
+/** 文件种类（`tab` / `drum` 是 v1 内新增的种类，旧文件只有前两种）。 */
+export type ScoreFileKind = 'editor' | 'concert' | 'tab' | 'drum';
+
+/** 编辑器谱可承载的乐器档位（贝斯复用 `editor`，只换音色与谱号）。 */
+export type ScoreFileInstrument = 'piano' | 'guitar' | 'bass' | 'drum';
 
 /** 编辑器谱的内容。 */
 export interface EditorScoreContent {
   notes: ScoreNote[];
   marks: RepeatMark[];
   bpm: number;
+  /**
+   * 乐器档位（可选，缺省 = 钢琴）。
+   *
+   * 贝斯不另建模型：同一份 `ScoreNote[]` + `instrument: 'bass'` 就够（谱号 / 音色由视图决定）。
+   * 旧文件没有这个字段，解析后也不补默认值，保证 `serialize(parse(x)) === x`。
+   */
+  instrument?: 'piano' | 'bass';
 }
 
 /** 真实钢琴谱的内容（`dynamics` 有值时用它恢复力度曲线与谱面记号文本）。 */
@@ -158,8 +169,22 @@ export interface AnonTabScoreFile extends ScoreFileHeader {
   tab: TabScore;
 }
 
+/**
+ * 鼓谱文件（v1）。
+ *
+ * 与 `tab` 同样直接把模型对象放进信封：鼓件 / 位置 / 力度就是可编辑的源信息，
+ * 压平成「鼓 key 流」会丢掉网格位置，渲染与编辑都得再猜一次。
+ * 兼容性：这是**新增** kind，旧文件的 `kind` 一个字段都没动。
+ */
+export interface AnonDrumScoreFile extends ScoreFileHeader {
+  format: typeof SCORE_FILE_FORMAT;
+  version: typeof SCORE_FILE_VERSION;
+  kind: 'drum';
+  drum: DrumScore;
+}
+
 /** 当前唯一支持的谱文件联合类型。 */
-export type AnonScoreFileV1 = AnonEditorScoreFile | AnonConcertScoreFile | AnonTabScoreFile;
+export type AnonScoreFileV1 = AnonEditorScoreFile | AnonConcertScoreFile | AnonTabScoreFile | AnonDrumScoreFile;
 
 /** 解析失败时的机器可读错误码（UI 用它决定提示文案，不直接显示）。 */
 export const SCORE_FILE_ERROR = {
@@ -177,6 +202,7 @@ export const SCORE_FILE_ERROR = {
   concertMissing: 'concert-missing',
   scoreInvalid: 'score-invalid',
   tabInvalid: 'tab-invalid',
+  drumInvalid: 'drum-invalid',
   dynamicsInvalid: 'dynamics-invalid',
   indexInvalid: 'index-invalid',
   internalError: 'internal-error'
@@ -193,6 +219,14 @@ export interface ScoreIndexEntry {
   path: string;
   summary: string;
   composer?: string;
+  /**
+   * 乐器档位（可选）。
+   *
+   * `kind` 是**打开方式**，`instrument` 是**乐器**：库页按乐器分 Tab。贝斯复用
+   * `editor` 文件只加 `instrument: 'bass'`，鼓用新增的 `drum` kind（打开方式确实
+   * 不同）；缺省时按 kind 推断：tab -> guitar，其余 -> piano。
+   */
+  instrument?: ScoreFileInstrument;
 }
 
 /** 清单解析结果。 */
@@ -389,7 +423,15 @@ export function canonEditorContent(raw: unknown): EditorScoreContent {
   const markNodes = asArray(node.marks, SCORE_FILE_ERROR.marksInvalid, 'editor.marks');
   const marks = markNodes.map((item, index) => canonMark(item, `editor.marks[${index}]`, notes.length));
   const bpm = asFinite(node.bpm, SCORE_FILE_ERROR.bpmInvalid, 'editor.bpm', SCORE_FILE_BPM_MIN, SCORE_FILE_BPM_MAX);
-  return { notes, marks, bpm };
+  const content: EditorScoreContent = { notes, marks, bpm };
+  const instrument = optionalEnum(
+    node.instrument,
+    ['piano', 'bass'] as const,
+    SCORE_FILE_ERROR.editorMissing,
+    'editor.instrument'
+  );
+  if (instrument !== undefined) content.instrument = instrument;
+  return content;
 }
 
 // ---------------------------------------------------------------------------
@@ -877,6 +919,71 @@ export function canonTabScore(raw: unknown): TabScore {
 }
 
 // ---------------------------------------------------------------------------
+// 鼓谱的规范化
+// ---------------------------------------------------------------------------
+
+/** 规范化一个鼓击。 */
+function canonDrumNote(raw: unknown, path: string): DrumNote {
+  const code = SCORE_FILE_ERROR.drumInvalid;
+  const node = asRecord(raw, code, path);
+  return {
+    id: asString(node.id, code, `${path}.id`),
+    drum: asEnum(node.drum, DRUM_KINDS, code, `${path}.drum`),
+    onset: asInt(node.onset, code, `${path}.onset`, 0, 1_000_000_000),
+    duration: asInt(node.duration, code, `${path}.duration`, 1),
+    velocity: asInt(node.velocity, code, `${path}.velocity`, 0, 127)
+  };
+}
+
+/** 规范化一个小节。 */
+function canonDrumMeasure(raw: unknown, path: string): DrumMeasure {
+  const code = SCORE_FILE_ERROR.drumInvalid;
+  const node = asRecord(raw, code, path);
+  const signature = asRecord(node.timeSignature, code, `${path}.timeSignature`);
+  return {
+    index: asInt(node.index, code, `${path}.index`, 0, 100_000),
+    timeSignature: {
+      num: asInt(signature.num, code, `${path}.timeSignature.num`, 1, 64),
+      den: asInt(signature.den, code, `${path}.timeSignature.den`, 1, 64)
+    },
+    lengthTicks: asInt(node.lengthTicks, code, `${path}.lengthTicks`, 1),
+    notes: asArray(node.notes, code, `${path}.notes`).map((item, index) =>
+      canonDrumNote(item, `${path}.notes[${index}]`)
+    )
+  };
+}
+
+/**
+ * 规范化一份鼓谱。
+ *
+ * 与 `canonTabScore` 同规格：结构（字段类型 / 范围）逐层校验，语义（onset 落在小节内、
+ * 同小节不重复击同一位置……）交给 `validateDrumScore`——渲染 / 编辑层用的是同一份守门逻辑。
+ */
+export function canonDrumScore(raw: unknown): DrumScore {
+  const code = SCORE_FILE_ERROR.drumInvalid;
+  const node = asRecord(raw, code, 'drum');
+  const score: DrumScore = {
+    title: asString(node.title, code, 'drum.title'),
+    bpm: asFinite(node.bpm, code, 'drum.bpm', SCORE_FILE_BPM_MIN, SCORE_FILE_BPM_MAX),
+    ticksPerQuarter: asInt(node.ticksPerQuarter, code, 'drum.ticksPerQuarter', 1, 100_000),
+    totalTicks: asInt(node.totalTicks, code, 'drum.totalTicks', 0),
+    measures: asArray(node.measures, code, 'drum.measures').map((item, index) =>
+      canonDrumMeasure(item, `drum.measures[${index}]`)
+    )
+  };
+  const subtitle = optionalString(node.subtitle, code, 'drum.subtitle');
+  if (subtitle !== undefined) score.subtitle = subtitle;
+  const composer = optionalString(node.composer, code, 'drum.composer');
+  if (composer !== undefined) score.composer = composer;
+  const source = optionalString(node.source, code, 'drum.source');
+  if (source !== undefined) score.source = source;
+
+  const validation = validateDrumScore(score);
+  if (!validation.ok) invalid(code, validation.errors[0] ?? 'drum score is invalid');
+  return score;
+}
+
+// ---------------------------------------------------------------------------
 // 文件级 API
 // ---------------------------------------------------------------------------
 
@@ -895,7 +1002,7 @@ function canonScoreFile(raw: unknown): AnonScoreFileV1 {
   if (version !== SCORE_FILE_VERSION) {
     invalid(SCORE_FILE_ERROR.versionUnsupported, `unsupported version ${version}`);
   }
-  const kind = asEnum(root.kind, ['editor', 'concert', 'tab'] as const, SCORE_FILE_ERROR.kindInvalid, 'kind');
+  const kind = asEnum(root.kind, ['editor', 'concert', 'tab', 'drum'] as const, SCORE_FILE_ERROR.kindInvalid, 'kind');
   const title = asString(root.title, SCORE_FILE_ERROR.titleInvalid, 'title');
   const savedAt = asString(root.savedAt, SCORE_FILE_ERROR.savedAtInvalid, 'savedAt');
   const source = optionalString(root.source, SCORE_FILE_ERROR.titleInvalid, 'source');
@@ -926,6 +1033,14 @@ function canonScoreFile(raw: unknown): AnonScoreFileV1 {
       ...header,
       kind: 'tab',
       tab: canonTabScore(root.tab)
+    };
+    return file;
+  }
+  if (kind === 'drum') {
+    const file: AnonDrumScoreFile = {
+      ...header,
+      kind: 'drum',
+      drum: canonDrumScore(root.drum)
     };
     return file;
   }
@@ -989,13 +1104,20 @@ export function parseScoreIndex(raw: unknown): ScoreIndexParseResult {
       const entry: ScoreIndexEntry = {
         id: asString(node.id, code, `files[${index}].id`),
         title: asString(node.title, code, `files[${index}].title`),
-        kind: asEnum(node.kind, ['editor', 'concert', 'tab'] as const, code, `files[${index}].kind`),
+        kind: asEnum(node.kind, ['editor', 'concert', 'tab', 'drum'] as const, code, `files[${index}].kind`),
         path: asString(node.path, code, `files[${index}].path`),
         summary: asString(node.summary, code, `files[${index}].summary`)
       };
       if (!entry.path.startsWith('/')) invalid(code, `files[${index}].path must be absolute`);
       const composer = optionalString(node.composer, code, `files[${index}].composer`);
       if (composer !== undefined) entry.composer = composer;
+      const instrument = optionalEnum(
+        node.instrument,
+        ['piano', 'guitar', 'bass', 'drum'] as const,
+        code,
+        `files[${index}].instrument`
+      );
+      if (instrument !== undefined) entry.instrument = instrument;
       return entry;
     });
     return { ok: true, files };
@@ -1043,7 +1165,13 @@ export function buildScoreFileName(title: string, date: Date = new Date()): stri
 /** 由标题 + 内容构造一份 editor 谱文件的完整信封（保存按钮与测试共用）。 */
 export function createEditorScoreFile(
   editor: EditorScoreContent,
-  options: { title: string; savedAt?: string; source?: string; summary?: string } = { title: '' }
+  options: {
+    title: string;
+    savedAt?: string;
+    source?: string;
+    summary?: string;
+    instrument?: 'piano' | 'bass';
+  } = { title: '' }
 ): AnonEditorScoreFile {
   return {
     format: SCORE_FILE_FORMAT,
@@ -1053,7 +1181,8 @@ export function createEditorScoreFile(
     ...(options.source !== undefined ? { source: options.source } : {}),
     ...(options.summary !== undefined ? { summary: options.summary } : {}),
     kind: 'editor',
-    editor
+    // 显式传了 instrument 才写：不传时与旧文件逐字节一致（钢琴 = 缺省）
+    editor: options.instrument !== undefined ? { ...editor, instrument: options.instrument } : editor
   };
 }
 
@@ -1092,5 +1221,26 @@ export function createTabScoreFile(
     ...(options.summary !== undefined ? { summary: options.summary } : {}),
     kind: 'tab',
     tab
+  };
+}
+
+/**
+ * 由一份鼓谱构造 `kind: 'drum'` 谱文件的完整信封。
+ *
+ * 标题优先级与 tab 相同：显式 `options.title` > 谱内 `drum.title` > `anon-score`。
+ */
+export function createDrumScoreFile(
+  drum: DrumScore,
+  options: { title: string; savedAt?: string; source?: string; summary?: string } = { title: '' }
+): AnonDrumScoreFile {
+  return {
+    format: SCORE_FILE_FORMAT,
+    version: SCORE_FILE_VERSION,
+    title: options.title.trim() || drum.title || 'anon-score',
+    savedAt: options.savedAt ?? new Date().toISOString(),
+    ...(options.source !== undefined ? { source: options.source } : {}),
+    ...(options.summary !== undefined ? { summary: options.summary } : {}),
+    kind: 'drum',
+    drum
   };
 }

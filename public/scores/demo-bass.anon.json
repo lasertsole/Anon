@@ -1,0 +1,24 @@
+{
+  "format": "anon-score",
+  "version": 1,
+  "title": "Rock Bassline Demo",
+  "savedAt": "2026-12-10T00:00:00.000Z",
+  "source": "builtin/demo-bass",
+  "summary": "8 bars · 8 notes · ♩=96 · bass clef",
+  "kind": "editor",
+  "editor": {
+    "notes": [
+      { "id": "bass-1", "midi": 28, "duration": "whole" },
+      { "id": "bass-2", "midi": 31, "duration": "whole" },
+      { "id": "bass-3", "midi": 33, "duration": "whole" },
+      { "id": "bass-4", "midi": 36, "duration": "whole" },
+      { "id": "bass-5", "midi": 28, "duration": "whole" },
+      { "id": "bass-6", "midi": 38, "duration": "whole" },
+      { "id": "bass-7", "midi": 40, "duration": "whole" },
+      { "id": "bass-8", "midi": 43, "duration": "whole" }
+    ],
+    "marks": [],
+    "bpm": 96,
+    "instrument": "bass"
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "format": "anon-score",
+  "version": 1,
+  "title": "Rock Beat Demo",
+  "savedAt": "2026-12-10T00:00:00.000Z",
+  "source": "builtin/demo-drum",
+  "summary": "8 bars · 33 hits · ♩=100",
+  "kind": "drum",
+  "drum": {
+    "title": "Rock Beat Demo",
+    "subtitle": "kick / snare / hihat / crash",
+    "bpm": 100,
+    "ticksPerQuarter": 384,
+    "totalTicks": 12288,
+    "measures": [
+      {
+        "index": 0,
+        "timeSignature": { "num": 4, "den": 4 },
+        "lengthTicks": 1536,
+        "notes": [
+          { "id": "d0", "drum": "kick", "onset": 0, "duration": 96, "velocity": 110 },
+          { "id": "d1", "drum": "snare", "onset": 384, "duration": 96, "velocity": 100 },
+          { "id": "d2", "drum": "hihat", "onset": 0, "duration": 96, "velocity": 72 },
+          { "id": "d3", "drum": "hihat", "onset": 768, "duration": 96, "velocity": 72 },
+          { "id": "d4", "drum": "crash", "onset": 0, "duration": 96, "velocity": 96 }
+        ]
+      },
+      {
+        "index": 1,
+        "timeSignature": { "num": 4, "den": 4 },
+        "lengthTicks": 1536,
+        "notes": [
+          { "id": "d5", "drum": "kick", "onset": 1536, "duration": 96, "velocity": 110 },
+          { "id": "d6", "drum": "snare", "onset": 1920, "duration": 96, "velocity": 100 },
+          { "id": "d7", "drum": "hihat", "onset": 1536, "duration": 96, "velocity": 72 },
+          { "id": "d8", "drum": "hihat", "onset": 2304, "duration": 96, "velocity": 72 }
+        ]
+      },
+      {
+        "index": 2,
+        "timeSignature": { "num": 4, "den": 4 },
+        "lengthTicks": 1536,
+        "notes": [
+          { "id": "d9", "drum": "kick", "onset": 3072, "duration": 96, "velocity": 110 },
+          { "id": "d10", "drum": "snare", "onset": 3456, "duration": 96, "velocity": 100 },
+          { "id": "d11", "drum": "hihat", "onset": 3072, "duration": 96, "velocity": 72 },
+          { "id": "d12", "drum": "hihat", "onset": 3840, "duration": 96, "velocity": 72 }
+        ]
+      },
+      {
+        "index": 3,
+        "timeSignature": { "num": 4, "den": 4 },
+        "lengthTicks": 1536,
+        "notes": [
+          { "id": "d13", "drum": "kick", "onset": 4608, "duration": 96, "velocity": 110 },
+          { "id": "d14", "drum": "snare", "onset": 4992, "duration": 96, "velocity": 100 },
+          { "id": "d15", "drum": "hihat", "onset": 4608, "duration": 96, "velocity": 72 },
+          { "id": "d16", "drum": "hihat", "onset": 5376, "duration": 96, "velocity": 72 }
+        ]
+      },
+      {
+        "index": 4,
+        "timeSignature": { "num": 4, "den": 4 },
+        "lengthTicks": 1536,
+        "notes": [
+          { "id": "d17", "drum": "kick", "onset": 6144, "duration": 96, "velocity": 110 },
+          { "id": "d18", "drum": "snare", "onset": 6528, "duration": 96, "velocity": 100 },
+          { "id": "d19", "drum": "hihat", "onset": 6144, "duration": 96, "velocity": 72 },
+          { "id": "d20", "drum": "hihat", "onset": 6912, "duration": 96, "velocity": 72 }
+        ]
+      },
+      {
+        "index": 5,
+        "timeSignature": { "num": 4, "den": 4 },
+        "lengthTicks": 1536,
+        "notes": [
+          { "id": "d21", "drum": "kick", "onset": 7680, "duration": 96, "velocity": 110 },
+          { "id": "d22", "drum": "snare", "onset": 8064, "duration": 96, "velocity": 100 },
+          { "id": "d23", "drum": "hihat", "onset": 7680, "duration": 96, "velocity": 72 },
+          { "id": "d24", "drum": "hihat", "onset": 8448, "duration": 96, "velocity": 72 }
+        ]
+      },
+      {
+        "index": 6,
+        "timeSignature": { "num": 4, "den": 4 },
+        "lengthTicks": 1536,
+        "notes": [
+          { "id": "d25", "drum": "kick", "onset": 9216, "duration": 96, "velocity": 110 },
+          { "id": "d26", "drum": "snare", "onset": 9600, "duration": 96, "velocity": 100 },
+          { "id": "d27", "drum": "hihat", "onset": 9216, "duration": 96, "velocity": 72 },
+          { "id": "d28", "drum": "hihat", "onset": 9984, "duration": 96, "velocity": 72 }
+        ]
+      },
+      {
+        "index": 7,
+        "timeSignature": { "num": 4, "den": 4 },
+        "lengthTicks": 1536,
+        "notes": [
+          { "id": "d29", "drum": "kick", "onset": 10752, "duration": 96, "velocity": 110 },
+          { "id": "d30", "drum": "snare", "onset": 11136, "duration": 96, "velocity": 100 },
+          { "id": "d31", "drum": "hihat", "onset": 10752, "duration": 96, "velocity": 72 },
+          { "id": "d32", "drum": "hihat", "onset": 11520, "duration": 96, "velocity": 72 }
+        ]
+      }
+    ]
+  }
+}

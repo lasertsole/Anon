@@ -16,6 +16,7 @@
         "tests/dynamics.test.mjs",
         "tests/dynamicTextStem.test.mjs",
         "tests/dynamicsSnapshot.test.mjs",
+        "tests/drumPlayback.test.mjs",
         "tests/editorClefBridge.test.mjs",
         "tests/editorScoreBridge.test.mjs",
         "tests/grandStaffClefs.test.mjs",
@@ -60,6 +61,7 @@
       "description": "The subject is the assembled app rather than one module: the ScorePage.vue template contract (read as text, no Vue runtime) and the editor preview timeline wiring (ties + repeats + scheduling).",
       "files": [
         "tests/editorCanvasTemplate.test.mjs",
+        "tests/editorDrumWiring.test.mjs",
         "tests/editorTabScore.test.mjs",
         "tests/featuresRelease.test.mjs",
         "tests/noteheadSfcContract.test.mjs",

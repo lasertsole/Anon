@@ -112,6 +112,10 @@
     "libraryTabAll": "전체",
     "libraryTabPiano": "피아노",
     "libraryTabGuitar": "기타",
+    "libraryTabBass": "베이스",
+    "libraryTabDrum": "드럼",
+    "libraryBassDemoSummary": "8마디 록 베이스라인 예제",
+    "libraryDrumDemoSummary": "8마디 록 비트 예제",
     "libraryHopeFlowerSummary": "64마디 완전 편곡",
     "filePanel": "악보 파일",
     "saveFile": "악보 파일 저장",
@@ -124,6 +128,7 @@
     "fileNeedsEditor": "이 파일은 편집기 악보입니다. 편집기나 악보 라이브러리에서 여세요",
     "fileKindEditor": "편집기 악보",
     "fileKindConcert": "전체 악보",
+    "fileKindDrum": "드럼 악보",
     "openInEditor": "편집기에서 열기",
     "openInScore": "악보 페이지에서 열기",
     "builtInDemo": "내장 데모",
@@ -166,6 +171,20 @@
     "add": "입력",
     "remove": "삭제",
     "empty": "이 마디에는 아직 음표가 없습니다",
-    "hint": "현과 프렛을 고른 뒤 입력하세요. 같은 박자는 코드로 합쳐집니다"
+    "hint": "현과 프렛을 고른 뒤 입력하세요. 같은 박자는 코드로 합쳐집니다",
+    "bassView": "베이스 악보",
+    "drumView": "드럼 악보"
+  },
+  "drum": {
+    "kick": "킥",
+    "snare": "스네어",
+    "hihat": "하이햇",
+    "tom1": "하이 톰",
+    "tom2": "미드 톰",
+    "floor": "플로어 톰",
+    "ride": "라이드 심벌",
+    "crash": "크래시 심벌",
+    "hits": "{count}회 타격",
+    "hint": "칸을 클릭해 타격을 추가하거나 제거하세요. 재생 시 해당 드럼 음이 울립니다."
   }
 }

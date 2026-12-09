@@ -11,23 +11,37 @@
         role="group">
         <button
           class="editorBar__btn"
-          :class="{ 'is-active': !isTabView }"
+          :class="{ 'is-active': instrument === 'piano' }"
           data-test="editor-view-piano"
           @click="showPiano">
           {{ t('tab.pianoView') }}
         </button>
         <button
           class="editorBar__btn"
-          :class="{ 'is-active': isTabView }"
+          :class="{ 'is-active': instrument === 'guitar' }"
           data-test="editor-view-tab"
           @click="showTab">
           {{ t('tab.guitarView') }}
+        </button>
+        <button
+          class="editorBar__btn"
+          :class="{ 'is-active': instrument === 'bass' }"
+          data-test="editor-view-bass"
+          @click="showBass">
+          {{ t('tab.bassView') }}
+        </button>
+        <button
+          class="editorBar__btn"
+          :class="{ 'is-active': instrument === 'drum' }"
+          data-test="editor-view-drum"
+          @click="showDrum">
+          {{ t('tab.drumView') }}
         </button>
       </div>
       <span
         class="editorBar__hint"
         data-test="editor-view-kind">
-        {{ isTabView ? tabHint : pianoHint }}
+        {{ viewHint }}
       </span>
 
       <!--
@@ -74,18 +88,25 @@
       v-if="!isTabView"
       :clef-map="clefMap" />
     <DomEditorTabScore
-      v-else-if="tabScore"
+      v-else-if="isGuitarView && tabScore"
       :score="tabScore"
       @add="onTabAdd"
       @remove="onTabRemove" />
+    <DomEditorDrumScore
+      v-else-if="isDrumView && drumScore"
+      :score="drumScore"
+      @toggle="onDrumToggle" />
 
     <DomDrawer>
       <template #repeat><DomRepeatBar /></template>
       <template #file>
         <DomScoreFileBar
           :view-mode="viewMode"
+          :instrument="instrument"
           :tab-score="tabScore"
+          :drum-score="drumScore"
           @tab-file="onTabFile"
+          @drum-file="onDrumFile"
           @editor-file="onEditorFile" />
       </template>
       <template #keyboard><DomKeyboardPiano /></template>
@@ -111,7 +132,8 @@ import {
   DomKeyboardPiano,
   DomRepeatBar,
   DomScoreFileBar,
-  DomEditorTabScore
+  DomEditorTabScore,
+  DomEditorDrumScore
 } from '#components';
 import {
   addTabFret,
@@ -120,10 +142,14 @@ import {
   type TabScore,
   type TabString
 } from '@/composables/tab/tabModel';
+import { createEmptyDrumScore, toggleDrumHit, type DrumHitInput, type DrumScore } from '@/composables/drum/drumModel';
+import { buildDrumPreviewEvents } from '@/composables/drum/drumPlayback';
 import { isScoreFilePath, parseScoreFile } from '@/composables/scoreFile';
 import { parseClefName, type ClefLike } from '@/composables/render/clefMapping';
 import { tabToPreviewEvents } from '@/composables/tab/tabPlayback';
 import { setTabPreviewEvents } from '@/composables/tab/tabPreviewBridge';
+import { buildPreviewTimeline } from '@/composables/audio/previewTimeline';
+import { useScore } from '@/composables/useScore';
 
 definePageMeta({ keepalive: true });
 
@@ -168,15 +194,49 @@ const clefMap = computed<{ up: ClefLike; down: ClefLike }>(() => ({
   down: clefOptionSpec(clefDown.value, 'bass')
 }));
 
-/** 当前视图。默认钢琴：不改动既有编辑流程。 */
+/**
+ * 乐器档位：钢琴 / 吉他 / 贝斯 / 鼓。
+ *
+ * 贝斯**复用钢琴的 `ScoreNote[]` + 编辑状态**（同一个 notes / marks / bpm），
+ * 只换谱号（bass）+ 播放音色；鼓有独立模型 `DrumScore`，与钢琴数据互不影响。
+ */
+type EditorInstrument = 'piano' | 'guitar' | 'bass' | 'drum';
+
+/** 当前乐器。默认钢琴：不改动既有编辑流程。 */
+const instrument = ref<EditorInstrument>('piano');
+
+/**
+ * 兼容旧的两档视图标记：`tab` = 非大谱表（吉他 / 鼓）。
+ *
+ * 谱文件面板（`ScoreFileBar`）与既有测试都以它为准，所以保留这个派生状态而不是
+ * 把面板的契约一起改掉。
+ */
 const viewMode = ref<'piano' | 'tab'>('piano');
 const isTabView = computed(() => viewMode.value === 'tab');
+const isGuitarView = computed(() => instrument.value === 'guitar');
+const isDrumView = computed(() => instrument.value === 'drum');
+
+/** 钢琴编辑状态（贝斯视图共用同一份数据）。 */
+const { notes, marks, bpm, restore } = useScore();
 
 /** 吉他谱工作副本（懒初始化：切到吉他视图才建一份空谱）。 */
 const tabScore = ref<TabScore | null>(null);
 
+/** 鼓谱工作副本（懒初始化：切到鼓视图才建一份空谱）。 */
+const drumScore = ref<DrumScore | null>(null);
+
 const pianoHint = computed(() => t('scorePage.fileKindEditor'));
 const tabHint = computed(() => (tabScore.value ? tabScore.value.title : t('tab.guitarView')));
+const bassHint = computed(() => t('tab.bassView'));
+const drumHint = computed(() => (drumScore.value ? drumScore.value.title : t('tab.drumView')));
+
+/** 顶部提示：显示当前乐器 / 谱名。 */
+const viewHint = computed(() => {
+  if (isDrumView.value) return drumHint.value;
+  if (isGuitarView.value) return tabHint.value;
+  if (instrument.value === 'bass') return bassHint.value;
+  return pianoHint.value;
+});
 
 /**
  * 装一份空六线谱（8 小节 4/4），等用户自己录入。
@@ -188,53 +248,130 @@ function ensureTabScore(): TabScore {
   return tabScore.value;
 }
 
-/** 切回钢琴视图（吉他谱状态原样保留）。 */
+/**
+ * 装一份空鼓谱（8 小节 4/4），等用户自己录入。
+ *
+ * 与吉他视图同一约定：edition 不预填示范曲，示范谱只从谱文件库（`/scores`）进入。
+ */
+function ensureDrumScore(): DrumScore {
+  if (!drumScore.value) drumScore.value = createEmptyDrumScore();
+  return drumScore.value;
+}
+
+/**
+ * 切到一个乐器档位（各视图的工作副本都原样保留）。
+ *
+ * 同时维护两件事：
+ *  - `viewMode`：旧的二档标记（非大谱表 = 吉他 / 鼓），谱文件面板与既有测试依赖它；
+ *  - `clefUp` / `clefDown`：贝斯用低音谱号（8vb，记谱比实音高八度，电贝斯惯例），
+ *    切回钢琴恢复默认的大谱表谱号。
+ */
+function setInstrument(value: EditorInstrument): void {
+  instrument.value = value;
+  viewMode.value = value === 'guitar' || value === 'drum' ? 'tab' : 'piano';
+  if (value === 'bass') {
+    clefUp.value = 'bass-8';
+    clefDown.value = 'bass-8';
+  } else if (value === 'piano') {
+    clefUp.value = 'treble';
+    clefDown.value = 'bass';
+  }
+  if (value === 'guitar') ensureTabScore();
+  if (value === 'drum') ensureDrumScore();
+}
+
+/** 切回钢琴视图（其它乐器状态原样保留）。 */
 function showPiano(): void {
-  viewMode.value = 'piano';
+  setInstrument('piano');
 }
 
 /** 切到吉他视图（首次进入建空谱）。 */
 function showTab(): void {
-  ensureTabScore();
-  viewMode.value = 'tab';
+  setInstrument('guitar');
+}
+
+/** 切到贝斯视图（复用钢琴的 notes / marks / bpm，只换谱号与音色）。 */
+function showBass(): void {
+  setInstrument('bass');
+}
+
+/** 切到鼓视图（首次进入建空鼓谱）。 */
+function showDrum(): void {
+  setInstrument('drum');
 }
 
 /**
  * 把当前视图的播放数据同步给播放条。
  *
- * 吉他视图喂 `tabToPreviewEvents(tabScore)`，钢琴视图喂 null（播放条回落到
- * `useScore().notes`）。空谱喂 `[]` 而不是 null：吉他视图没音符就不发声，
- * 绝不能回落到钢琴谱。
+ * 钢琴视图喂 null（播放条回落到 `useScore().notes`）；吉他 / 贝斯 / 鼓各自喂
+ * 本视图的事件与音色。空谱喂 `[]` 而不是 null：非钢琴视图没音符就不发声，
+ * 绝不能偷偷回落到钢琴谱。
  */
 watchEffect(() => {
-  if (!isTabView.value) {
-    setTabPreviewEvents(null);
+  if (instrument.value === 'drum') {
+    setTabPreviewEvents(drumScore.value ? buildDrumPreviewEvents(drumScore.value) : [], 'drum');
     return;
   }
-  setTabPreviewEvents(tabScore.value ? tabToPreviewEvents(tabScore.value) : []);
+  if (instrument.value === 'bass') {
+    const timeline = buildPreviewTimeline(notes.value, bpm.value, marks.value);
+    setTabPreviewEvents(timeline.events, 'bass');
+    return;
+  }
+  if (instrument.value === 'guitar') {
+    setTabPreviewEvents(tabScore.value ? tabToPreviewEvents(tabScore.value) : [], 'synth');
+    return;
+  }
+  setTabPreviewEvents(null);
 });
 
 /**
- * 谱文件库点开吉他谱后以 `?tab=<path>` 回到本页：载入该谱并切到吉他视图。
+ * 谱文件库点开内置谱后带 query 回到本页：按 kind 载入并切到对应乐器视图。
  *
- * 失败保持空谱（库页已经负责提示），页面绝不为一份坏文件白屏。
+ * 支持 `?tab=` / `?drum=` / `?bass=`；失败保持空谱（库页已经负责提示），
+ * 页面绝不为一份坏文件白屏。
  */
-async function loadTabFromQuery(path: unknown): Promise<void> {
+async function loadScoreFromQuery(kind: 'tab' | 'drum' | 'bass', path: unknown): Promise<void> {
   if (typeof path !== 'string' || !isScoreFilePath(path)) return;
   try {
     const response = await fetch(path);
     if (!response.ok) return;
     const parsed = parseScoreFile(await response.text());
-    if (!parsed.ok || parsed.file.kind !== 'tab') return;
-    tabScore.value = parsed.file.tab;
-    viewMode.value = 'tab';
+    if (!parsed.ok) return;
+    if (kind === 'tab' && parsed.file.kind === 'tab') {
+      tabScore.value = parsed.file.tab;
+      setInstrument('guitar');
+      return;
+    }
+    if (kind === 'drum' && parsed.file.kind === 'drum') {
+      drumScore.value = parsed.file.drum;
+      setInstrument('drum');
+      return;
+    }
+    if (kind === 'bass' && parsed.file.kind === 'editor' && parsed.file.editor.instrument === 'bass') {
+      restore(parsed.file.editor);
+      setInstrument('bass');
+    }
   } catch {
     // 网络 / 解析异常：保持当前谱面
   }
 }
 
 const route = useRoute();
-watch(() => route.query.tab, loadTabFromQuery, { immediate: true });
+watch(
+  () => route.query.tab,
+  path => loadScoreFromQuery('tab', path),
+  { immediate: true }
+);
+watch(
+  () => route.query.drum,
+  path => loadScoreFromQuery('drum', path),
+  { immediate: true }
+);
+watch(
+  () => route.query.bass,
+  path => loadScoreFromQuery('bass', path),
+  { immediate: true }
+);
 
 /** 录入一个品位数字（同拍位合并成和弦，语义来自 tabModel.addTabFret）。 */
 function onTabAdd(payload: {
@@ -257,12 +394,24 @@ function onTabRemove(payload: { measureIndex: number; noteId: string }): void {
 /** 谱文件面板打开了一份 `kind: 'tab'` 文件：装进吉他视图并切过去。 */
 function onTabFile(tab: TabScore): void {
   tabScore.value = tab;
-  viewMode.value = 'tab';
+  setInstrument('guitar');
 }
 
-/** 谱文件面板恢复了一份 editor 谱：切回钢琴视图（内容由 useScore.restore 填好）。 */
-function onEditorFile(): void {
-  viewMode.value = 'piano';
+/** 谱文件面板恢复了一份 editor 谱：按文件里的 instrument 切回 piano / bass 视图。 */
+function onEditorFile(fileInstrument: 'piano' | 'bass' = 'piano'): void {
+  setInstrument(fileInstrument);
+}
+
+/** 谱文件面板打开了一份 `kind: 'drum'` 文件：装进鼓视图并切过去。 */
+function onDrumFile(drum: DrumScore): void {
+  drumScore.value = drum;
+  setInstrument('drum');
+}
+
+/** 点打击谱格子：通过 drumModel 生成新谱对象（不原地改 props）。 */
+function onDrumToggle(payload: DrumHitInput): void {
+  if (!drumScore.value) return;
+  drumScore.value = toggleDrumHit(drumScore.value, payload);
 }
 </script>
 

@@ -24,7 +24,24 @@
       "kind": "tab",
       "path": "/scores/hope-flower-guitar.anon.json",
       "summary": "64-bar complete arrangement · guitar TAB",
-      "composer": "トゲナシトゲアリ / Anon 吉他编配"
+      "composer": "トゲナシトゲアリ / Anon 吉他编配",
+      "instrument": "guitar"
+    },
+    {
+      "id": "demo-bass",
+      "title": "Rock Bassline Demo",
+      "kind": "editor",
+      "path": "/scores/demo-bass.anon.json",
+      "summary": "8 bars · 8 notes · ♩=96 · bass clef",
+      "instrument": "bass"
+    },
+    {
+      "id": "demo-drum",
+      "title": "Rock Beat Demo",
+      "kind": "drum",
+      "path": "/scores/demo-drum.anon.json",
+      "summary": "8 bars · 33 hits · ♩=100",
+      "instrument": "drum"
     }
   ]
 }

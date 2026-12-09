@@ -72,16 +72,19 @@ describe('编辑器页：钢琴 / 吉他 双视图', () => {
   it('演示谱从谱文件库进入：`?tab=` 载入后切到吉他视图', () => {
     assert.match(INDEX, /route\.query\.tab/);
     assert.match(INDEX, /isScoreFilePath\(path\)/);
-    assert.match(INDEX, /parsed\.file\.kind !== 'tab'/);
-    assert.match(INDEX, /tabScore\.value = parsed\.file\.tab[\s\S]*?viewMode\.value = 'tab'/);
+    assert.match(INDEX, /kind === 'tab' && parsed\.file\.kind === 'tab'/);
+    assert.match(INDEX, /tabScore\.value = parsed\.file\.tab[\s\S]*?setInstrument\('guitar'\)/);
   });
 
   it('谱文件面板拿到视图模式与吉他谱，并能把打开结果送回页面', () => {
     assert.match(INDEX, /<DomScoreFileBar[\s\S]*?:view-mode="viewMode"[\s\S]*?:tab-score="tabScore"/);
     assert.match(INDEX, /@tab-file="onTabFile"/);
     assert.match(INDEX, /@editor-file="onEditorFile"/);
-    assert.match(INDEX, /function onTabFile\(tab: TabScore\)[\s\S]*?viewMode\.value = 'tab'/);
-    assert.match(INDEX, /function onEditorFile\(\): void \{\s*viewMode\.value = 'piano'/);
+    assert.match(INDEX, /function onTabFile\(tab: TabScore\)[\s\S]*?setInstrument\('guitar'\)/);
+    assert.match(
+      INDEX,
+      /function onEditorFile\(fileInstrument: 'piano' \| 'bass' = 'piano'\): void \{\s*setInstrument\(fileInstrument\)/
+    );
   });
 });
 
@@ -124,23 +127,26 @@ describe('EditorTabScore.vue：只用 TAB 这套资产', () => {
 describe('ScoreFileBar.vue：容纳 kind = tab', () => {
   it('吉他视图下类型标签显示「吉他谱」', () => {
     assert.match(FILE_BAR, /data-test="score-file-kind"/);
-    assert.match(FILE_BAR, /viewMode === 'tab' \? t\('tab\.guitarView'\) : t\('scorePage\.fileKindEditor'\)/);
+    assert.match(FILE_BAR, /const kindText = computed<string>\(\(\) => \{[\s\S]*?t\('tab\.guitarView'\)/);
   });
 
   it(`保存按视图分流：tab 视图写 kind: 'tab'，钢琴视图保持 kind: 'editor'`, () => {
     assert.match(FILE_BAR, /createTabScoreFile/);
     assert.match(FILE_BAR, /createEditorScoreFile\(snapshot\(\)/);
-    assert.match(FILE_BAR, /props\.viewMode === 'tab' && !props\.tabScore/);
+    assert.match(FILE_BAR, /isGuitar && !props\.tabScore/);
   });
 
   it(`打开按 kind 分流：tab -> emit('tabFile')，editor -> restore + emit('editorFile')，concert -> 明确报错`, () => {
     assert.match(FILE_BAR, /parsed\.file\.kind === 'tab'[\s\S]*?emit\('tabFile', parsed\.file\.tab\)/);
     assert.match(FILE_BAR, /parsed\.file\.kind === 'concert'[\s\S]*?scorePage\.concertNeedsScorePage/);
-    assert.match(FILE_BAR, /const ok = restore\(parsed\.file\.editor\)[\s\S]*?emit\('editorFile'\)/);
+    assert.match(
+      FILE_BAR,
+      /const ok = restore\(parsed\.file\.editor\)[\s\S]*?emit\('editorFile', parsed\.file\.editor\.instrument \?\? 'piano'\)/
+    );
   });
 
   it('谱名默认回填当前六线谱标题（保存出来的文件名才有意义）', () => {
-    assert.match(FILE_BAR, /watch\(\s*\(\) => props\.tabScore\?\.title/);
+    assert.match(FILE_BAR, /watch\(\s*\(\) => props\.drumScore\?\.title \?\? props\.tabScore\?\.title/);
     assert.match(FILE_BAR, /if \(!title\.value\.trim\(\) && next\) title\.value = next/);
   });
 });

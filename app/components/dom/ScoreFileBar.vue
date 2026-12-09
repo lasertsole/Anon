@@ -9,7 +9,7 @@
       <span
         class="file-bar__count"
         data-test="score-file-kind"
-        >{{ viewMode === 'tab' ? t('tab.guitarView') : t('scorePage.fileKindEditor') }}</span
+        >{{ kindText }}</span
       >
       <span class="file-bar__fold">{{ collapsed ? '▸' : '▾' }}</span>
     </div>
@@ -83,26 +83,35 @@ import { watch, type PropType } from 'vue';
 import { useScore } from '@/composables/useScore';
 import {
   buildScoreFileName,
+  createDrumScoreFile,
   createEditorScoreFile,
   createTabScoreFile,
   parseScoreFile,
-  serializeScoreFile
+  serializeScoreFile,
+  type ScoreFileInstrument
 } from '@/composables/scoreFile';
+import type { DrumScore } from '@/composables/drum/drumModel';
 import type { TabScore } from '@/composables/tab/tabModel';
 import { downloadTextFile } from '@/composables/downloadFile';
 
 const props = defineProps({
   /** 当前编辑器视图；决定保存哪一种 kind 的文件。 */
   viewMode: { type: String as PropType<'piano' | 'tab'>, default: 'piano' },
-  /** 吉他视图的工作副本（钢琴视图下为 null）。 */
-  tabScore: { type: Object as PropType<TabScore | null>, default: null }
+  /** 当前乐器档位（贝斯复用 editor 文件，鼓用独立的 drum 文件）。 */
+  instrument: { type: String as PropType<ScoreFileInstrument>, default: 'piano' },
+  /** 吉他视图的工作副本（非吉他视图下为 null）。 */
+  tabScore: { type: Object as PropType<TabScore | null>, default: null },
+  /** 鼓视图的工作副本（非鼓视图下为 null）。 */
+  drumScore: { type: Object as PropType<DrumScore | null>, default: null }
 });
 
 const emit = defineEmits<{
   /** 打开了一份 `kind: 'tab'` 文件：交给页面层装进吉他视图。 */
   tabFile: [tab: TabScore];
-  /** 恢复了一份 `kind: 'editor'` 文件：请页面层切回钢琴视图。 */
-  editorFile: [];
+  /** 打开了一份 `kind: 'drum'` 文件：交给页面层装进鼓视图。 */
+  drumFile: [drum: DrumScore];
+  /** 恢复了一份 `kind: 'editor'` 文件：请页面层切回对应乐器视图。 */
+  editorFile: [fileInstrument: 'piano' | 'bass'];
 }>();
 
 const { t } = useI18n();
@@ -123,31 +132,50 @@ const status = ref<{ kind: 'idle' | 'success' | 'error'; key: string; params: Re
 /** 解析失败的机器可读细节（例如 `version-unsupported`），只在出错时显示。 */
 const detail = ref<string>('');
 
-/** 吉他视图：谱名默认为当前六线谱标题（保存出来的文件名才有意义）。 */
+/** 谱名默认为当前工作副本的标题（保存出来的文件名才有意义）。 */
 watch(
-  () => props.tabScore?.title,
+  () => props.drumScore?.title ?? props.tabScore?.title,
   next => {
     if (!title.value.trim() && next) title.value = next;
   },
   { immediate: true }
 );
 
+/** 面板标题右侧的种类标签：与保存出来的文件 kind 一致。 */
+const kindText = computed<string>(() => {
+  if (props.instrument === 'drum') return t('scorePage.fileKindDrum');
+  if (props.instrument === 'bass') return t('tab.bassView');
+  if (props.viewMode === 'tab') return t('tab.guitarView');
+  return t('scorePage.fileKindEditor');
+});
+
 /** 状态行文本（语言切换时跟着重算）。 */
 const statusText = computed<string>(() => (status.value.key ? t(status.value.key, status.value.params) : ''));
 
-/** 保存当前编辑器谱为 `.anon.json` 并下载。 */
+/** 保存当前乐器视图的谱为 `.anon.json` 并下载。 */
 function save(): void {
-  const fallback = props.viewMode === 'tab' ? (props.tabScore?.title ?? '') : t('scorePage.editorTitleDefault');
+  const isDrum = props.instrument === 'drum';
+  const isGuitar = props.viewMode === 'tab' && props.instrument === 'guitar';
+  const fallback = isDrum
+    ? (props.drumScore?.title ?? '')
+    : isGuitar
+      ? (props.tabScore?.title ?? '')
+      : t('scorePage.editorTitleDefault');
   const name = title.value.trim() || fallback;
-  if (props.viewMode === 'tab' && !props.tabScore) {
+  if ((isDrum && !props.drumScore) || (isGuitar && !props.tabScore)) {
     detail.value = '';
     status.value = { kind: 'error', key: 'scorePage.saveFailed', params: {} };
     return;
   }
-  const file =
-    props.viewMode === 'tab'
+  const file = isDrum
+    ? createDrumScoreFile(props.drumScore as DrumScore, { title: name, source: 'editor-drum' })
+    : isGuitar
       ? createTabScoreFile(props.tabScore as TabScore, { title: name, source: 'editor-tab' })
-      : createEditorScoreFile(snapshot(), { title: name, source: 'editor' });
+      : createEditorScoreFile(snapshot(), {
+          title: name,
+          source: 'editor',
+          ...(props.instrument === 'bass' ? { instrument: 'bass' as const } : {})
+        });
   const fileName = buildScoreFileName(name);
   const ok = downloadTextFile(serializeScoreFile(file), fileName);
   detail.value = '';
@@ -195,6 +223,15 @@ async function onFileChange(event: Event): Promise<void> {
     return;
   }
 
+  // 鼓谱文件：装进鼓视图，钢琴 / 吉他的工作副本互不影响。
+  if (parsed.file.kind === 'drum') {
+    detail.value = '';
+    emit('drumFile', parsed.file.drum);
+    title.value = parsed.file.title;
+    status.value = { kind: 'success', key: 'scorePage.restoreSuccess', params: { title: parsed.file.title } };
+    return;
+  }
+
   // 完整乐谱属于 `/score` 页面（那里有排版与播放），编辑器页面不能装作打开成功。
   if (parsed.file.kind === 'concert') {
     detail.value = '';
@@ -209,7 +246,7 @@ async function onFileChange(event: Event): Promise<void> {
     : { kind: 'error', key: 'scorePage.restoreFailed', params: {} };
   if (ok) {
     title.value = parsed.file.title;
-    emit('editorFile');
+    emit('editorFile', parsed.file.editor.instrument ?? 'piano');
   }
 }
 </script>
