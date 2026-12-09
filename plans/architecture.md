@@ -14,16 +14,16 @@ Rust 仍然不可替代的地方只有两处：① **原生低延迟录音/监�
 
 ## 1. "Tone 是 TS"到底哪里是 TS、哪里是 C++
 
-| Tone 模块 | 热路径谁在跑 | Rust 化价值 |
-|---|---|---|
-| Synth/FMSynth/PolySynth/Sampler | 原生 Oscillator/Gain/AudioBufferSource | 无（已是 C++） |
-| EQ/Filter/Compressor/Limiter | 原生 BiquadFilter/DynamicsCompressor | 无 |
-| Reverb(JC/Feedback) | 原生 ConvolverNode（IR 离线生成） | 无 |
-| Delay/PingPong/Distortion | 原生 DelayNode/WaveShaper | 无 |
-| Mixer(Channel/Pan/Solo/Split) | 原生 Gain/Panner | 无 |
-| Transport/Clock/Part/Sequence | 排程逻辑（非音频线程） | 无 |
-| Recorder/OfflineContext/UserMedia | 原生 MediaStream/离线渲染 | 无 |
-| **BitCrusher/Freeverb/FeedbackCombFilter/PitchShift** | **AudioWorklet（JS 逐样本）** | **极限使用下可换 wasm（见 [tone-worklet-wasm.md](tone-worklet-wasm.md)）** |
+| Tone 模块                                             | 热路径谁在跑                           | Rust 化价值                                                                |
+| ----------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------- |
+| Synth/FMSynth/PolySynth/Sampler                       | 原生 Oscillator/Gain/AudioBufferSource | 无（已是 C++）                                                             |
+| EQ/Filter/Compressor/Limiter                          | 原生 BiquadFilter/DynamicsCompressor   | 无                                                                         |
+| Reverb(JC/Feedback)                                   | 原生 ConvolverNode（IR 离线生成）      | 无                                                                         |
+| Delay/PingPong/Distortion                             | 原生 DelayNode/WaveShaper              | 无                                                                         |
+| Mixer(Channel/Pan/Solo/Split)                         | 原生 Gain/Panner                       | 无                                                                         |
+| Transport/Clock/Part/Sequence                         | 排程逻辑（非音频线程）                 | 无                                                                         |
+| Recorder/OfflineContext/UserMedia                     | 原生 MediaStream/离线渲染              | 无                                                                         |
+| **BitCrusher/Freeverb/FeedbackCombFilter/PitchShift** | **AudioWorklet（JS 逐样本）**          | **极限使用下可换 wasm（见 [tone-worklet-wasm.md](tone-worklet-wasm.md)）** |
 
 规则：**Web Audio 有原生节点的事，不在 Rust 里重造。** 只有"原生节点没有"且"用到极限"的几个 worklet 处理器，日后局部换 wasm 内核。
 
@@ -46,6 +46,7 @@ Rust 仍然不可替代的地方只有两处：① **原生低延迟录音/监�
 ```
 
 设计原则：
+
 1. **Anon 自己只写产品层 + 谱面引擎**：UI、钢琴卷帘、混音器视图、工程文件、undo、MIDI→谱面双向同步。这些是壁垒，TS。
 2. **音频 DSP 交 Tone**：不重写合成器/效果器/混音器。用 Tone 的 API 搭图、调参、自动化。
 3. **Rust 只在原生音频边界**：P4 的 cpal 录音/监听 + P6 的 WSOLA（若选 Rust 实现）。通过 `src-tauri/Cargo.toml` 引 `path` 的独立 crate。
@@ -53,9 +54,10 @@ Rust 仍然不可替代的地方只有两处：① **原生低延迟录音/监�
 
 ## 3. Anon 现有音频层怎么处理
 
-现状：手写的 `pianoVoice.ts`（振荡器合成）、`pianoSamples.ts`（Salamander 采样）、`scoreScheduler.ts`（前瞻调度 + `buildPlaybackPlan` 纯计算）、`useScorePlayback.ts`（播放入口）、`usePianoPlayer.ts`（编辑器/按键预览，被 5 个组件用）。
+P1 前的音频层：手写的 `pianoVoice.ts`（振荡器合成）、`pianoSamples.ts`（Salamander 采样）、`scoreScheduler.ts`（前瞻调度 + `buildPlaybackPlan` 纯计算）、`useScorePlayback.ts`（播放入口）、`usePianoPlayer.ts`（编辑器/按键预览，被 5 个组件用）。
 
-决策：**P1 用 Tone 替换音频层，保留纯计算/数据层**（已审计，无功能缺口；完整映射表见 [phase-1-tone.md](phase-1-tone.md)）。理由：
+已执行的决策：**P1 用 Tone 替换音频层，保留纯计算/数据层**（已落地并通过验收；完整映射表与逐条证据见 [PHASE1_TONE_REPORT.md](../PHASE1_TONE_REPORT.md)，原计划文档 `phase-1-tone.md` 已完成并删除）。理由：
+
 - `pianoVoice.ts` 等价于 Tone `Synth`+`PolySynth` 子集，没壁垒 → 删。
 - `pianoSamples.ts` 等价于 Tone `Sampler` → 删。
 - `scoreScheduler.ts` 的 `ScoreScheduler` 类（前瞻调度）等价于 Tone `Transport`+`Part` → 删；但 **`buildPlaybackPlan`（tick→秒/延音线/断奏/踏板/装饰音，纯计算）保留**，作 Tone `Part` 的输入源。
@@ -63,7 +65,7 @@ Rust 仍然不可替代的地方只有两处：① **原生低延迟录音/监�
 - `usePianoPlayer.ts` → Tone `Synth` 单音预览 → 删（改 5 个使用点）。
 - 保留：`scoreModel`/`scoreTimeline`/`midiImporter`/`lyNotation`/`articulations`/`pitchSpelling`（谱面/导入层）、`dynamics.ts`（力度曲线）、`repeatNavigation.ts`（反复展开，已输出扁平序列）——这些是数据层，Tone 不替代，且是壁垒。
 
-替换路径：现有第三乐章工程（含反复记号）必须在新 Tone 链路上仍能完整播放（P1 出口标准）。
+替换路径已验证：第三乐章工程在新 Tone 链路上完整播放，实测数据见 [PHASE1_TONE_REPORT.md](../PHASE1_TONE_REPORT.md)（P1 出口标准）。
 
 ## 4. Rust 原生音频 core 蓝图（仅 P4/P6 用，不再是全量 DSP）
 
