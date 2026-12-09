@@ -307,13 +307,19 @@ describe('内置谱文件（真实落盘）', () => {
     for (const entry of parsed.files) {
       assert.ok(entry.id.length > 0);
       assert.ok(entry.title.length > 0);
-      assert.ok(['editor', 'concert'].includes(entry.kind));
+      assert.ok(['editor', 'concert', 'tab'].includes(entry.kind));
       assert.ok(isScoreFilePath(entry.path), `路径必须落在 /scores/ 下：${entry.path}`);
       assert.ok(entry.summary.length > 0);
     }
     const ids = parsed.files.map(entry => entry.id);
     assert.ok(ids.includes('pathetique-op13-m3'));
     assert.ok(ids.includes('sample-melody'));
+    assert.ok(ids.includes('hope-flower-guitar'), '《命运之花》应作为库条目登记');
+    assert.equal(
+      parsed.files.find(entry => entry.id === 'hope-flower-guitar').kind,
+      'tab',
+      '《命运之花》应是吉他谱（kind: tab）'
+    );
   });
 
   it('《悲怆》Op.13 III：211 小节 / 2403 音 / ♩=216', () => {

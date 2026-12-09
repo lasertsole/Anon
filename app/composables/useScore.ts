@@ -49,10 +49,16 @@ function loadBpm(): number {
   return Number.isFinite(raw) && raw >= 40 && raw <= 300 ? raw : DEFAULT_BPM;
 }
 
+/**
+ * 读回上次编辑的谱面。
+ *
+ * 没有存档 / 存档坏了都返回空谱：edition 是编辑工作台，不预填示范旋律
+ * （示例谱只从谱文件库打开；想听示例可以按播放条的 reset）。
+ */
 function loadNotes(): ScoreNote[] {
   try {
     const parsed: unknown = JSON.parse(storageGet(SCORE_STORAGE_KEY) ?? 'null');
-    if (!Array.isArray(parsed)) return createSampleMelody();
+    if (!Array.isArray(parsed)) return [];
     const valid = parsed.every(
       (n): n is ScoreNote =>
         typeof n === 'object' &&
@@ -61,9 +67,9 @@ function loadNotes(): ScoreNote[] {
         typeof n.midi === 'number' &&
         typeof n.duration === 'string'
     );
-    return valid ? parsed : createSampleMelody();
+    return valid ? parsed : [];
   } catch {
-    return createSampleMelody();
+    return [];
   }
 }
 

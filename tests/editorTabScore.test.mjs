@@ -63,10 +63,17 @@ describe('编辑器页：钢琴 / 吉他 双视图', () => {
     assert.doesNotMatch(INDEX, /frets:\s*\[\{/, '页面层不应手搓 frets 结构');
   });
 
-  it('演示谱从 assets 数据文件装载，并走同一个 parseScoreFile 入口', () => {
-    assert.match(INDEX, /import hopeFlowerFile from '@\/assets\/data\/hope-flower-guitar\.json'/);
-    assert.match(INDEX, /parseScoreFile\(JSON\.stringify\(hopeFlowerFile\)\)/);
-    assert.match(INDEX, /parsed\.file\.kind === 'tab'/);
+  it('干净起步：编辑页不再默认装载演示谱，吉他视图首次进入是空谱', () => {
+    assert.doesNotMatch(INDEX, /hope-flower-guitar/, '编辑页不应再引用演示谱文件');
+    assert.doesNotMatch(INDEX, /import hopeFlowerFile/, '演示谱不应再被静态 import');
+    assert.match(INDEX, /if \(!tabScore\.value\) tabScore\.value = createEmptyTabScore\(\)/);
+  });
+
+  it('演示谱从谱文件库进入：`?tab=` 载入后切到吉他视图', () => {
+    assert.match(INDEX, /route\.query\.tab/);
+    assert.match(INDEX, /isScoreFilePath\(path\)/);
+    assert.match(INDEX, /parsed\.file\.kind !== 'tab'/);
+    assert.match(INDEX, /tabScore\.value = parsed\.file\.tab[\s\S]*?viewMode\.value = 'tab'/);
   });
 
   it('谱文件面板拿到视图模式与吉他谱，并能把打开结果送回页面', () => {

@@ -17,6 +17,14 @@
       "kind": "editor",
       "path": "/scores/sample-melody.anon.json",
       "summary": "8 notes · ♩=120 · 5 durations"
+    },
+    {
+      "id": "hope-flower-guitar",
+      "title": "命运之花（運命の華）",
+      "kind": "tab",
+      "path": "/scores/hope-flower-guitar.anon.json",
+      "summary": "64-bar complete arrangement · guitar TAB",
+      "composer": "トゲナシトゲアリ / Anon 吉他编配"
     }
   ]
 }

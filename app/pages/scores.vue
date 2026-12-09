@@ -12,6 +12,23 @@
       </p>
     </header>
 
+    <div
+      class="library__tabs"
+      role="tablist"
+      :aria-label="t('scorePage.libraryTitle')">
+      <button
+        v-for="tab in LIBRARY_TABS"
+        :key="tab.id"
+        class="library__tab"
+        :class="{ 'is-active': activeTab === tab.id }"
+        role="tab"
+        :aria-selected="activeTab === tab.id"
+        :data-test="`library-tab-${tab.id}`"
+        @click="activeTab = tab.id">
+        {{ t(tab.labelKey) }}
+      </button>
+    </div>
+
     <p
       v-if="status === 'loading'"
       class="library__hint">
@@ -28,7 +45,7 @@
       >
     </p>
     <p
-      v-else-if="files.length === 0"
+      v-else-if="filtered.length === 0"
       class="library__hint">
       {{ t('scorePage.libraryEmpty') }}
     </p>
@@ -37,7 +54,7 @@
       v-else
       class="library__grid">
       <li
-        v-for="entry in files"
+        v-for="entry in filtered"
         :key="entry.id"
         class="library__cell">
         <button
@@ -58,9 +75,9 @@
             class="library__composer"
             >{{ entry.composer }}</span
           >
-          <span class="library__summary">{{ entry.summary }}</span>
+          <span class="library__summary">{{ entrySummary(entry) }}</span>
           <span class="library__action">
-            {{ entry.kind === 'editor' ? t('scorePage.openInEditor') : t('scorePage.openInScore') }} →
+            {{ entry.kind === 'concert' ? t('scorePage.openInScore') : t('scorePage.openInEditor') }} →
           </span>
         </button>
       </li>
@@ -76,7 +93,11 @@
  * 文件点击之后能恢复成谱」。库页面就是那个「放」的地方——内置 demo 与导出的文件
  * 用同一种格式（`.anon.json`），点击即恢复：
  *  - `kind:'editor'`  -> restore 到 useScore 后回编辑器；
- *  - `kind:'concert'` -> 带 `?file=` 打开 `/score`（完整排版 + 216 BPM 演奏）。
+ *  - `kind:'concert'` -> 带 `?file=` 打开 `/score`（完整排版 + 216 BPM 演奏）；
+ *  - `kind:'tab'`     -> 带 `?tab=` 回编辑器吉他视图（六线谱播放与谱面同源）。
+ *
+ * 顶部 Tab 按乐器分档：全部 / 钢琴 / 吉他。钢琴档包含 `editor` 与 `concert`
+ * （两者都是钢琴谱），吉他档只有 `tab`。
  */
 import { isScoreFilePath, parseScoreFile, parseScoreIndex, type ScoreIndexEntry } from '@/composables/scoreFile';
 import { useScore } from '@/composables/useScore';
@@ -99,8 +120,39 @@ const notice = ref<{ kind: 'idle' | 'success' | 'error'; key: string; params: Re
 
 const noticeText = computed<string>(() => (notice.value.key ? t(notice.value.key, notice.value.params) : ''));
 
+/** 库内分档：全部 / 钢琴（editor + concert）/ 吉他（tab）。 */
+type LibraryTab = 'all' | 'piano' | 'guitar';
+
+/** Tab 顺序与四语文案 key（运行时拼 key，四语字典必须在，见 i18n 测试）。 */
+const LIBRARY_TABS: ReadonlyArray<{ id: LibraryTab; labelKey: string }> = [
+  { id: 'all', labelKey: 'scorePage.libraryTabAll' },
+  { id: 'piano', labelKey: 'scorePage.libraryTabPiano' },
+  { id: 'guitar', labelKey: 'scorePage.libraryTabGuitar' }
+];
+
+const activeTab = ref<LibraryTab>('all');
+
+/** 当前 Tab 下的条目（piano 档同时容纳 editor / concert）。 */
+const filtered = computed<ScoreIndexEntry[]>(() => {
+  if (activeTab.value === 'all') return files.value;
+  if (activeTab.value === 'guitar') return files.value.filter(entry => entry.kind === 'tab');
+  return files.value.filter(entry => entry.kind !== 'tab');
+});
+
+/** 内置条目的本地化简介（清单里的 summary 只是英文兜底）。 */
+const ENTRY_SUMMARY_KEYS: Readonly<Record<string, string>> = {
+  'hope-flower-guitar': 'scorePage.libraryHopeFlowerSummary'
+};
+
+/** 卡片简介：已知内置谱用四语文案，其余用清单里的 summary。 */
+function entrySummary(entry: ScoreIndexEntry): string {
+  const key = ENTRY_SUMMARY_KEYS[entry.id];
+  return key ? t(key) : entry.summary;
+}
+
 /** 文件种类 -> 四语标签。 */
 function kindLabel(kind: ScoreIndexEntry['kind']): string {
+  if (kind === 'tab') return t('tab.guitarView');
   return kind === 'editor' ? t('scorePage.fileKindEditor') : t('scorePage.fileKindConcert');
 }
 
@@ -133,6 +185,11 @@ async function openEntry(entry: ScoreIndexEntry): Promise<void> {
   // 完整乐谱交给 `/score?file=`：那里才有双谱表排版与播放。
   if (entry.kind === 'concert') {
     await navigateTo({ path: '/score', query: { file: entry.path } });
+    return;
+  }
+  // 六线谱交给编辑器吉他视图：`?tab=` 由 index.vue 载入（播放与谱面同源）。
+  if (entry.kind === 'tab') {
+    await navigateTo({ path: '/', query: { tab: entry.path } });
     return;
   }
   try {
@@ -187,6 +244,30 @@ onMounted(loadIndex);
     min-height: 1em;
     font-size: 0.75rem;
     color: #2b8a3e;
+  }
+
+  &__tabs {
+    display: inline-flex;
+    gap: 0.25rem;
+    padding: 0.2rem;
+    background: #e9ecef;
+    border-radius: 0.6rem;
+  }
+
+  &__tab {
+    padding: 0.25rem 0.8rem;
+    font-size: 0.78rem;
+    color: #495057;
+    background: transparent;
+    border: 0;
+    border-radius: 0.45rem;
+    cursor: pointer;
+
+    &.is-active {
+      color: #212529;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
   }
 
   &__hint {
@@ -254,6 +335,11 @@ onMounted(loadIndex);
     &--editor {
       background: #fff4e6;
       color: #d9480f;
+    }
+
+    &--tab {
+      background: #ebfbee;
+      color: #2b8a3e;
     }
   }
 

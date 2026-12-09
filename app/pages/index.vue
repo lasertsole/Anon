@@ -102,9 +102,8 @@
  * （那边是只读示例，这边是可编辑的工作副本，互不串味）。数据模型、渲染组件、
  * 录入口全部复用 `tabModel.ts` / `TabPage.vue` / `TabEditor.vue`，没有第二套实现。
  *
- * 默认内容：懒加载 `assets/data/hope-flower-guitar.json`（《命运之花 / 運命の華》64 小节完整编配谱）。
- * 它走的是同一个 `parseScoreFile()` 入口，所以「示例谱能打开」本身就是一次
- * 真实的手写文件校验——示例文件坏了会在控制台立刻显形，而不是白屏。
+ * 干净起步：钢琴 / 吉他两个视图都从空谱开始，等用户自己录入。示范曲不再默认装载——
+ * 《命运之花》放在谱文件库（`/scores`）里，点开时以 `?tab=<path>` 回到本页加载。
  */
 import {
   DomDrawer,
@@ -121,9 +120,10 @@ import {
   type TabScore,
   type TabString
 } from '@/composables/tab/tabModel';
-import { parseScoreFile } from '@/composables/scoreFile';
+import { isScoreFilePath, parseScoreFile } from '@/composables/scoreFile';
 import { parseClefName, type ClefLike } from '@/composables/render/clefMapping';
-import hopeFlowerFile from '@/assets/data/hope-flower-guitar.json';
+import { tabToPreviewEvents } from '@/composables/tab/tabPlayback';
+import { setTabPreviewEvents } from '@/composables/tab/tabPreviewBridge';
 
 definePageMeta({ keepalive: true });
 
@@ -172,27 +172,19 @@ const clefMap = computed<{ up: ClefLike; down: ClefLike }>(() => ({
 const viewMode = ref<'piano' | 'tab'>('piano');
 const isTabView = computed(() => viewMode.value === 'tab');
 
-/** 吉他谱工作副本（懒初始化，切到吉他视图才装示例数据）。 */
+/** 吉他谱工作副本（懒初始化：切到吉他视图才建一份空谱）。 */
 const tabScore = ref<TabScore | null>(null);
 
 const pianoHint = computed(() => t('scorePage.fileKindEditor'));
 const tabHint = computed(() => (tabScore.value ? tabScore.value.title : t('tab.guitarView')));
 
 /**
- * 装载内置吉他完整编配谱。
+ * 装一份空六线谱（8 小节 4/4），等用户自己录入。
  *
- * 解析失败不抛错：退回一份 8 小节空谱，并在控制台留下具体的错误码 / 路径，
- * 保证页面永远可用（空谱也比白屏好）。
+ * edition 是编辑工作台，不预填示范曲；示范谱只从谱文件库（`/scores`）进入。
  */
 function ensureTabScore(): TabScore {
-  if (tabScore.value) return tabScore.value;
-  const parsed = parseScoreFile(JSON.stringify(hopeFlowerFile));
-  if (parsed.ok && parsed.file.kind === 'tab') {
-    tabScore.value = parsed.file.tab;
-  } else {
-    if (!parsed.ok) console.error(`[editor] hope-flower-guitar.json: ${parsed.error} ${parsed.detail ?? ''}`);
-    tabScore.value = createEmptyTabScore();
-  }
+  if (!tabScore.value) tabScore.value = createEmptyTabScore();
   return tabScore.value;
 }
 
@@ -201,11 +193,48 @@ function showPiano(): void {
   viewMode.value = 'piano';
 }
 
-/** 切到吉他视图（首次进入时装完整编配谱）。 */
+/** 切到吉他视图（首次进入建空谱）。 */
 function showTab(): void {
   ensureTabScore();
   viewMode.value = 'tab';
 }
+
+/**
+ * 把当前视图的播放数据同步给播放条。
+ *
+ * 吉他视图喂 `tabToPreviewEvents(tabScore)`，钢琴视图喂 null（播放条回落到
+ * `useScore().notes`）。空谱喂 `[]` 而不是 null：吉他视图没音符就不发声，
+ * 绝不能回落到钢琴谱。
+ */
+watchEffect(() => {
+  if (!isTabView.value) {
+    setTabPreviewEvents(null);
+    return;
+  }
+  setTabPreviewEvents(tabScore.value ? tabToPreviewEvents(tabScore.value) : []);
+});
+
+/**
+ * 谱文件库点开吉他谱后以 `?tab=<path>` 回到本页：载入该谱并切到吉他视图。
+ *
+ * 失败保持空谱（库页已经负责提示），页面绝不为一份坏文件白屏。
+ */
+async function loadTabFromQuery(path: unknown): Promise<void> {
+  if (typeof path !== 'string' || !isScoreFilePath(path)) return;
+  try {
+    const response = await fetch(path);
+    if (!response.ok) return;
+    const parsed = parseScoreFile(await response.text());
+    if (!parsed.ok || parsed.file.kind !== 'tab') return;
+    tabScore.value = parsed.file.tab;
+    viewMode.value = 'tab';
+  } catch {
+    // 网络 / 解析异常：保持当前谱面
+  }
+}
+
+const route = useRoute();
+watch(() => route.query.tab, loadTabFromQuery, { immediate: true });
 
 /** 录入一个品位数字（同拍位合并成和弦，语义来自 tabModel.addTabFret）。 */
 function onTabAdd(payload: {

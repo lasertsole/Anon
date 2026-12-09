@@ -166,6 +166,16 @@ const index = {
       kind: 'editor',
       path: '/scores/sample-melody.anon.json',
       summary: `${sampleNotes.length} notes · ♩=120 · 5 durations`
+    },
+    {
+      // 六线谱示范曲：文件本体随仓库提交（public/scores/hope-flower-guitar.anon.json），
+      // 源文件保留在 app/assets/data/。清单重生成时不能把它丢掉。
+      id: 'hope-flower-guitar',
+      title: '命运之花（運命の華）',
+      kind: 'tab',
+      path: '/scores/hope-flower-guitar.anon.json',
+      summary: '64-bar complete arrangement · guitar TAB',
+      composer: 'トゲナシトゲアリ / Anon 吉他编配'
     }
   ]
 };

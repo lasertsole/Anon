@@ -202,18 +202,20 @@ export function stop(reason = 'manual'): void {
 }
 
 /**
- * 播放一段谱面音符（编辑器示例旋律）。
+ * 播放一串已经算好的预览事件。
  *
- * @param notes 音符序列
- * @param bpm 速度（每分钟拍数），默认 120
- * @param marks 谱面上的反复记号，默认没有
+ * 与 `play()` 共用同一套 Tone 排程，区别只在时间轴从哪来：`play()` 读钢琴
+ * `notes`，这里读吉他谱适配器 `tabToPreviewEvents()` 的产物。两条入口都落到
+ * 本函数，保证「谱面显示什么就弹什么」而不必复制一份播放器。
+ *
+ * @param events 绝对秒数的发声事件（按时间升序）
+ * @param totalSec 总时长；省略时按最后一个事件的尾端推算
  */
-export function play(notes: ScoreNote[], bpm = DEFAULT_BPM, marks: RepeatMark[] = []): void {
+export function playPreviewEvents(events: PreviewEvent[], totalSec?: number): void {
   stop();
-  if (notes.length === 0) return;
-
-  const { events, totalSec } = buildPreviewTimeline(notes, bpm, marks);
   if (events.length === 0) return;
+
+  const total = totalSec ?? events.reduce((max, event) => Math.max(max, event.time + event.durationSec), 0);
 
   installDiagnostics();
   previewVoices = 0;
@@ -264,7 +266,7 @@ export function play(notes: ScoreNote[], bpm = DEFAULT_BPM, marks: RepeatMark[] 
           stop(`end(elapsed=${elapsed.toFixed(2)}, total=${current.totalSec.toFixed(2)})`);
       }, 40);
 
-      active = { part, transport, ticker, timeline: events, totalSec, cursor: -1 };
+      active = { part, transport, ticker, timeline: events, totalSec: total, cursor: -1 };
     } catch (error) {
       // Tone 加载失败：复位状态，不把 UI 卡在「播放中」
       lastError = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -272,6 +274,18 @@ export function play(notes: ScoreNote[], bpm = DEFAULT_BPM, marks: RepeatMark[] 
       currentNoteId.value = null;
     }
   })();
+}
+
+/**
+ * 播放一段谱面音符（编辑器钢琴示例旋律）。
+ *
+ * @param notes 音符序列
+ * @param bpm 速度（每分钟拍数），默认 120
+ * @param marks 谱面上的反复记号，默认没有
+ */
+export function play(notes: ScoreNote[], bpm = DEFAULT_BPM, marks: RepeatMark[] = []): void {
+  const { events, totalSec } = buildPreviewTimeline(notes, bpm, marks);
+  playPreviewEvents(events, totalSec);
 }
 
 export function useTonePreview() {
@@ -284,6 +298,7 @@ export function useTonePreview() {
     play,
     stop,
     playNote,
+    playPreviewEvents,
     disposePreviewSynth
   };
 }

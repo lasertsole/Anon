@@ -1,155 +1,202 @@
 <template>
-    <div class="player-bar">
-        <button class="player-bar__btn" data-test="player-toggle" @click="toggle">
-            {{ isPlaying ? t('player.stop') : t('player.play') }}
-        </button>
-        <label class="player-bar__bpm">
-            {{ t('player.tempo') }}
-            <input
-                type="range" min="40" max="300" step="1"
-                v-model.number="bpmProxy"
-                :disabled="isPlaying"
-            />
-            <span>{{ bpm }} BPM</span>
-        </label>
-        <label class="player-bar__duration">
-            {{ t('player.duration') }}
-            <select v-model="selectedDuration">
-                <option v-for="d in DURATIONS" :key="d.value" :value="d.value">
-                    {{ t(d.labelKey) }}
-                </option>
-            </select>
-        </label>
-        <button class="player-bar__mini" :title="t('player.addNote')" @click="addNote(60)">＋</button>
-        <button class="player-bar__mini" :disabled="!selectedId" :title="t('player.removeNote')" @click="removeNote(selectedId!)">－</button>
-        <button
-            class="player-bar__mini"
-            :class="{ 'player-bar__mini--on': isTied }"
-            :disabled="!canTie"
-            :title="isTied ? t('player.tieOn') : t('player.tieOff')"
-            @click="onToggleTie"
-        >⌒</button>
-        <button class="player-bar__mini" :title="t('player.reset')" @click="reset">↺</button>
-        <span class="player-bar__note">
-            {{ currentLabel }}
-        </span>
-    </div>
+  <div class="player-bar">
+    <button
+      class="player-bar__btn"
+      data-test="player-toggle"
+      @click="toggle">
+      {{ isPlaying ? t('player.stop') : t('player.play') }}
+    </button>
+    <label class="player-bar__bpm">
+      {{ t('player.tempo') }}
+      <input
+        type="range"
+        min="40"
+        max="300"
+        step="1"
+        v-model.number="bpmProxy"
+        :disabled="isPlaying || tabMode" />
+      <span>{{ bpm }} BPM</span>
+    </label>
+    <label class="player-bar__duration">
+      {{ t('player.duration') }}
+      <select v-model="selectedDuration">
+        <option
+          v-for="d in DURATIONS"
+          :key="d.value"
+          :value="d.value">
+          {{ t(d.labelKey) }}
+        </option>
+      </select>
+    </label>
+    <button
+      class="player-bar__mini"
+      :title="t('player.addNote')"
+      @click="addNote(60)">
+      ＋
+    </button>
+    <button
+      class="player-bar__mini"
+      :disabled="!selectedId"
+      :title="t('player.removeNote')"
+      @click="removeNote(selectedId!)">
+      －
+    </button>
+    <button
+      class="player-bar__mini"
+      :class="{ 'player-bar__mini--on': isTied }"
+      :disabled="!canTie"
+      :title="isTied ? t('player.tieOn') : t('player.tieOff')"
+      @click="onToggleTie">
+      ⌒
+    </button>
+    <button
+      class="player-bar__mini"
+      :title="t('player.reset')"
+      @click="reset">
+      ↺
+    </button>
+    <span class="player-bar__note">
+      {{ currentLabel }}
+    </span>
+  </div>
 </template>
 
 <script lang="ts" setup>
 import { DURATIONS, midiToName } from '@/composables/score';
 import { useScore } from '@/composables/useScore';
 import { useTonePreview } from '@/composables/audio/useTonePreview';
+import { useTabPreviewBridge } from '@/composables/tab/tabPreviewBridge';
 
 // 组件内文案统一走 useI18n 的 t()：语言切换时模板/computed 会随 locale 一起重算。
 const { t } = useI18n();
 
-const { isPlaying, currentNoteId, lastPlayedMidi, play, stop } = useTonePreview();
-const {
-    notes, marks, bpm, selectedId, selectedDuration,
-    setBpm, addNote, removeNote, canToggleTie, toggleTie, reset,
-} = useScore();
+const { isPlaying, currentNoteId, lastPlayedMidi, play, playPreviewEvents, stop } = useTonePreview();
+const { notes, marks, bpm, selectedId, selectedDuration, setBpm, addNote, removeNote, canToggleTie, toggleTie, reset } =
+  useScore();
+
+/**
+ * 吉他视图的播放数据（由编辑器页同步过来）。
+ * null = 钢琴视图（播 notes）；数组 = 吉他视图（播这份 tab 适配结果，空数组就不发声）。
+ */
+const { tabPreviewEvents } = useTabPreviewBridge();
+const tabMode = computed<boolean>(() => tabPreviewEvents.value !== null);
+
+/** 播放中切视图：先停掉旧数据源的排程，避免两套谱的音响重叠。 */
+watch(tabMode, () => {
+  if (isPlaying.value) stop();
+});
 
 /** 双向绑定：滑块写回乐谱状态（自动持久化）。 */
 const bpmProxy = computed<number>({
-    get: () => bpm.value,
-    set: (value) => setBpm(value),
+  get: () => bpm.value,
+  set: value => setBpm(value)
 });
 
 /** 只有相邻同音高音符才能连音。 */
-const canTie = computed<boolean>(() =>
-    selectedId.value !== null && canToggleTie(selectedId.value),
-);
+const canTie = computed<boolean>(() => selectedId.value !== null && canToggleTie(selectedId.value));
 /** 当前选中音符是否已带连音标记。 */
-const isTied = computed<boolean>(() =>
-    selectedId.value !== null &&
-    notes.value.find((n) => n.id === selectedId.value)?.tieToNext === true,
+const isTied = computed<boolean>(
+  () => selectedId.value !== null && notes.value.find(n => n.id === selectedId.value)?.tieToNext === true
 );
 
 function onToggleTie(): void {
-    if (selectedId.value !== null) toggleTie(selectedId.value);
+  if (selectedId.value !== null) toggleTie(selectedId.value);
 }
 
 function toggle(): void {
-    if (isPlaying.value) {
-        stop();
-    } else {
-        // 反复记号参与播放：由播放引擎展开演奏顺序（段落反复 / 房子 / D.C. / D.S.）
-        play(notes.value, bpm.value, marks.value);
-    }
+  if (isPlaying.value) {
+    stop();
+  } else if (tabPreviewEvents.value !== null) {
+    // 吉他视图：播放谱面上那份 TabScore（空谱 -> events 为空 -> 不发声）
+    playPreviewEvents(tabPreviewEvents.value);
+  } else {
+    // 反复记号参与播放：由播放引擎展开演奏顺序（段落反复 / 房子 / D.C. / D.S.）
+    play(notes.value, bpm.value, marks.value);
+  }
 }
 
 const currentLabel = computed<string>(() => {
-    if (currentNoteId.value) {
-        const note = notes.value.find((n) => n.id === currentNoteId.value);
-        return note ? t('player.nowPlaying', { note: midiToName(note.midi) }) : t('player.ready');
-    }
-    if (lastPlayedMidi.value !== null) return t('player.nowPlaying', { note: midiToName(lastPlayedMidi.value) });
-    return t('player.ready');
+  if (currentNoteId.value) {
+    const note = notes.value.find(n => n.id === currentNoteId.value);
+    // 吉他谱的 noteId 不在钢琴 notes 里：直接显示播放引擎报的 MIDI 音名。
+    if (note) return t('player.nowPlaying', { note: midiToName(note.midi) });
+  }
+  if (lastPlayedMidi.value !== null) return t('player.nowPlaying', { note: midiToName(lastPlayedMidi.value) });
+  return t('player.ready');
 });
 </script>
 
 <style lang="scss" scoped>
 .player-bar {
-    position: fixed;
-    right: 1rem;
-    bottom: 1rem;
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 1rem;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #ccc;
+  border-radius: 0.75rem;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+  font-size: 0.85rem;
+
+  &__btn {
+    padding: 0.4rem 0.9rem;
+    border: none;
+    border-radius: 0.5rem;
+    background: #e8590c;
+    color: #fff;
+    cursor: pointer;
+    font-weight: 600;
+    &:hover {
+      background: #d9480f;
+    }
+  }
+
+  &__bpm,
+  &__duration {
     display: flex;
     align-items: center;
-    gap: 0.7rem;
-    padding: 0.6rem 1rem;
-    background: rgba(255, 255, 255, 0.94);
-    border: 1px solid #ccc;
-    border-radius: 0.75rem;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
-    font-size: 0.85rem;
-
-    &__btn {
-        padding: 0.4rem 0.9rem;
-        border: none;
-        border-radius: 0.5rem;
-        background: #e8590c;
-        color: #fff;
-        cursor: pointer;
-        font-weight: 600;
-        &:hover { background: #d9480f; }
+    gap: 0.35rem;
+    input {
+      width: 5.5rem;
     }
-
-    &__bpm, &__duration {
-        display: flex;
-        align-items: center;
-        gap: 0.35rem;
-        input { width: 5.5rem; }
-        select {
-            padding: 0.2rem 0.35rem;
-            border: 1px solid #adb5bd;
-            border-radius: 0.3rem;
-            background: #fff;
-        }
+    select {
+      padding: 0.2rem 0.35rem;
+      border: 1px solid #adb5bd;
+      border-radius: 0.3rem;
+      background: #fff;
     }
+  }
 
-    &__mini {
-        width: 1.9rem;
-        height: 1.9rem;
-        border: 1px solid #adb5bd;
-        border-radius: 0.4rem;
-        background: #f8f9fa;
-        cursor: pointer;
-        font-size: 1rem;
-        line-height: 1;
-        &:hover:not(:disabled) { background: #e9ecef; }
-        &:disabled { opacity: 0.4; cursor: not-allowed; }
-        &--on {
-            background: #d0ebff;
-            border-color: #1971c2;
-            color: #1971c2;
-        }
+  &__mini {
+    width: 1.9rem;
+    height: 1.9rem;
+    border: 1px solid #adb5bd;
+    border-radius: 0.4rem;
+    background: #f8f9fa;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    &:hover:not(:disabled) {
+      background: #e9ecef;
     }
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    &--on {
+      background: #d0ebff;
+      border-color: #1971c2;
+      color: #1971c2;
+    }
+  }
 
-    &__note {
-        min-width: 4.5rem;
-        text-align: right;
-        color: #495057;
-    }
+  &__note {
+    min-width: 4.5rem;
+    text-align: right;
+    color: #495057;
+  }
 }
 </style>
