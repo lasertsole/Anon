@@ -87,6 +87,11 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
+      # The release workflow stamps the tag version into these carriers; they
+      # must agree on every push. See VERSIONING.md.
+      - name: Check version consistency
+        run: node scripts/version.mjs check
+
       - name: Install dependencies (frozen lockfile)
         run: pnpm install --frozen-lockfile
 

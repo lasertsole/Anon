@@ -16,6 +16,8 @@
     "test:list": "node tests/run-layer.mjs --list",
     "fixture": "node scripts/make-fixture.mjs",
     "score-files": "node scripts/build-score-file.mjs",
+    "version:check": "node scripts/version.mjs check",
+    "version:set": "node scripts/version.mjs set",
     "test:i18n": "node --test tests/i18n.test.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
