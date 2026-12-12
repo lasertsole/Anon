@@ -61,3 +61,25 @@ describe('两处播放按钮右侧的下拉', () => {
     }
   });
 });
+
+describe('PlayerBar 折叠状态', () => {
+  it('有折叠开关、圆形播放钮和独立的展开把手', () => {
+    assert.match(PLAYER_BAR, /anon:playerCollapsed/);
+    assert.match(PLAYER_BAR, /player-bar--collapsed/);
+    assert.match(PLAYER_BAR, /data-test="player-collapse"/);
+    assert.match(PLAYER_BAR, /data-test="player-mini-toggle"/);
+    assert.match(PLAYER_BAR, /data-test="player-expand"/);
+    assert.match(PLAYER_BAR, /@click\.stop="setCollapsed\(false\)"/);
+    // 圆钮仍走同一播放入口，不另起一套播放逻辑。
+    assert.match(PLAYER_BAR, /data-test="player-mini-toggle"[\s\S]*?@click="toggle"/);
+  });
+
+  it('四语都有折叠 / 展开文案', () => {
+    for (const code of ['zh', 'en', 'ja', 'ko']) {
+      const dict = JSON.parse(read(`../app/i18n/locales/${code}.json`));
+      for (const key of ['collapse', 'expand']) {
+        assert.ok(typeof dict.player?.[key] === 'string' && dict.player[key].length > 0, `${code} player.${key} 缺失`);
+      }
+    }
+  });
+});

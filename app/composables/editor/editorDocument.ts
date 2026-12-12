@@ -1,7 +1,7 @@
 /**
  * 编辑器记谱文档：edition 的**真值模型**。
  *
- * 背景（见 `TODO/feature-editor-notation-completeness.md`）：编辑器过去用 `score.ts` 的
+ * 背景（见 `TODO/release-blockers.md` 第 12 项）：编辑器过去用 `score.ts` 的
  * 扁平 `ScoreNote[]`（单音、五档时值、tie），而真实钢琴谱用的是 `scoreModel.ts` 的
  * `NoteEvent` / `Score`（和弦、休止、附点、连音、装饰音、slur、演奏法、力度、谱号变更、
  * 多声部）。本模块把编辑器的真值切到 **`NoteEvent`**：
@@ -22,6 +22,7 @@ import {
   frac,
   fracEquals,
   fracToNumber,
+  type Accidental,
   type Articulation,
   type ClefLike,
   type DynamicLevel,
@@ -207,9 +208,9 @@ export function createEditorDocument(
   };
 }
 
-/** 一个音高（只保留 midi，其他拼写字段后续可加）。 */
-export function pitchOf(midi: number): Pitch {
-  return { midi };
+/** 一个音高（显式临时记号可选；音高本身一律以 midi 为准）。 */
+export function pitchOf(midi: number, accidental?: Accidental): Pitch {
+  return accidental ? { midi, accidental } : { midi };
 }
 
 /** 新建一个音符事件（`midis` 长度 > 1 即和弦）。 */
@@ -516,6 +517,45 @@ export function setEventStaff(doc: EditorDocument, id: string, staff: number): E
   return withEvents(
     doc,
     doc.events.map(event => (event.id === id ? { ...event, staff: staff === 1 ? 1 : 0 } : event))
+  );
+}
+
+/** 显式的临时记号和弦全部音高（音高以 midi 为准，记号只影响"怎么画"）。 */
+export function setEventAccidental(doc: EditorDocument, id: string, accidental: Accidental | null): EditorDocument {
+  return withEvents(
+    doc,
+    doc.events.map(event => {
+      if (event.id !== id) return event;
+      const pitches = event.pitches.map(pitch => {
+        const next: Pitch = { ...pitch };
+        if (accidental) next.accidental = accidental;
+        else delete next.accidental;
+        return next;
+      });
+      return { ...event, pitches };
+    })
+  );
+}
+
+/** 合法临时记号（存档读入时用）。 */
+const ACCIDENTALS: Accidental[] = ['sharp', 'flat', 'natural', 'double-sharp', 'double-flat'];
+
+/**
+ * 设 / 清事件的手动符杠组。
+ *
+ * `group` 为 `null` / 空 = 清除，回到自动分组；同声部同谱表同组的音强制连杠。
+ */
+export function setEventBeamGroup(doc: EditorDocument, id: string, group: string | null): EditorDocument {
+  const clean = group?.trim() ?? '';
+  return withEvents(
+    doc,
+    doc.events.map(event => {
+      if (event.id !== id) return event;
+      const next: EditorEvent = { ...event };
+      if (clean) next.beamGroup = clean;
+      else delete next.beamGroup;
+      return next;
+    })
   );
 }
 
@@ -846,6 +886,9 @@ function readEvent(value: unknown): EditorEvent | null {
       if (midi === null) continue;
       const pitch: Pitch = { midi };
       if (raw.tieToNext === true) pitch.tieToNext = true;
+      if (typeof raw.accidental === 'string' && ACCIDENTALS.includes(raw.accidental as Accidental)) {
+        pitch.accidental = raw.accidental as Accidental;
+      }
       pitches.push(pitch);
     }
   }
@@ -871,6 +914,9 @@ function readEvent(value: unknown): EditorEvent | null {
   }
   if (value.slurStart === true) event.slurStart = true;
   if (value.slurEnd === true) event.slurEnd = true;
+  if (typeof value.beamGroup === 'string' && value.beamGroup.trim()) {
+    event.beamGroup = value.beamGroup.trim().slice(0, 64);
+  }
   return event;
 }
 
@@ -959,8 +1005,10 @@ export function isSimpleDocument(doc: EditorDocument): boolean {
       !event.articulations?.length &&
       !event.grace &&
       !event.tuplet &&
+      !event.beamGroup &&
       !event.slurStart &&
       !event.slurEnd &&
+      event.pitches.every(pitch => !pitch.accidental) &&
       fracEquals(event.duration, durationFraction({ base: baseDurationOf(event.duration) }))
   );
 }

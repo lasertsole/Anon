@@ -27,6 +27,8 @@ import {
   addClefChange,
   addDynamic,
   createEditorDocument,
+  setEventAccidental,
+  setEventBeamGroup,
   createNoteEvent,
   createRestEvent,
   documentFromNotes,
@@ -51,7 +53,7 @@ import {
   type DurationSpec,
   type EditorDocument
 } from './editor/editorDocument.ts';
-import type { Articulation, ClefLike, DynamicLevel, TimeSignature } from './scoreModel.ts';
+import type { Accidental, Articulation, ClefLike, DynamicLevel, TimeSignature } from './scoreModel.ts';
 
 const DEFAULT_BPM = 120;
 const BPM_STORAGE_KEY = 'anon-score-bpm';
@@ -552,6 +554,22 @@ function setSelectedStaff(staff: number): boolean {
   return true;
 }
 
+/** 给选中音显式指定临时记号（null = 清除，回到调号默认写法）。 */
+function setSelectedAccidental(accidental: Accidental | null): boolean {
+  const id = selectedId.value;
+  if (!id) return false;
+  commit(setEventAccidental(doc.value, id, accidental));
+  return true;
+}
+
+/** 设 / 清选中音的手动符杠组（空 = 回到自动分组）。 */
+function setSelectedBeamGroup(group: string | null): boolean {
+  const id = selectedId.value;
+  if (!id) return false;
+  commit(setEventBeamGroup(doc.value, id, group));
+  return true;
+}
+
 /** 清空整份谱（保留 BPM / 拍号 / 调号 / 谱号设置）。 */
 function clearAll(): void {
   const blank = createEditorDocument({
@@ -609,6 +627,8 @@ export function useScore() {
     setScoreKeySignature,
     setSelectedVoice,
     setSelectedStaff,
+    setSelectedAccidental,
+    setSelectedBeamGroup,
     durationFraction
   };
 }

@@ -195,6 +195,11 @@ export interface NoteEvent {
   grace?: GraceGroup;
   /** 仅用于绘制 "3" / "5" / "7" 连音数字。 */
   tuplet?: TupletMark;
+  /**
+   * 手动符杠组：同声部 / 同谱表且 `beamGroup` 相同的音符强制连成一条符杠，
+   * 覆盖 `computeBeams` 的按拍自动分组。省略时走自动分组（见编辑器"符杠"入口）。
+   */
+  beamGroup?: string;
   /** 声部序号（0 为主声部）。 */
   voice: number;
   /** 谱表序号（0 = 上方谱表，1 = 下方谱表）。 */

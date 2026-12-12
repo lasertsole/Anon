@@ -15,6 +15,8 @@
     "tieOn": "Remove the tie with the next note",
     "tieOff": "Tie with the next note of the same pitch",
     "reset": "Reset to the sample melody",
+    "collapse": "Collapse player",
+    "expand": "Expand player",
     "ready": "Ready",
     "nowPlaying": "♪ {note}"
   },
@@ -107,6 +109,7 @@
     "navEditor": "Editor",
     "navScore": "Score",
     "navLibrary": "Score library",
+    "navBand": "Band score",
     "libraryTitle": "Score library",
     "librarySubtitle": "Built-in and saved score files — click one to restore it.",
     "libraryEmpty": "No score files in the library yet",
@@ -143,11 +146,21 @@
     "fileLoadFailed": "Could not load this score file",
     "fileSource": "File: {name}",
     "firstPage": "First page",
-    "lastPage": "Last page"
+    "lastPage": "Last page",
+    "importMidi": "Import MIDI",
+    "exportMidi": "Export MIDI",
+    "exportMidiHint": "Export as a standard MIDI file (.mid)",
+    "importMidiSuccess": "MIDI imported: {name}",
+    "importMidiFailed": "Could not import that MIDI file",
+    "exportMidiSuccess": "MIDI exported: {name}",
+    "exportMidiFailed": "MIDI export failed"
   },
   "i18n": {
     "language": "Language",
     "hint": "Takes effect immediately and is remembered after a reload."
+  },
+  "settings": {
+    "title": "Settings"
   },
   "tray": {
     "minimizePrompt": "Minimize the window to the system tray?",
@@ -188,7 +201,11 @@
     "ride": "Ride cymbal",
     "crash": "Crash cymbal",
     "hits": "{count} hits",
-    "hint": "Click a cell to add or remove a hit; playback uses the matching drum voice."
+    "hint": "Shows a standard drum staff by default; pick a drum and click the entry strip to add or remove hits, or switch to the step grid. Playback uses the matching drum voice.",
+    "viewMode": "Drum view",
+    "viewStaff": "Staff",
+    "viewGrid": "Steps",
+    "selectDrum": "Select drum"
   },
   "band": {
     "title": "Band Score",
@@ -251,6 +268,16 @@
     "voiceSecond": "Second voice",
     "staff": "Staff",
     "staffUp": "Upper staff",
-    "staffDown": "Lower staff"
+    "staffDown": "Lower staff",
+    "accidental": "Accidental",
+    "accidentalNone": "By key (none)",
+    "accidentalSharp": "Sharp ♯",
+    "accidentalFlat": "Flat ♭",
+    "accidentalNatural": "Natural ♮",
+    "accidentalDoubleSharp": "Double sharp 𝄪",
+    "accidentalDoubleFlat": "Double flat 𝄫",
+    "beamGroup": "Beam group",
+    "beamApply": "Apply beam group (same group is beamed together)",
+    "beamClear": "Clear beam group, back to automatic beaming"
   }
 }

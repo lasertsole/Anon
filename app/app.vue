@@ -2,8 +2,6 @@
   <NuxtLayout>
     <!-- 逐页用 definePageMeta 控制 keepalive；score 页不保活（210 小节/2375 音常驻会长期占用内存），其余页保活 -->
     <NuxtPage />
-    <!-- 语言切换入口：固定在右侧、四语各用自身语言显示，点击即切换 -->
-    <DomI18nPanel />
     <!-- 桌面端关闭询问 modal（浏览器下组件自检测为 no-op） -->
     <DomCloseConfirmModal />
   </NuxtLayout>

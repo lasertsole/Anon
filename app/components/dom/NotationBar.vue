@@ -221,6 +221,48 @@
         <option :value="1">{{ t('notation.staffDown') }}</option>
       </select>
     </div>
+
+    <div class="notationBar__group">
+      <span class="notationBar__label">{{ t('notation.accidental') }}</span>
+      <select
+        v-model="accidental"
+        class="notationBar__select"
+        data-test="notation-accidental"
+        :disabled="!hasSelection"
+        @change="onAccidental">
+        <option value="none">{{ t('notation.accidentalNone') }}</option>
+        <option value="sharp">{{ t('notation.accidentalSharp') }}</option>
+        <option value="flat">{{ t('notation.accidentalFlat') }}</option>
+        <option value="natural">{{ t('notation.accidentalNatural') }}</option>
+        <option value="double-sharp">{{ t('notation.accidentalDoubleSharp') }}</option>
+        <option value="double-flat">{{ t('notation.accidentalDoubleFlat') }}</option>
+      </select>
+      <span class="notationBar__label">{{ t('notation.beamGroup') }}</span>
+      <input
+        v-model="beamGroup"
+        class="notationBar__num"
+        type="text"
+        maxlength="16"
+        placeholder="auto"
+        data-test="notation-beam-group"
+        :disabled="!hasSelection" />
+      <button
+        class="notationBar__btn"
+        data-test="notation-beam-apply"
+        :disabled="!hasSelection"
+        :title="t('notation.beamApply')"
+        @click="onBeamApply">
+        {{ t('notation.add') }}
+      </button>
+      <button
+        class="notationBar__btn"
+        data-test="notation-beam-clear"
+        :disabled="!hasSelection"
+        :title="t('notation.beamClear')"
+        @click="onBeamClear">
+        ×
+      </button>
+    </div>
   </div>
 </template>
 
@@ -235,7 +277,7 @@
 import { DURATIONS, type NoteDuration } from '@/composables/score';
 import { useScore } from '@/composables/useScore';
 import { durationSpecOf, findEvent, type DurationSpec } from '@/composables/editor/editorDocument';
-import type { DynamicLevel } from '@/composables/scoreModel';
+import type { Accidental, DynamicLevel } from '@/composables/scoreModel';
 
 const { t } = useI18n();
 
@@ -254,7 +296,9 @@ const {
   setScoreTimeSignature,
   setScoreKeySignature,
   setSelectedVoice,
-  setSelectedStaff
+  setSelectedStaff,
+  setSelectedAccidental,
+  setSelectedBeamGroup
 } = useScore();
 
 /** 力度档位（与 scoreModel.DynamicLevel 一致）。 */
@@ -276,6 +320,10 @@ const timeDen = ref(4);
 const fifths = ref(0);
 const voice = ref(0);
 const staff = ref(0);
+/** 临时记号下拉（none = 按调号默认，不显式画）。 */
+const accidental = ref<'none' | Accidental>('none');
+/** 手动符杠组（空 = 自动分组）。 */
+const beamGroup = ref('');
 
 const hasSelection = computed<boolean>(() => selectedId.value !== null);
 
@@ -355,6 +403,22 @@ function onStaff(): void {
   setSelectedStaff(staff.value);
 }
 
+/** 改选中音的显式临时记号。 */
+function onAccidental(): void {
+  setSelectedAccidental(accidental.value === 'none' ? null : (accidental.value as Accidental));
+}
+
+/** 应用手动符杠组。 */
+function onBeamApply(): void {
+  setSelectedBeamGroup(beamGroup.value.trim() ? beamGroup.value.trim() : null);
+}
+
+/** 清除手动符杠组，回到自动分组。 */
+function onBeamClear(): void {
+  beamGroup.value = '';
+  setSelectedBeamGroup(null);
+}
+
 /** 选中变化：把选中音的时值组合 / 声部 / 谱表回显到工具条。 */
 watch(selectedId, () => {
   const event = selectedEvent.value;
@@ -369,6 +433,8 @@ watch(selectedId, () => {
   else tuplet.value = 'none';
   voice.value = event.voice;
   staff.value = event.staff;
+  accidental.value = event.pitches.find(pitch => pitch.accidental)?.accidental ?? 'none';
+  beamGroup.value = event.beamGroup ?? '';
 });
 </script>
 

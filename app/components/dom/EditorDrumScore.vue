@@ -15,13 +15,93 @@
           score.bpm
         }}
       </span>
+      <!-- 视图切换：默认是五线谱打击谱，步进网格降为可选辅助 -->
+      <div
+        class="editorDrumScore__views"
+        role="group"
+        :aria-label="t('drum.viewMode')">
+        <button
+          class="editorDrumScore__viewBtn"
+          :class="{ 'is-active': viewMode === 'staff' }"
+          data-test="drum-view-staff"
+          :aria-pressed="viewMode === 'staff'"
+          @click="viewMode = 'staff'">
+          {{ t('drum.viewStaff') }}
+        </button>
+        <button
+          class="editorDrumScore__viewBtn"
+          :class="{ 'is-active': viewMode === 'grid' }"
+          data-test="drum-view-grid"
+          :aria-pressed="viewMode === 'grid'"
+          @click="viewMode = 'grid'">
+          {{ t('drum.viewGrid') }}
+        </button>
+      </div>
     </div>
 
-    <!--
-      打击谱网格：行 = 鼓件（上到下按 DRUM_KINDS 的记谱约定），列 = 16 分音符。
-      每小节一个区块，横向滚动；点格子 = 放 / 撤一次鼓击（真值在页面层，经 drumModel 生成新对象）。
-    -->
-    <div class="editorDrumScore__grid">
+    <!-- 默认视图：真正的五线谱打击谱，复用 BandScorePage 的 percussion 渲染
+         （打击谱号 + 鼓件在约定 step + 镲 × 符头 + 符干 / 加线） -->
+    <div
+      v-if="viewMode === 'staff'"
+      class="editorDrumScore__paper"
+      data-test="drum-staff-view">
+      <SvgBandScorePage
+        :band-score="bandScore"
+        mode="concert"
+        :from-system="0"
+        :systems-per-page="3" />
+    </div>
+
+    <!-- 谱面录入条：侧栏选当前鼓件，点某小节的 16 分格放 / 撤鼓击。
+         位置由上面的 BandScorePage 按 drumNotation 呈现；这里只做命中录入。 -->
+    <div
+      v-if="viewMode === 'staff'"
+      class="editorDrumScore__entry"
+      data-test="drum-staff-entry">
+      <div
+        class="editorDrumScore__drumPicker"
+        role="group"
+        :aria-label="t('drum.selectDrum')">
+        <button
+          v-for="drum in DRUM_KINDS"
+          :key="`pick-${drum}`"
+          class="editorDrumScore__drumBtn"
+          :class="{ 'is-active': activeDrum === drum }"
+          :data-test="`drum-pick-${drum}`"
+          :aria-pressed="activeDrum === drum"
+          @click="activeDrum = drum">
+          {{ t(`drum.${drum}`) }}
+        </button>
+      </div>
+      <div class="editorDrumScore__steps">
+        <div
+          v-for="measure in score.measures"
+          :key="`entry-${measure.index}`"
+          class="editorDrumScore__stepMeasure"
+          :data-test="`drum-entry-measure-${measure.index}`">
+          <span class="editorDrumScore__stepNum">{{ measure.index + 1 }}</span>
+          <button
+            v-for="step in stepsOf(measure)"
+            :key="`entry-${measure.index}-${step}`"
+            class="editorDrumScore__stepCell"
+            :class="{
+              'is-hit': Boolean(hitAt(measure, activeDrum, step)),
+              'is-current': hitAt(measure, activeDrum, step)?.id === currentNoteId,
+              'is-downbeat': step % 4 === 0
+            }"
+            :data-test="`drum-entry-${measure.index}-${activeDrum}-${step}`"
+            :aria-pressed="Boolean(hitAt(measure, activeDrum, step))"
+            :title="t(`drum.${activeDrum}`)"
+            @click="onCell(measure, activeDrum, step)" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 可选视图：步进网格（快速画 beat），逻辑与原网格一致 -->
+    <div
+      v-else
+      class="editorDrumScore__grid"
+      data-test="drum-grid-view">
       <div class="editorDrumScore__labels">
         <span class="editorDrumScore__labelHead" />
         <span
@@ -75,15 +155,18 @@
 /**
  * 编辑器页的「打击谱视图」画布。
  *
- * 这个组件是**纯展示 + 事件转发**：真值永远在页面层的 `drumScore`（`index.vue`），
- * 录入通过 `drumModel.toggleDrumHit` 生成新对象再回灌，与钢琴 / 吉他视图的约定一致。
+ * 默认是**五线谱打击谱**：`DrumScore` 经 `buildBandScore({ drum })` 包成单件乐器的
+ * `BandScore`，交给 `BandScorePage` 渲染（打击谱号 / 鼓件按 `drumNotation` 落位 /
+ * 镲 × 符头 / 符干 / 加线）——与乐队总谱同一套 percussion 排版，不再自己画网格。
+ * 谱面下方的录入条按当前选中鼓件点击放 / 撤鼓击；网格降为「步进」可选视图。
  *
- * 记谱约定（行顺序见 `DRUM_KINDS`）：crash / ride 在最上，hihat 次之，桶鼓居中，
- * snare 在桶鼓下，kick 在最底。每小节 16 格（16 分音符网格），点格子放 / 撤一次鼓击。
+ * 真值永远在页面层的 `drumScore`，录入经 `toggle` 事件抛给页面层处理，
+ * 与钢琴 / 吉他视图的约定一致；本组件是纯展示 + 事件转发。
  */
-import { computed, type PropType } from 'vue';
+import { computed, ref, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useTonePreview } from '@/composables/audio/useTonePreview';
+import { buildBandScore } from '@/composables/band/bandScore';
 import {
   DRUM_KINDS,
   drumMeasureStartTicks,
@@ -108,8 +191,23 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { currentNoteId, playDrumHit } = useTonePreview();
 
+/** 'staff' = 五线谱打击谱（默认），'grid' = 步进网格（可选辅助）。 */
+const viewMode = ref<'staff' | 'grid'>('staff');
+/** 谱面录入条当前选中的鼓件。 */
+const activeDrum = ref<DrumKind>('kick');
+
 const hitCount = computed(() => drumHitCount(props.score));
 const stepTicks = computed(() => drumStepTicks(props.score));
+
+/** 鼓谱 -> 单乐器 BandScore，交给 BandScorePage 复用 percussion 排版。 */
+const bandScore = computed(() =>
+  buildBandScore({
+    drum: props.score,
+    title: props.score.title,
+    bpm: props.score.bpm,
+    source: 'editor-drum'
+  })
+);
 
 /** 每小节起点（算格子对应的绝对 onset）。 */
 const measureStarts = computed(() => drumMeasureStartTicks(props.score));
@@ -169,7 +267,113 @@ function onCell(measure: DrumMeasure, drum: DrumKind, step: number): void {
     color: #868e96;
   }
 
+  &__views {
+    display: flex;
+    gap: 0.2rem;
+  }
+
+  &__viewBtn {
+    padding: 0.15rem 0.5rem;
+    border: 1px solid #ced4da;
+    border-radius: 0.35rem;
+    background: #fff;
+    font-size: 0.7rem;
+    color: #495057;
+    cursor: pointer;
+
+    &.is-active {
+      background: #1971c2;
+      border-color: #1971c2;
+      color: #fff;
+    }
+  }
+
   // 白纸浮在灰底上，与其它编辑器视图一致
+  &__paper {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    margin: 0.6rem 1rem 0.2rem;
+    padding: 0.6rem 0.8rem;
+    background: #fff;
+    border-radius: 0.4rem;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  &__entry {
+    flex: 0 0 auto;
+    margin: 0.2rem 1rem 0.4rem;
+    padding: 0.45rem 0.6rem;
+    background: #fff;
+    border: 1px solid #e9ecef;
+    border-radius: 0.4rem;
+    overflow-x: auto;
+  }
+
+  &__drumPicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 0.4rem;
+  }
+
+  &__drumBtn {
+    padding: 0.15rem 0.45rem;
+    border: 1px solid #ced4da;
+    border-radius: 0.35rem;
+    background: #fff;
+    font-size: 0.68rem;
+    color: #495057;
+    cursor: pointer;
+
+    &.is-active {
+      background: #1971c2;
+      border-color: #1971c2;
+      color: #fff;
+    }
+  }
+
+  &__steps {
+    display: flex;
+    gap: 0.6rem;
+  }
+
+  &__stepMeasure {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: 0 0 auto;
+  }
+
+  &__stepNum {
+    font-size: 0.62rem;
+    color: #868e96;
+    width: 1.1rem;
+  }
+
+  &__stepCell {
+    width: 12px;
+    height: 12px;
+    padding: 0;
+    border: 1px solid #dee2e6;
+    border-radius: 2px;
+    background: #fff;
+    cursor: pointer;
+
+    &.is-downbeat {
+      border-color: #adb5bd;
+    }
+
+    &.is-hit {
+      background: #1971c2;
+      border-color: #1971c2;
+    }
+
+    &.is-current {
+      outline: 2px solid #f03e3e;
+    }
+  }
+
   &__grid {
     flex: 1 1 auto;
     min-height: 0;
@@ -237,7 +441,6 @@ function onCell(measure: DrumMeasure, drum: DrumKind, step: number): void {
     align-items: center;
     gap: 2px;
 
-    // kick 行下画一条粗线，视觉上把脚踏鼓组与手上的鼓分开
     &.is-beat {
       border-bottom: 1px solid #dee2e6;
     }
@@ -247,32 +450,28 @@ function onCell(measure: DrumMeasure, drum: DrumKind, step: number): void {
     width: 14px;
     height: 14px;
     padding: 0;
-    border: 1px solid #e9ecef;
+    border: 1px solid #dee2e6;
     border-radius: 2px;
-    background: #f8f9fa;
+    background: #fff;
     cursor: pointer;
 
     &.is-downbeat {
-      border-color: #ced4da;
-      background: #f1f3f5;
+      border-color: #adb5bd;
     }
 
     &.is-hit {
       background: #1971c2;
-      border-color: #1864ab;
+      border-color: #1971c2;
     }
 
     &.is-current {
-      background: #f59f00;
-      border-color: #e67700;
+      outline: 2px solid #f03e3e;
     }
   }
 
   &__hint {
-    flex: 0 0 auto;
-    margin: 0;
-    padding: 0.25rem 1rem 0.5rem;
-    font-size: 0.72rem;
+    margin: 0.2rem 1rem 0.6rem;
+    font-size: 0.7rem;
     color: #868e96;
   }
 }

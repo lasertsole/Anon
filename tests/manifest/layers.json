@@ -53,7 +53,8 @@
         "tests/scoreFile.test.mjs",
         "tests/scoreFileClefRoundtrip.test.mjs",
         "tests/spellingOverride.test.mjs",
-        "tests/tabScoreFile.test.mjs"
+        "tests/tabScoreFile.test.mjs",
+        "tests/midiRoundTrip.test.mjs"
       ],
       "scripts": []
     },
@@ -67,6 +68,7 @@
         "tests/editorDrumWiring.test.mjs",
         "tests/editorTabScore.test.mjs",
         "tests/featuresRelease.test.mjs",
+        "tests/navSettings.test.mjs",
         "tests/noteheadSfcContract.test.mjs",
         "tests/pageKeepalive.test.mjs",
         "tests/pageViewport.test.mjs",
@@ -74,7 +76,8 @@
         "tests/previewTimeline.test.mjs",
         "tests/runLayer.test.mjs",
         "tests/scoreFeedback.test.mjs",
-        "tests/scorePageTemplate.test.mjs"
+        "tests/scorePageTemplate.test.mjs",
+        "tests/midiExportUi.test.mjs"
       ],
       "scripts": []
     }

@@ -1,73 +1,100 @@
 <template>
-  <div class="player-bar">
-    <button
-      class="player-bar__btn"
-      data-test="player-toggle"
-      @click="toggle">
-      {{ isPlaying ? t('player.stop') : t('player.play') }}
-    </button>
-    <!-- 播放模式：单次（播到结尾停）/ 循环（播到结尾从头继续）；播放中锁定 -->
-    <select
-      class="player-bar__loop"
-      data-test="player-loop-mode"
-      v-model="loopModeProxy"
-      :disabled="isPlaying"
-      :title="t('player.loopMode')">
-      <option value="once">{{ t('player.loopOnce') }}</option>
-      <option value="loop">{{ t('player.loopLoop') }}</option>
-    </select>
-    <label class="player-bar__bpm">
-      {{ t('player.tempo') }}
-      <input
-        type="range"
-        min="40"
-        max="300"
-        step="1"
-        v-model.number="bpmProxy"
-        :disabled="isPlaying || tabMode" />
-      <span>{{ bpm }} BPM</span>
-    </label>
-    <label class="player-bar__duration">
-      {{ t('player.duration') }}
-      <select v-model="selectedDuration">
-        <option
-          v-for="d in DURATIONS"
-          :key="d.value"
-          :value="d.value">
-          {{ t(d.labelKey) }}
-        </option>
+  <div
+    class="player-bar"
+    :class="{ 'player-bar--collapsed': collapsed }">
+    <template v-if="!collapsed">
+      <button
+        class="player-bar__btn"
+        data-test="player-toggle"
+        @click="toggle">
+        {{ isPlaying ? t('player.stop') : t('player.play') }}
+      </button>
+      <!-- 播放模式：单次（播到结尾停）/ 循环（播到结尾从头继续）；播放中锁定 -->
+      <select
+        class="player-bar__loop"
+        data-test="player-loop-mode"
+        v-model="loopModeProxy"
+        :disabled="isPlaying"
+        :title="t('player.loopMode')">
+        <option value="once">{{ t('player.loopOnce') }}</option>
+        <option value="loop">{{ t('player.loopLoop') }}</option>
       </select>
-    </label>
-    <button
-      class="player-bar__mini"
-      :title="t('player.addNote')"
-      @click="addNote(60)">
-      ＋
-    </button>
-    <button
-      class="player-bar__mini"
-      :disabled="!selectedId"
-      :title="t('player.removeNote')"
-      @click="removeNote(selectedId!)">
-      －
-    </button>
-    <button
-      class="player-bar__mini"
-      :class="{ 'player-bar__mini--on': isTied }"
-      :disabled="!canTie"
-      :title="isTied ? t('player.tieOn') : t('player.tieOff')"
-      @click="onToggleTie">
-      ⌒
-    </button>
-    <button
-      class="player-bar__mini"
-      :title="t('player.reset')"
-      @click="reset">
-      ↺
-    </button>
-    <span class="player-bar__note">
-      {{ currentLabel }}
-    </span>
+      <label class="player-bar__bpm">
+        {{ t('player.tempo') }}
+        <input
+          type="range"
+          min="40"
+          max="300"
+          step="1"
+          v-model.number="bpmProxy"
+          :disabled="isPlaying || tabMode" />
+        <span>{{ bpm }} BPM</span>
+      </label>
+      <label class="player-bar__duration">
+        {{ t('player.duration') }}
+        <select v-model="selectedDuration">
+          <option
+            v-for="d in DURATIONS"
+            :key="d.value"
+            :value="d.value">
+            {{ t(d.labelKey) }}
+          </option>
+        </select>
+      </label>
+      <button
+        class="player-bar__mini"
+        :title="t('player.addNote')"
+        @click="addNote(60)">
+        ＋
+      </button>
+      <button
+        class="player-bar__mini"
+        :disabled="!selectedId"
+        :title="t('player.removeNote')"
+        @click="removeNote(selectedId!)">
+        －
+      </button>
+      <button
+        class="player-bar__mini"
+        :class="{ 'player-bar__mini--on': isTied }"
+        :disabled="!canTie"
+        :title="isTied ? t('player.tieOn') : t('player.tieOff')"
+        @click="onToggleTie">
+        ⌒
+      </button>
+      <button
+        class="player-bar__mini"
+        :title="t('player.reset')"
+        @click="reset">
+        ↺
+      </button>
+      <span class="player-bar__note">
+        {{ currentLabel }}
+      </span>
+      <button
+        class="player-bar__collapse"
+        data-test="player-collapse"
+        :title="t('player.collapse')"
+        @click="setCollapsed(true)">
+        «
+      </button>
+    </template>
+    <template v-else>
+      <button
+        class="player-bar__orb"
+        data-test="player-mini-toggle"
+        :title="isPlaying ? t('player.stop') : t('player.play')"
+        @click="toggle">
+        {{ isPlaying ? '⏸' : '▶' }}
+      </button>
+      <button
+        class="player-bar__expand"
+        data-test="player-expand"
+        :title="t('player.expand')"
+        @click.stop="setCollapsed(false)">
+        »
+      </button>
+    </template>
   </div>
 </template>
 
@@ -80,6 +107,17 @@ import { documentToPreviewTimeline, isSimpleDocument } from '@/composables/edito
 
 // 组件内文案统一走 useI18n 的 t()：语言切换时模板/computed 会随 locale 一起重算。
 const { t } = useI18n();
+
+/** Collapsed state persisted across reloads; the expanded bar is the default. */
+const COLLAPSE_KEY = 'anon:playerCollapsed';
+const collapsed = ref(false);
+if (import.meta.client) collapsed.value = localStorage.getItem(COLLAPSE_KEY) === '1';
+
+/** Switch bar/orb without touching playback; the orb keeps its own play/stop trigger. */
+function setCollapsed(value: boolean): void {
+  collapsed.value = value;
+  if (import.meta.client) localStorage.setItem(COLLAPSE_KEY, value ? '1' : '0');
+}
 
 const { isPlaying, currentNoteId, lastPlayedMidi, play, playPreviewEvents, stop, loopMode, setLoopMode } =
   useTonePreview();
@@ -244,6 +282,59 @@ const currentLabel = computed<string>(() => {
     min-width: 4.5rem;
     text-align: right;
     color: #495057;
+  }
+
+  &__collapse,
+  &__expand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    color: #666;
+    background: #f8f9fa;
+    border: 1px solid #adb5bd;
+    border-radius: 0.35rem;
+    cursor: pointer;
+    line-height: 1;
+
+    &:hover {
+      background: #e9ecef;
+      color: #1971c2;
+    }
+  }
+
+  &--collapsed {
+    width: 3rem;
+    height: 3rem;
+    justify-content: center;
+    padding: 0;
+    border-radius: 50%;
+    background: #1971c2;
+    border-color: #1971c2;
+  }
+
+  &__orb {
+    width: 2.7rem;
+    height: 2.7rem;
+    padding: 0;
+    color: #fff;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+
+  &__expand {
+    position: absolute;
+    top: -0.35rem;
+    right: -0.35rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    font-size: 0.8rem;
   }
 }
 </style>

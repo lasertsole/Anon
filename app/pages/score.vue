@@ -60,6 +60,28 @@
         @click="saveCurrentFile">
         {{ t('scorePage.saveCurrentFile') }}
       </button>
+      <button
+        class="toolbar__btn"
+        data-test="score-export-midi"
+        :disabled="status !== 'ready'"
+        :title="t('scorePage.exportMidiHint')"
+        @click="exportCurrentMidi">
+        {{ t('scorePage.exportMidi') }}
+      </button>
+      <button
+        class="toolbar__btn"
+        data-test="score-import-midi"
+        title="MIDI"
+        @click="pickMidiFile">
+        {{ t('scorePage.importMidi') }}
+      </button>
+      <input
+        ref="midiInput"
+        class="toolbar__file-input"
+        type="file"
+        accept=".mid,.midi,audio/midi"
+        data-test="score-midi-input"
+        @change="onMidiFileChange" />
       <NuxtLink
         class="toolbar__btn toolbar__link"
         to="/scores"
@@ -179,6 +201,7 @@
  *   之后都是 buildPlaybackPlan() -> useTonePlayback()（Tone Transport + Part + Sampler）。
  */
 import { importMidi } from '@/composables/import/midiImporter';
+import { exportMidi } from '@/composables/import/midiExporter';
 import {
   applyClefMarks,
   applySpellingMarks,
@@ -206,7 +229,7 @@ import {
   parseScoreFile,
   serializeScoreFile
 } from '@/composables/scoreFile';
-import { downloadTextFile } from '@/composables/downloadFile';
+import { downloadBinaryFile, downloadTextFile } from '@/composables/downloadFile';
 import dynamicsFile from '@/assets/data/pathetique-dynamics.json';
 import notationFile from '@/assets/data/pathetique-notation.json';
 
@@ -241,6 +264,8 @@ interface Feedback {
 
 const feedback = ref<Feedback>({ kind: 'loading', key: 'scorePage.loading' });
 const score = ref<Score | null>(null);
+/** 导入 MIDI 的隐藏文件输入。 */
+const midiInput = ref<HTMLInputElement | null>(null);
 
 /**
  * 视图模式：钢琴大谱表 / 吉他六线谱。
@@ -416,6 +441,44 @@ function saveCurrentFile(): void {
     : { kind: 'save-error', key: 'scorePage.saveFailed' };
 }
 
+/** 把当前完整乐谱导出为标准 MIDI 文件并下载。 */
+function exportCurrentMidi(): void {
+  if (!score.value) return;
+  const title = score.value.title || 'anon-score';
+  const fileName = `${title.replace(/[^\w\u4e00-\u9fa5-]+/g, '_') || 'anon-score'}.mid`;
+  const ok = downloadBinaryFile(exportMidi(score.value, { title }), fileName);
+  feedback.value = ok
+    ? { kind: 'save-success', key: 'scorePage.exportMidiSuccess', params: { name: fileName } }
+    : { kind: 'save-error', key: 'scorePage.exportMidiFailed' };
+}
+
+/** 触发 MIDI 文件选择器。 */
+function pickMidiFile(): void {
+  midiInput.value?.click();
+}
+
+/** 读用户选的 .mid 文件 -> importMidi -> 装填进页面（与默认谱同一条 applyScore 链路）。 */
+async function onMidiFileChange(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const { score: imported } = importMidi(bytes, { title: file.name.replace(/\.midi?$/i, '') });
+    applyScore(imported, null);
+    currentFileName.value = file.name;
+    viewMode.value = 'piano';
+    feedback.value = {
+      kind: 'save-success',
+      key: 'scorePage.importMidiSuccess',
+      params: { name: file.name }
+    };
+  } catch {
+    feedback.value = { kind: 'save-error', key: 'scorePage.importMidiFailed' };
+  }
+}
+
 /** tempo map -> BPM（吉他谱没有 `initialBpm` 的 Part 结构，直接按第一项换算）。 */
 function bpmOfTempoMap(tempoMap: Array<{ usPerQuarter: number }>): number {
   const first = tempoMap[0];
@@ -575,6 +638,18 @@ watch(activeMeasure, measure => {
   &__item {
     font-size: 0.85rem;
     color: #333;
+  }
+
+  // MIDI 导入文件输入：隐藏但保留在 DOM，供按钮代理点击与测试定位。
+  &__file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   // 播放模式下拉：和 __btn 同一套描边 / 圆角

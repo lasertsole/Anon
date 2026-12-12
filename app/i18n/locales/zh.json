@@ -15,6 +15,8 @@
     "tieOn": "取消与后一音符的连音",
     "tieOff": "与后一同音高音符连音",
     "reset": "重置示例旋律",
+    "collapse": "收起播放条",
+    "expand": "展开播放条",
     "ready": "准备就绪",
     "nowPlaying": "♪ {note}"
   },
@@ -107,6 +109,7 @@
     "navEditor": "编辑器",
     "navScore": "乐谱",
     "navLibrary": "谱文件库",
+    "navBand": "乐队总谱",
     "libraryTitle": "谱文件库",
     "librarySubtitle": "内置与保存好的谱文件，点一下就能恢复成谱。",
     "libraryEmpty": "文件库里还没有谱文件",
@@ -143,11 +146,21 @@
     "fileLoadFailed": "无法载入该谱文件",
     "fileSource": "文件：{name}",
     "firstPage": "第一页",
-    "lastPage": "最后一页"
+    "lastPage": "最后一页",
+    "importMidi": "导入 MIDI",
+    "exportMidi": "导出 MIDI",
+    "exportMidiHint": "导出为标准 MIDI 文件（.mid）",
+    "importMidiSuccess": "已导入 MIDI：{name}",
+    "importMidiFailed": "无法导入该 MIDI 文件",
+    "exportMidiSuccess": "已导出 MIDI：{name}",
+    "exportMidiFailed": "导出 MIDI 失败"
   },
   "i18n": {
     "language": "界面语言",
     "hint": "点击立即生效，刷新后保持选择。"
+  },
+  "settings": {
+    "title": "设置"
   },
   "tray": {
     "minimizePrompt": "要将窗口最小化到系统托盘吗？",
@@ -188,7 +201,11 @@
     "ride": "叮叮镲",
     "crash": "强音镲",
     "hits": "{count} 次鼓击",
-    "hint": "点格子放/撤鼓击；播放时按鼓件发声。"
+    "hint": "默认显示五线谱打击谱；选鼓件后点录入条放/撤鼓击，也可切到步进网格。播放时按鼓件发声。",
+    "viewMode": "鼓谱视图",
+    "viewStaff": "五线谱",
+    "viewGrid": "步进",
+    "selectDrum": "选择鼓件"
   },
   "band": {
     "title": "乐队总谱",
@@ -251,6 +268,16 @@
     "voiceSecond": "第二声部",
     "staff": "谱表",
     "staffUp": "上谱表",
-    "staffDown": "下谱表"
+    "staffDown": "下谱表",
+    "accidental": "临时记号",
+    "accidentalNone": "按调号（不画）",
+    "accidentalSharp": "升号 ♯",
+    "accidentalFlat": "降号 ♭",
+    "accidentalNatural": "还原 ♮",
+    "accidentalDoubleSharp": "重升 𝄪",
+    "accidentalDoubleFlat": "重降 𝄫",
+    "beamGroup": "符杠组",
+    "beamApply": "应用符杠组（同组强制连杠）",
+    "beamClear": "清除符杠组，回到自动分组"
   }
 }

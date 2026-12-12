@@ -14,6 +14,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const INDEX = read('../app/pages/index.vue');
 const FILE_BAR = read('../app/components/dom/ScoreFileBar.vue');
 const LIBRARY = read('../app/pages/scores.vue');
+const DRUM_EDITOR = read('../app/components/dom/EditorDrumScore.vue');
 
 describe('编辑器页的四乐器接线', () => {
   it('鼓格子点击回灌 drumScore，播放条按视图切换音色', () => {
@@ -40,6 +41,30 @@ describe('编辑器页的四乐器接线', () => {
   });
 });
 
+describe('鼓编辑器：五线谱打击谱（默认）+ 步进网格（可选）', () => {
+  it('默认视图是谱面，复用 BandScorePage + buildBandScore 的 percussion 排版', () => {
+    assert.match(DRUM_EDITOR, /viewMode = ref<'staff' \| 'grid'>\('staff'\)/, '默认必须是五线谱视图');
+    assert.match(DRUM_EDITOR, /<SvgBandScorePage/, '未复用打击谱渲染');
+    assert.match(DRUM_EDITOR, /buildBandScore\(\{[\s\S]*?drum: props\.score/, '鼓谱未包成 BandScore');
+    assert.match(DRUM_EDITOR, /data-test="drum-staff-view"/);
+  });
+
+  it('有谱面 / 步进切换按钮，网格保留为可选视图', () => {
+    assert.match(DRUM_EDITOR, /data-test="drum-view-staff"/);
+    assert.match(DRUM_EDITOR, /data-test="drum-view-grid"/);
+    assert.match(DRUM_EDITOR, /data-test="drum-grid-view"/, '步进网格被删掉了');
+    assert.match(DRUM_EDITOR, /data-test="`drum-cell-/);
+  });
+
+  it('谱面录入条按当前鼓件点击放 / 撤鼓击，仍走 toggle 回灌', () => {
+    assert.match(DRUM_EDITOR, /activeDrum = ref<DrumKind>/, '缺当前鼓件选择');
+    assert.match(DRUM_EDITOR, /data-test="drum-staff-entry"/);
+    assert.match(DRUM_EDITOR, /data-test="`drum-entry-/);
+    assert.match(DRUM_EDITOR, /onCell\(measure, activeDrum, step\)/, '录入条未用当前鼓件');
+    assert.match(DRUM_EDITOR, /emit\('toggle', \{ measureIndex: measure\.index, drum, offset/);
+  });
+});
+
 describe('四语言包', () => {
   it('四语都有鼓件名、视图名、库 Tab 与内置示范简介', () => {
     for (const code of ['zh', 'en', 'ja', 'ko']) {
@@ -57,6 +82,10 @@ describe('四语言包', () => {
         'drum.crash',
         'drum.hits',
         'drum.hint',
+        'drum.viewMode',
+        'drum.viewStaff',
+        'drum.viewGrid',
+        'drum.selectDrum',
         'scorePage.libraryTabBass',
         'scorePage.libraryTabDrum',
         'scorePage.libraryBassDemoSummary',

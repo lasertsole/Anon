@@ -41,6 +41,17 @@
         </button>
       </div>
 
+      <div class="file-bar__actions">
+        <button
+          class="file-bar__btn"
+          data-test="score-file-export-midi"
+          :disabled="props.instrument === 'drum' || props.viewMode === 'tab'"
+          :title="t('scorePage.exportMidiHint')"
+          @click="exportMidiFile">
+          {{ t('scorePage.exportMidi') }}
+        </button>
+      </div>
+
       <!-- 打开谱文件：浏览器原生文件选择器，只挑 JSON -->
       <input
         ref="fileInput"
@@ -81,6 +92,8 @@
  */
 import { watch, type PropType } from 'vue';
 import { useScore } from '@/composables/useScore';
+import { documentToScore } from '@/composables/editor/editorDocument';
+import { exportMidi } from '@/composables/import/midiExporter';
 import {
   buildScoreFileName,
   createDrumScoreFile,
@@ -92,7 +105,7 @@ import {
 } from '@/composables/scoreFile';
 import type { DrumScore } from '@/composables/drum/drumModel';
 import type { TabScore } from '@/composables/tab/tabModel';
-import { downloadTextFile } from '@/composables/downloadFile';
+import { downloadBinaryFile, downloadTextFile } from '@/composables/downloadFile';
 
 const props = defineProps({
   /** 当前编辑器视图；决定保存哪一种 kind 的文件。 */
@@ -115,7 +128,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { snapshot, restore } = useScore();
+const { snapshot, restore, document: scoreDocument } = useScore();
 
 /** 面板折叠状态（谱面是整屏画布，面板会挡住谱，可收起）。 */
 const collapsed = ref<boolean>(false);
@@ -182,6 +195,19 @@ function save(): void {
   status.value = ok
     ? { kind: 'success', key: 'scorePage.saveSuccess', params: { name: fileName } }
     : { kind: 'error', key: 'scorePage.saveFailed', params: {} };
+}
+
+/** 把当前钢琴/贝斯视图的编辑文档导出为标准 MIDI 文件（记谱语义按 MIDI 边界丢弃）。 */
+function exportMidiFile(): void {
+  if (props.instrument === 'drum' || props.viewMode === 'tab') return;
+  const name = title.value.trim() || t('scorePage.editorTitleDefault');
+  const fileName = `${name.replace(/[^\w\u4e00-\u9fa5-]+/g, '_') || 'anon-score'}.mid`;
+  const score = documentToScore(scoreDocument.value);
+  const ok = downloadBinaryFile(exportMidi(score, { title: name }), fileName);
+  detail.value = '';
+  status.value = ok
+    ? { kind: 'success', key: 'scorePage.exportMidiSuccess', params: { name: fileName } }
+    : { kind: 'error', key: 'scorePage.exportMidiFailed', params: {} };
 }
 
 /** 触发文件选择器。 */

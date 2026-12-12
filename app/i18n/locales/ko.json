@@ -15,6 +15,8 @@
     "tieOn": "다음 음표와의 타이 해제",
     "tieOff": "같은 음높이의 다음 음표와 타이로 잇기",
     "reset": "예제 선율로 초기화",
+    "collapse": "재생 바 접기",
+    "expand": "재생 바 펼치기",
     "ready": "준비 완료",
     "nowPlaying": "♪ {note}"
   },
@@ -107,6 +109,7 @@
     "navEditor": "편집기",
     "navScore": "악보",
     "navLibrary": "악보 라이브러리",
+    "navBand": "밴드 스코어",
     "libraryTitle": "악보 라이브러리",
     "librarySubtitle": "내장 및 저장된 악보 파일입니다. 클릭하면 악보로 복원됩니다.",
     "libraryEmpty": "라이브러리에 악보 파일이 아직 없습니다",
@@ -143,11 +146,21 @@
     "fileLoadFailed": "이 악보 파일을 불러올 수 없습니다",
     "fileSource": "파일: {name}",
     "firstPage": "첫 페이지",
-    "lastPage": "마지막 페이지"
+    "lastPage": "마지막 페이지",
+    "importMidi": "MIDI 가져오기",
+    "exportMidi": "MIDI 내보내기",
+    "exportMidiHint": "표준 MIDI 파일(.mid)로 내보냅니다",
+    "importMidiSuccess": "MIDI 가져오기 완료: {name}",
+    "importMidiFailed": "해당 MIDI 파일을 가져올 수 없습니다",
+    "exportMidiSuccess": "MIDI 내보내기 완료: {name}",
+    "exportMidiFailed": "MIDI 내보내기 실패"
   },
   "i18n": {
     "language": "표시 언어",
     "hint": "클릭하면 즉시 적용되고 새로고침 후에도 유지됩니다."
+  },
+  "settings": {
+    "title": "설정"
   },
   "tray": {
     "minimizePrompt": "창을 시스템 트레이로 최소화할까요?",
@@ -188,7 +201,11 @@
     "ride": "라이드 심벌",
     "crash": "크래시 심벌",
     "hits": "{count}회 타격",
-    "hint": "칸을 클릭해 타격을 추가하거나 제거하세요. 재생 시 해당 드럼 음이 울립니다."
+    "hint": "기본으로 표준 드럼보를 표시합니다. 드럼을 고른 뒤 입력 줄을 클릭해 타격을 추가하거나 제거하고, 스텝 그리드로도 전환할 수 있습니다. 재생 시 해당 드럼 음이 울립니다.",
+    "viewMode": "드럼보 보기",
+    "viewStaff": "오선보",
+    "viewGrid": "스텝",
+    "selectDrum": "드럼 선택"
   },
   "band": {
     "title": "밴드 스코어",
@@ -251,6 +268,16 @@
     "voiceSecond": "제2성부",
     "staff": "보표",
     "staffUp": "윗보표",
-    "staffDown": "아랫보표"
+    "staffDown": "아랫보표",
+    "accidental": "임시표",
+    "accidentalNone": "조표대로 (없음)",
+    "accidentalSharp": "샵 ♯",
+    "accidentalFlat": "플랫 ♭",
+    "accidentalNatural": "내추럴 ♮",
+    "accidentalDoubleSharp": "더블샵 𝄪",
+    "accidentalDoubleFlat": "더블플랫 𝄫",
+    "beamGroup": "연결줄 그룹",
+    "beamApply": "연결줄 그룹 적용 (같은 그룹을 함께 연결)",
+    "beamClear": "연결줄 그룹 해제 후 자동 연결로 복귀"
   }
 }

@@ -398,7 +398,11 @@ export function computeBeams(placements: EventPlacement[], measure: Measure, tic
     if (placement.event.grace) continue;
     const symbol = noteSymbol(placement.event.duration, placement.event.tuplet);
     if (symbol.flags < 1) continue;
-    const key = `${placement.voice}:${placement.staff}:${clefSpecKey(placement.clefSpec)}`;
+    // 手动符杠组与自动组分开装桶：同组（同 clef 体系内）强制连杠，覆盖按拍自动分组。
+    const manualGroup = placement.event.beamGroup?.trim();
+    const key = `${placement.voice}:${placement.staff}:${clefSpecKey(placement.clefSpec)}:${
+      manualGroup ? `g:${manualGroup}` : 'auto'
+    }`;
     const list = groups.get(key) ?? [];
     list.push(placement);
     groups.set(key, list);
@@ -411,6 +415,8 @@ export function computeBeams(placements: EventPlacement[], measure: Measure, tic
   }
   for (const [key, list] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
     const sorted = [...list].sort((a, b) => a.x - b.x);
+    // 手动组：同一组内即使跨拍 / flags 不同也连成一条杠（"覆盖自动分组"的语义）。
+    const manual = sorted.some(item => !!item.event.beamGroup?.trim());
     let run: EventPlacement[] = [];
     let prevEndTick = Number.NaN;
     let prevBucket = Number.NaN;
@@ -452,7 +458,10 @@ export function computeBeams(placements: EventPlacement[], measure: Measure, tic
       const bucketTicks = placement.event.tuplet ? ticksPerQuarter : symbol.flags >= 2 ? ticksPerQuarter : beatTicks;
       const bucket = Math.floor(tick / bucketTicks);
       const contiguous =
-        run.length === 0 || (Math.abs(tick - prevEndTick) <= 1 && bucket === prevBucket && symbol.flags === prevFlags);
+        run.length === 0 ||
+        (manual
+          ? Math.abs(tick - prevEndTick) <= 1
+          : Math.abs(tick - prevEndTick) <= 1 && bucket === prevBucket && symbol.flags === prevFlags);
       if (!contiguous) flush();
       run.push(placement);
       prevEndTick = tick + durationTicks;

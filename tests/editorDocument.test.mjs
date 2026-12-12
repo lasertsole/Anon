@@ -1,7 +1,7 @@
 /**
  * 编辑器记谱文档（editorDocument.ts）的守门用例。
  *
- * 对着 `TODO/feature-editor-notation-completeness.md` 的缺口表逐项验：和弦、休止、附点、
+ * 对着 `TODO/release-blockers.md` 第 12 项的记号清单逐项验：和弦、休止、附点、
  * 三连音、倚音、slur、演奏法、力度、谱号变更、多声部、拍号 / 调号，以及
  * 「文档 -> Score -> 排版」这条渲染链真的能跑通。
  */
@@ -25,6 +25,8 @@ import {
   measureTicks,
   parseEditorDocument,
   removeEvent,
+  setEventAccidental,
+  setEventBeamGroup,
   setEventDuration,
   setEventGrace,
   setEventVoice,
@@ -34,7 +36,7 @@ import {
   toggleArticulation,
   TRIPLET
 } from '../app/composables/editor/editorDocument.ts';
-import { layoutScore, DEFAULT_LAYOUT } from '../app/composables/render/scoreLayout.ts';
+import { layoutScore, layoutPart, DEFAULT_LAYOUT } from '../app/composables/render/scoreLayout.ts';
 import { createSampleMelody } from '../app/composables/score.ts';
 
 /** 文档里的全部事件（各声部拍平）。 */
@@ -388,5 +390,102 @@ describe('播放时间轴：各记号影响发声', () => {
     const { events } = documentToPreviewTimeline(doc);
     assert.equal(events.length, 1, '第二个同音高音符不再击弦');
     assert.equal(events[0].durationSec, 1);
+  });
+});
+
+describe('显式临时记号（编辑器录入 + 存档往返）', () => {
+  it('setEventAccidental 写到事件的每个音高，null 清除', () => {
+    let doc = createEditorDocument();
+    const note = createNoteEvent({ midis: [60, 64], duration: { base: 'quarter' } });
+    doc = insertEvent(doc, note);
+    doc = setEventAccidental(doc, note.id, 'sharp');
+    const event = doc.events[0];
+    assert.ok(event.pitches.every(pitch => pitch.accidental === 'sharp'));
+    doc = setEventAccidental(doc, note.id, null);
+    assert.ok(doc.events[0].pitches.every(pitch => pitch.accidental === undefined));
+  });
+
+  it('显式临时记号进 Score，被排版层读到 placement（画不画记号）', () => {
+    let doc = createEditorDocument();
+    const note = createNoteEvent({ midis: [61], duration: { base: 'quarter' } });
+    doc = insertEvent(doc, note);
+    doc = setEventAccidental(doc, note.id, 'sharp');
+    const score = documentToScore(doc);
+    const event = eventsOf(score).find(item => item.id === note.id);
+    assert.equal(event.pitches[0].accidental, 'sharp');
+    // 排版层把它带到 placement.pitches[].accidental，ScorePage 据此画 ♯。
+    const systems = layoutPart(score.parts[0].measures, 'treble', 0, DEFAULT_LAYOUT, score.ticksPerQuarter);
+    const placement = systems
+      .flatMap(system => system.measures.flatMap(measure => measure.events))
+      .find(item => item.event.id === note.id);
+    assert.equal(placement.pitches[0].accidental, 'sharp');
+  });
+
+  it('parseEditorDocument 往返保留 accidental（含非法值过滤）', () => {
+    let doc = createEditorDocument();
+    const note = createNoteEvent({ midis: [62], duration: { base: 'quarter' } });
+    doc = insertEvent(doc, note);
+    doc = setEventAccidental(doc, note.id, 'flat');
+    const round = parseEditorDocument(JSON.parse(JSON.stringify(doc)));
+    assert.equal(round.events[0].pitches[0].accidental, 'flat');
+    const dirty = JSON.parse(JSON.stringify(doc));
+    dirty.events[0].pitches[0].accidental = 'not-a-real-accidental';
+    assert.equal(parseEditorDocument(dirty).events[0].pitches[0].accidental, undefined);
+  });
+
+  it('带显式临时记号的文档离开"简单文档"快路径', () => {
+    let doc = createEditorDocument();
+    const note = createNoteEvent({ midis: [60], duration: { base: 'quarter' } });
+    doc = insertEvent(doc, note);
+    assert.equal(isSimpleDocument(doc), true);
+    doc = setEventAccidental(doc, note.id, 'natural');
+    assert.equal(isSimpleDocument(doc), false);
+  });
+});
+
+describe('手动符杠组（覆盖自动分组）', () => {
+  it('setEventBeamGroup 设 / 清，存档往返保留', () => {
+    let doc = createEditorDocument();
+    const note = createNoteEvent({ midis: [64], duration: { base: 'eighth' } });
+    doc = insertEvent(doc, note);
+    doc = setEventBeamGroup(doc, note.id, 'A');
+    assert.equal(doc.events[0].beamGroup, 'A');
+    const round = parseEditorDocument(JSON.parse(JSON.stringify(doc)));
+    assert.equal(round.events[0].beamGroup, 'A');
+    doc = setEventBeamGroup(doc, note.id, null);
+    assert.equal(doc.events[0].beamGroup, undefined);
+  });
+
+  it('beamGroup 进 Score 事件，排版层按组强制连杠（跨拍也连）', () => {
+    let doc = createEditorDocument({ timeSignature: { num: 4, den: 4 } });
+    // 4 个八分音，默认 4/4 下每拍 2 个会自动分成两杠；同组应强制并成一杠。
+    const notes = [0, 1, 2, 3].map(() => createNoteEvent({ midis: [72], duration: { base: 'eighth' } }));
+    for (const note of notes) doc = insertEvent(doc, note);
+    const autoScore = documentToScore(doc);
+    const manualDoc = notes.reduce((acc, note) => setEventBeamGroup(acc, note.id, 'A'), doc);
+    const manualScore = documentToScore(manualDoc);
+    assert.ok(notes.every(note => eventsOf(manualScore).find(e => e.id === note.id).beamGroup === 'A'));
+
+    const beamsOf = score =>
+      layoutPart(score.parts[0].measures, 'treble', 0, DEFAULT_LAYOUT, score.ticksPerQuarter).flatMap(system =>
+        system.measures.flatMap(measure => measure.beams)
+      );
+    const autoBeams = beamsOf(autoScore);
+    const manualBeams = beamsOf(manualScore);
+    const covering = manualBeams.find(beam => beam.events.length === 4);
+    assert.ok(covering, `手动同组应连成一条 4 音的杠，实际各组：${manualBeams.map(b => b.events.length).join(',')}`);
+    assert.ok(
+      autoBeams.every(beam => beam.events.length <= 2),
+      '自动分组下不该出现 4 音一杠'
+    );
+  });
+
+  it('带手动符杠组的文档离开"简单文档"快路径', () => {
+    let doc = createEditorDocument();
+    const note = createNoteEvent({ midis: [64], duration: { base: 'eighth' } });
+    doc = insertEvent(doc, note);
+    assert.equal(isSimpleDocument(doc), true);
+    doc = setEventBeamGroup(doc, note.id, 'A');
+    assert.equal(isSimpleDocument(doc), false);
   });
 });

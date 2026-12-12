@@ -10,6 +10,7 @@ import { describe, it } from 'node:test';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const PAGE = read('../app/pages/band.vue');
+const NAV = read('../app/layouts/default.vue');
 
 describe('乐队总谱页', () => {
   it('读四件乐器的内置谱并交给 buildBandScore', () => {
@@ -42,6 +43,12 @@ describe('乐队总谱页', () => {
     assert.match(PAGE, /playNote\(event\.midi, 'quarter'/);
     assert.match(PAGE, /onBeforeUnmount\(stopEnsemble\)/);
   });
+
+  it('共享导航有 /band 入口，不必手输 URL 才能进总谱页', () => {
+    assert.match(NAV, /data-test="nav-band"/);
+    assert.match(NAV, /to="\/band"/);
+    assert.match(NAV, /t\('scorePage\.navBand'\)/);
+  });
 });
 
 describe('乐队总谱页四语文案', () => {
@@ -51,6 +58,10 @@ describe('乐队总谱页四语文案', () => {
       for (const key of ['title', 'subtitle', 'loading', 'failed', 'play', 'stop', 'mode', 'prev', 'next']) {
         assert.ok(typeof dict.band?.[key] === 'string' && dict.band[key].length > 0, `${code} band.${key} 缺失`);
       }
+      assert.ok(
+        typeof dict.scorePage?.navBand === 'string' && dict.scorePage.navBand.length > 0,
+        `${code} navBand 缺失`
+      );
     }
   });
 });

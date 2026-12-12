@@ -15,6 +15,8 @@
     "tieOn": "次の音符とのタイを解除",
     "tieOff": "同じ音高の次の音符とタイで結ぶ",
     "reset": "サンプル旋律に戻す",
+    "collapse": "再生バーを畳む",
+    "expand": "再生バーを開く",
     "ready": "準備完了",
     "nowPlaying": "♪ {note}"
   },
@@ -107,6 +109,7 @@
     "navEditor": "エディタ",
     "navScore": "楽譜",
     "navLibrary": "スコアライブラリ",
+    "navBand": "バンドスコア",
     "libraryTitle": "スコアライブラリ",
     "librarySubtitle": "内蔵・保存済みのスコアファイル。クリックすると復元します。",
     "libraryEmpty": "ライブラリにスコアファイルがまだありません",
@@ -143,11 +146,21 @@
     "fileLoadFailed": "このスコアファイルを読み込めません",
     "fileSource": "ファイル：{name}",
     "firstPage": "最初のページ",
-    "lastPage": "最後のページ"
+    "lastPage": "最後のページ",
+    "importMidi": "MIDI を読み込む",
+    "exportMidi": "MIDI を書き出す",
+    "exportMidiHint": "標準 MIDI ファイル（.mid）として書き出します",
+    "importMidiSuccess": "MIDI を読み込みました：{name}",
+    "importMidiFailed": "この MIDI ファイルを読み込めませんでした",
+    "exportMidiSuccess": "MIDI を書き出しました：{name}",
+    "exportMidiFailed": "MIDI の書き出しに失敗しました"
   },
   "i18n": {
     "language": "表示言語",
     "hint": "クリックで即時反映。再読み込み後も保持されます。"
+  },
+  "settings": {
+    "title": "設定"
   },
   "tray": {
     "minimizePrompt": "ウィンドウをシステムトレイに最小化しますか？",
@@ -188,7 +201,11 @@
     "ride": "ライドシンバル",
     "crash": "クラッシュシンバル",
     "hits": "{count} ヒット",
-    "hint": "セルをクリックしてヒットを追加・削除します。再生時は各ドラムの音で鳴ります。"
+    "hint": "標準のドラム譜を表示します。ドラムを選んで入力バーをクリックするとヒットを追加・削除できます。ステップグリッドにも切り替えられます。再生時は各ドラムの音で鳴ります。",
+    "viewMode": "ドラム譜ビュー",
+    "viewStaff": "五線譜",
+    "viewGrid": "ステップ",
+    "selectDrum": "ドラムを選択"
   },
   "band": {
     "title": "バンドスコア",
@@ -251,6 +268,16 @@
     "voiceSecond": "第2声部",
     "staff": "譜表",
     "staffUp": "上段",
-    "staffDown": "下段"
+    "staffDown": "下段",
+    "accidental": "臨時記号",
+    "accidentalNone": "調号どおり（なし）",
+    "accidentalSharp": "シャープ ♯",
+    "accidentalFlat": "フラット ♭",
+    "accidentalNatural": "ナチュラル ♮",
+    "accidentalDoubleSharp": "ダブルシャープ 𝄪",
+    "accidentalDoubleFlat": "ダブルフラット 𝄫",
+    "beamGroup": "連桁グループ",
+    "beamApply": "連桁グループを適用（同じグループをまとめて連桁）",
+    "beamClear": "連桁グループを解除し自動連桁に戻す"
   }
 }
