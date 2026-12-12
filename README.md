@@ -17,7 +17,7 @@ Anon is a small studio for one instrument. It draws a grand staff, lets you put 
 - **Keep your work.** Save a score as one `.anon.json` file and open it again later. The built-in library shows every score you keep there as a card — one click restores the full score, notes, tempo and marks included.
 - **Work in your own language.** The interface is available in English, 简体中文, 日本語 and 한국어, and remembers your choice the next time you open it.
 - **Listen to a real piece.** The library includes Beethoven's **Pathétique Sonata, Op.13, third movement** — all 210 bars, 2,375 notes, ♩=216 — engraved on two staves with changing clefs, beaming, accidentals, rests and dynamics.
-- **Hear it played properly.** Audio is built on Tone.js with Salamander grand piano samples: chords across several voices, sustain pedal, staccato and fermata all come through.
+- **Hear it played properly.** Audio is built on Tone.js with real instrument samples: Salamander grand piano, acoustic guitar, electric bass and an acoustic drum kit. Chords, sustain pedal, staccato and fermata all come through.
 
 ## 🖥️ Install
 
@@ -56,17 +56,17 @@ pnpm tauri build    # installable package
 1. Run `pnpm dev` and open the page — the editor loads with a short sample melody.
 2. Press **▶ Play** to hear it, then change the **Tempo** or pick a different **Note value** and play again.
 3. Add your own notes: press the keys `A`–`K`, or click **＋**; drag a notehead to move it, use **⌒** to tie it to the next note, **－** to delete it.
-4. Open **Repeat signs** on the left and try *Apply example: ‖: 1. 2. :‖* to see how playback order changes.
+4. Open **Repeat signs** on the left and try _Apply example: ‖: 1. 2. :‖_ to see how playback order changes.
 5. Click **Save score file** to keep your work, then visit **Score library** and open **Pathétique Op.13 · III** to watch and hear the full movement.
 
 ## ⌨️ Keyboard & controls
 
-| Keys | What they do |
-| --- | --- |
+| Keys                                                | What they do                                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `A` `W` `S` `E` `D` `F` `T` `G` `Y` `H` `U` `J` `K` | Play C4–C5 chromatically; with note input on, they also write the note onto the staff |
 
 - **Top-left navigation** switches between **Editor**, **Score** and **Score library**.
-- **Player bar** holds play/stop, tempo, note value, add, delete, tie and *reset to the sample melody*.
+- **Player bar** holds play/stop, tempo, note value, add, delete, tie and _reset to the sample melody_.
 - **Score page** adds paging with **‹ ›**, a bar and dynamic-mark count, and **Save current score**.
 - Typing inside a text field never triggers the piano keys.
 

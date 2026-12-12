@@ -19,6 +19,13 @@ import { loadTone, type ToneModule } from './toneClient.ts';
 import { buildDrumPreviewEvents, drumPreviewDuration } from '../drum/drumPlayback.ts';
 import { DRUM_MIDI, type DrumKind, type DrumScore } from '../drum/drumModel.ts';
 import { createDrumKit, type DrumKit } from './drumVoices.ts';
+import {
+  BASS_BASE_URL,
+  BASS_SAMPLE_FILES,
+  GUITAR_BASE_URL,
+  GUITAR_SAMPLE_FILES,
+  instrumentSamplerUrls
+} from './instrumentSamples.ts';
 
 /** 预览音量（0..1 的 Tone velocity）。 */
 const PREVIEW_VELOCITY = 0.72;
@@ -26,11 +33,12 @@ const PREVIEW_VELOCITY = 0.72;
 const DEFAULT_BPM = DEFAULT_PREVIEW_BPM;
 
 /**
- * 预览音色：钢琴（默认三角波）/ 贝斯（锯齿 + 低通）/ 鼓（合成鼓组）。
+ * 预览音色：钢琴（三角波）/ 吉他（原声吉他采样）/ 贝斯（电贝斯采样）/ 鼓（原声鼓采样）。
  *
- * 三者共用同一条排程（`playPreviewEvents`），区别只在「事件里的 midi 喂给谁」。
+ * 四者共用同一条排程（`playPreviewEvents`），区别只在「事件里的 midi 喂给谁」。
+ * 吉他 / 贝斯 / 鼓都优先用本地采样，缺文件时回退合成器，绝不静音。
  */
-export type PreviewVoiceName = 'synth' | 'bass' | 'drum';
+export type PreviewVoiceName = 'synth' | 'guitar' | 'bass' | 'drum';
 
 const isPlaying = ref<boolean>(false);
 const currentNoteId = ref<string | null>(null);
@@ -83,12 +91,12 @@ let synthPromise: Promise<{ Tone: ToneModule; synth: ToneSynth }> | null = null;
 /** 与 synth 配对的 Tone 模块（避免每次触发都 await）。和 `synth` 同时建立、同时释放。 */
 let synthTone: ToneModule | null = null;
 
-/** 贝斯声部（锯齿 + 低通）：与钢琴单音合成器并列，按需懒建。 */
-let bassSynth: ToneMonoSynth | null = null;
-let bassPromise: Promise<{ Tone: ToneModule; synth: ToneMonoSynth }> | null = null;
-let bassTone: ToneModule | null = null;
+/** 采样声部（吉他 / 贝斯）：按需懒建，统一在 disposePreviewSynth 里释放。 */
+const sampledVoices: PreviewVoice[] = [];
+let guitarPromise: Promise<PreviewVoice> | null = null;
+let bassPromise: Promise<PreviewVoice> | null = null;
 
-/** 鼓组（常驻，四声部合成）：按需懒建。 */
+/** 鼓组（原声采样优先，失败回退合成）：按需懒建。 */
 let drumKit: DrumKit | null = null;
 let drumPromise: Promise<{ Tone: ToneModule; kit: DrumKit }> | null = null;
 let drumTone: ToneModule | null = null;
@@ -129,44 +137,175 @@ function ensureSynth(): Promise<{ Tone: ToneModule; synth: ToneSynth }> {
   return synthPromise;
 }
 
-/**
- * 懒建贝斯声部（只建一次，停止播放不销毁）。
- *
- * 音色取「锯齿 + 低通 + 短促滤波器包络」的经典合成贝斯：比钢琴的三角波更厚，
- * 不需要采样，也不会把低频写成正弦哼哼。
- */
-function ensureBass(): Promise<{ Tone: ToneModule; synth: ToneMonoSynth }> {
-  if (bassSynth && bassTone) return Promise.resolve({ Tone: bassTone, synth: bassSynth });
+type ToneSampler = InstanceType<ToneModule['Sampler']>;
+type TonePolySynth = InstanceType<ToneModule['PolySynth']>;
+
+/** 采样加载失败时使用的合成兜底声部。 */
+interface FallbackVoice {
+  trigger(event: PreviewEvent, time?: number, velocity?: number): void;
+  release(): void;
+  dispose(): void;
+}
+
+/** 吉他兜底：轻拨弦包络的复音三角波（采样未就绪时才听到）。 */
+function makeGuitarFallback(Tone: ToneModule): FallbackVoice {
+  const node: TonePolySynth = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'triangle' },
+    envelope: { attack: 0.002, decay: 0.55, sustain: 0.05, release: 0.45 }
+  });
+  node.volume.value = -7;
+  node.toDestination();
+  return {
+    trigger(event, time, velocity = PREVIEW_VELOCITY) {
+      node.triggerAttackRelease(Tone.Frequency(event.midi, 'midi'), event.durationSec, time, velocity);
+    },
+    release() {
+      node.releaseAll();
+    },
+    dispose() {
+      node.dispose();
+    }
+  };
+}
+
+/** 贝斯兜底：经典锯齿 + 低通合成贝斯（采样未就绪时才听到）。 */
+function makeBassFallback(Tone: ToneModule): FallbackVoice {
+  const node: ToneMonoSynth = new Tone.MonoSynth({
+    oscillator: { type: 'sawtooth' },
+    filter: { type: 'lowpass', Q: 1, rolloff: -24 },
+    filterEnvelope: {
+      attack: 0.005,
+      decay: 0.18,
+      sustain: 0.35,
+      release: 0.4,
+      baseFrequency: 110,
+      octaves: 2.4
+    },
+    envelope: { attack: 0.01, decay: 0.2, sustain: 0.7, release: 0.25 }
+  });
+  node.volume.value = -8;
+  node.toDestination();
+  return {
+    trigger(event, time, velocity = PREVIEW_VELOCITY) {
+      node.triggerAttackRelease(Tone.Frequency(event.midi, 'midi'), event.durationSec, time, velocity);
+    },
+    release() {
+      node.triggerRelease();
+    },
+    dispose() {
+      node.dispose();
+    }
+  };
+}
+
+/** 采样优先、合成兜底的声部；加载失败只降级，绝不静音。 */
+async function createSampledVoice(
+  Tone: ToneModule,
+  urls: Record<string, string>,
+  baseUrl: string,
+  fallback: FallbackVoice
+): Promise<PreviewVoice> {
+  let sampler: ToneSampler | null = null;
+  try {
+    sampler = await new Promise<ToneSampler>((resolve, reject) => {
+      const created: ToneSampler = new Tone.Sampler({
+        urls,
+        baseUrl,
+        onload: () => resolve(created),
+        onerror: (error: Error) => reject(error)
+      });
+      // 缓存命中时 onload 可能已经同步触发
+      if (created.loaded) resolve(created);
+    });
+    sampler.toDestination();
+  } catch {
+    try {
+      sampler?.dispose();
+    } catch {
+      // 上下文已关闭时忽略
+    }
+    sampler = null;
+  }
+
+  const voice: PreviewVoice = {
+    Tone,
+    trigger(event, time, velocity = PREVIEW_VELOCITY) {
+      try {
+        if (sampler) {
+          sampler.triggerAttackRelease(Tone.Frequency(event.midi, 'midi'), event.durationSec, time, velocity);
+          return;
+        }
+      } catch {
+        // 采样触发失败（上下文挂起 / 缓冲失效）时改用兜底
+      }
+      fallback.trigger(event, time, velocity);
+    },
+    release: fallback.release,
+    dispose() {
+      try {
+        sampler?.dispose();
+      } catch {
+        // 上下文已关闭时忽略
+      }
+      fallback.dispose();
+    }
+  };
+  sampledVoices.push(voice);
+  return voice;
+}
+
+function disposeSampledVoice(voice: PreviewVoice): void {
+  const index = sampledVoices.indexOf(voice);
+  if (index >= 0) sampledVoices.splice(index, 1);
+  try {
+    voice.dispose?.();
+  } catch {
+    // 上下文已关闭时忽略
+  }
+}
+
+/** 懒建原声吉他采样声部（只建一次，停止播放不销毁）。 */
+function ensureGuitar(): Promise<PreviewVoice> {
+  if (!guitarPromise) {
+    const generation = synthGeneration;
+    guitarPromise = (async () => {
+      const Tone = await loadTone();
+      const voice = await createSampledVoice(
+        Tone,
+        instrumentSamplerUrls(GUITAR_SAMPLE_FILES),
+        GUITAR_BASE_URL,
+        makeGuitarFallback(Tone)
+      );
+      if (generation !== synthGeneration) {
+        disposeSampledVoice(voice);
+        throw new Error('tone guitar voice was disposed during initialization');
+      }
+      return voice;
+    })().catch((error: unknown) => {
+      guitarPromise = null;
+      throw error;
+    });
+  }
+  return guitarPromise;
+}
+
+/** 懒建电贝斯采样声部（只建一次，停止播放不销毁）。 */
+function ensureBass(): Promise<PreviewVoice> {
   if (!bassPromise) {
     const generation = synthGeneration;
     bassPromise = (async () => {
       const Tone = await loadTone();
-      const created = new Tone.MonoSynth({
-        oscillator: { type: 'sawtooth' },
-        filter: { type: 'lowpass', Q: 1, rolloff: -24 },
-        filterEnvelope: {
-          attack: 0.005,
-          decay: 0.18,
-          sustain: 0.35,
-          release: 0.4,
-          baseFrequency: 110,
-          octaves: 2.4
-        },
-        envelope: { attack: 0.01, decay: 0.2, sustain: 0.7, release: 0.25 }
-      });
-      created.volume.value = -8;
-      created.toDestination();
+      const voice = await createSampledVoice(
+        Tone,
+        instrumentSamplerUrls(BASS_SAMPLE_FILES),
+        BASS_BASE_URL,
+        makeBassFallback(Tone)
+      );
       if (generation !== synthGeneration) {
-        try {
-          created.dispose();
-        } catch {
-          // 上下文已关闭时忽略
-        }
-        throw new Error('tone bass synth was disposed during initialization');
+        disposeSampledVoice(voice);
+        throw new Error('tone bass voice was disposed during initialization');
       }
-      bassSynth = created;
-      bassTone = Tone;
-      return { Tone, synth: created };
+      return voice;
     })().catch((error: unknown) => {
       bassPromise = null;
       throw error;
@@ -182,7 +321,7 @@ function ensureDrumKit(): Promise<{ Tone: ToneModule; kit: DrumKit }> {
     const generation = synthGeneration;
     drumPromise = (async () => {
       const Tone = await loadTone();
-      const kit = createDrumKit(Tone);
+      const kit = await createDrumKit(Tone);
       if (generation !== synthGeneration) {
         try {
           kit.dispose();
@@ -210,18 +349,18 @@ function ensureDrumKit(): Promise<{ Tone: ToneModule; kit: DrumKit }> {
  */
 export function disposePreviewSynth(): void {
   const current = synth;
-  const currentBass = bassSynth;
   const currentKit = drumKit;
+  const currentVoices = [...sampledVoices];
   // 先停播放（清理 Part / ticker），再拆节点
   stop();
   synth = null;
   synthTone = null;
-  bassSynth = null;
-  bassTone = null;
   drumKit = null;
   drumTone = null;
+  sampledVoices.length = 0;
   synthGeneration += 1;
   synthPromise = null;
+  guitarPromise = null;
   bassPromise = null;
   drumPromise = null;
   if (current) {
@@ -231,9 +370,9 @@ export function disposePreviewSynth(): void {
       // 上下文已关闭时忽略
     }
   }
-  if (currentBass) {
+  for (const voice of currentVoices) {
     try {
-      currentBass.dispose();
+      voice.dispose?.();
     } catch {
       // 上下文已关闭时忽略
     }
@@ -311,18 +450,22 @@ function installDiagnostics(): void {
  *
  * @param midi MIDI 音高
  * @param duration 时值（只决定试听长度）
- * @param voice 音色：`'synth'`（钢琴，默认）/ `'bass'`（贝斯视图点音）
+ * @param voice 音色：`'synth'`（钢琴，默认）/ `'guitar'` / `'bass'`
  */
-export function playNote(midi: number, duration: NoteDuration = 'quarter', voice: 'synth' | 'bass' = 'synth'): void {
+export function playNote(
+  midi: number,
+  duration: NoteDuration = 'quarter',
+  voice: Exclude<PreviewVoiceName, 'drum'> = 'synth'
+): void {
   installDiagnostics();
   lastPlayedMidi.value = midi;
   const beats = DURATION_BEATS[duration] ?? DURATION_BEATS.quarter;
   const durationSec = Math.max(0.25, Math.min(beats * (60 / DEFAULT_BPM), 1.2));
   void (async () => {
     try {
-      const { Tone, synth: node } = voice === 'bass' ? await ensureBass() : await ensureSynth();
-      await Tone.start();
-      node.triggerAttackRelease(Tone.Frequency(midi, 'midi'), durationSec, undefined, PREVIEW_VELOCITY);
+      const player = await ensureVoice(voice);
+      await player.Tone.start();
+      player.trigger({ time: 0, midi, durationSec, noteId: '' }, undefined, PREVIEW_VELOCITY);
       // 只有真的发声成功才计数
       previewVoices += 1;
     } catch {
@@ -377,9 +520,9 @@ export function stop(reason = 'manual'): void {
       // 上下文已关闭时忽略
     }
   }
-  if (bassSynth) {
+  for (const voice of sampledVoices) {
     try {
-      bassSynth.triggerRelease();
+      voice.release?.();
     } catch {
       // 上下文已关闭时忽略
     }
@@ -399,7 +542,11 @@ export function stop(reason = 'manual'): void {
 /** 一个音色的触发句柄：统一成「给一个事件 + 时间，发一次声」。 */
 interface PreviewVoice {
   Tone: ToneModule;
-  trigger: (event: PreviewEvent, time?: number) => void;
+  trigger: (event: PreviewEvent, time?: number, velocity?: number) => void;
+  /** 停止时释放仍在响的音（可选）。 */
+  release?: () => void;
+  /** 组件卸载时释放常驻节点（可选）。 */
+  dispose?: () => void;
 }
 
 /** 按名字取（必要时懒建）一个音色句柄。 */
@@ -408,19 +555,13 @@ async function ensureVoice(name: PreviewVoiceName): Promise<PreviewVoice> {
     const { Tone, kit } = await ensureDrumKit();
     return { Tone, trigger: (event, time) => kit.trigger(event.midi, time, PREVIEW_VELOCITY) };
   }
-  if (name === 'bass') {
-    const { Tone, synth: node } = await ensureBass();
-    return {
-      Tone,
-      trigger: (event, time) =>
-        node.triggerAttackRelease(Tone.Frequency(event.midi, 'midi'), event.durationSec, time, PREVIEW_VELOCITY)
-    };
-  }
+  if (name === 'bass') return ensureBass();
+  if (name === 'guitar') return ensureGuitar();
   const { Tone, synth: node } = await ensureSynth();
   return {
     Tone,
-    trigger: (event, time) =>
-      node.triggerAttackRelease(Tone.Frequency(event.midi, 'midi'), event.durationSec, time, PREVIEW_VELOCITY)
+    trigger: (event, time, velocity = PREVIEW_VELOCITY) =>
+      node.triggerAttackRelease(Tone.Frequency(event.midi, 'midi'), event.durationSec, time, velocity)
   };
 }
 

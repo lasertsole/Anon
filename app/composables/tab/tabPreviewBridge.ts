@@ -15,7 +15,7 @@ import { readonly, ref, type Ref } from 'vue';
 import type { PreviewEvent } from '../audio/previewTimeline.ts';
 
 /** 非钢琴视图的预览音色（与 `useTonePreview.PreviewVoiceName` 同构）。 */
-export type EditorPreviewVoice = 'synth' | 'bass' | 'drum';
+export type EditorPreviewVoice = 'synth' | 'guitar' | 'bass' | 'drum';
 
 /** 当前非钢琴视图的预览事件；null = 钢琴视图。 */
 const tabPreviewEvents = ref<PreviewEvent[] | null>(null);

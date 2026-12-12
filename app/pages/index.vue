@@ -322,7 +322,7 @@ watchEffect(() => {
     return;
   }
   if (instrument.value === 'guitar') {
-    setTabPreviewEvents(tabScore.value ? tabToPreviewEvents(tabScore.value) : [], 'synth');
+    setTabPreviewEvents(tabScore.value ? tabToPreviewEvents(tabScore.value) : [], 'guitar');
     return;
   }
   setTabPreviewEvents(null);

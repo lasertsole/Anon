@@ -177,7 +177,8 @@ function playEnsemble(): void {
             if (drum) playDrumHit(drum, Math.max(0.1, Math.min(1, event.velocity / 127)));
             return;
           }
-          playNote(event.midi, 'quarter', event.partId === 'bass' ? 'bass' : 'synth');
+          const voice = event.partId === 'bass' ? 'bass' : event.partId === 'guitar' ? 'guitar' : 'synth';
+          playNote(event.midi, 'quarter', voice);
         },
         Math.max(0, event.time * 1000)
       );
