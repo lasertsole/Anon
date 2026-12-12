@@ -45,7 +45,7 @@ describe('鼓编辑器：五线谱打击谱（默认）+ 步进网格（可选�
   it('默认视图是谱面，复用 BandScorePage + buildBandScore 的 percussion 排版', () => {
     assert.match(DRUM_EDITOR, /viewMode = ref<'staff' \| 'grid'>\('staff'\)/, '默认必须是五线谱视图');
     assert.match(DRUM_EDITOR, /<SvgBandScorePage/, '未复用打击谱渲染');
-    assert.match(DRUM_EDITOR, /buildBandScore\(\{[\s\S]*?drum: props\.score/, '鼓谱未包成 BandScore');
+    assert.match(DRUM_EDITOR, /buildBandScore\(\{[\s\S]*?drum: props\.score/, '架子鼓谱未包成 BandScore');
     assert.match(DRUM_EDITOR, /data-test="drum-staff-view"/);
   });
 
@@ -67,8 +67,35 @@ describe('鼓编辑器：五线谱打击谱（默认）+ 步进网格（可选�
 
 describe('四语言包', () => {
   it('四语都有鼓件名、视图名、库 Tab 与内置示范简介', () => {
+    const drumSetLabels = {
+      zh: [
+        '架子鼓谱',
+        '架子鼓谱',
+        '架子鼓谱视图',
+        '默认显示架子鼓五线谱打击谱；选鼓件后点录入条放/撤鼓击，也可切到步进网格。播放时按鼓件发声。'
+      ],
+      en: [
+        'Drum Set',
+        'Drum Set chart',
+        'Drum Set view',
+        'Shows a standard drum set staff by default; pick a drum and click the entry strip to add or remove hits, or switch to the step grid. Playback uses the matching drum voice.'
+      ],
+      ja: [
+        'ドラムセット譜',
+        'ドラムセット譜',
+        'ドラムセット譜ビュー',
+        '標準のドラムセット譜を表示します。ドラムを選んで入力バーをクリックするとヒットを追加・削除できます。ステップグリッドにも切り替えられます。再生時は各ドラムの音で鳴ります。'
+      ],
+      ko: [
+        '드럼 세트 악보',
+        '드럼 세트 악보',
+        '드럼 세트보 보기',
+        '기본으로 표준 드럼 세트보를 표시합니다. 드럼을 고른 뒤 입력 줄을 클릭해 타격을 추가하거나 제거하고, 스텝 그리드로도 전환할 수 있습니다. 재생 시 해당 드럼 음이 울립니다.'
+      ]
+    };
     for (const code of ['zh', 'en', 'ja', 'ko']) {
       const dict = JSON.parse(read(`../app/i18n/locales/${code}.json`));
+      const valueOf = key => key.split('.').reduce((node, part) => node?.[part], dict);
       const keys = [
         'tab.bassView',
         'tab.drumView',
@@ -93,9 +120,14 @@ describe('四语言包', () => {
         'scorePage.fileKindDrum'
       ];
       for (const key of keys) {
-        const value = key.split('.').reduce((node, part) => node?.[part], dict);
+        const value = valueOf(key);
         assert.ok(typeof value === 'string' && value.length > 0, `${code} 缺少 ${key}`);
       }
+      assert.deepEqual(
+        ['tab.drumView', 'scorePage.fileKindDrum', 'drum.viewMode', 'drum.hint'].map(valueOf),
+        drumSetLabels[code],
+        `${code} 的架子鼓谱文案未对齐`
+      );
     }
   });
 });

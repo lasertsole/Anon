@@ -134,7 +134,7 @@
     "fileNeedsEditor": "This is an editor score — open it in the editor or the score library",
     "fileKindEditor": "Editor score",
     "fileKindConcert": "Full score",
-    "fileKindDrum": "Drum chart",
+    "fileKindDrum": "Drum Set chart",
     "openInEditor": "Open in the editor",
     "openInScore": "Open on the score page",
     "builtInDemo": "Built-in demo",
@@ -189,7 +189,7 @@
     "empty": "No notes in this bar yet",
     "hint": "Pick a string and fret, then Add. Same beat merges into a chord.",
     "bassView": "Bass",
-    "drumView": "Drums"
+    "drumView": "Drum Set"
   },
   "drum": {
     "kick": "Kick",
@@ -201,8 +201,8 @@
     "ride": "Ride cymbal",
     "crash": "Crash cymbal",
     "hits": "{count} hits",
-    "hint": "Shows a standard drum staff by default; pick a drum and click the entry strip to add or remove hits, or switch to the step grid. Playback uses the matching drum voice.",
-    "viewMode": "Drum view",
+    "hint": "Shows a standard drum set staff by default; pick a drum and click the entry strip to add or remove hits, or switch to the step grid. Playback uses the matching drum voice.",
+    "viewMode": "Drum Set view",
     "viewStaff": "Staff",
     "viewGrid": "Steps",
     "selectDrum": "Select drum"
