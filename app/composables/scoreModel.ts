@@ -391,7 +391,7 @@ export interface BandScore {
   title: string;
   subtitle?: string;
   composer?: string;
-  /** 乐器声部（**已按总谱顺序排好**：Piano → Guitar → Bass → Drum）。 */
+  /** 乐器声部（**已按总谱顺序排好**：Piano → Keyboard → Guitar → Bass → Drum）。 */
   parts: Part[];
   /** 速度表（整份总谱只有一套）。 */
   tempoMap: TempoEvent[];

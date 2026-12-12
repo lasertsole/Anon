@@ -23,6 +23,7 @@ import {
 } from './score.ts';
 import type {
   Articulation,
+  BandScore,
   Clef,
   ClefChangeMark,
   ClefLike,
@@ -37,6 +38,7 @@ import type {
   TimeSignature
 } from './scoreModel.ts';
 import { initialBpm, measureCount } from './scoreModel.ts';
+import { BAND_INSTRUMENTS, type BandInstrumentId } from './band/bandScore.ts';
 import { normalizeOctaveShift } from './render/clefMapping.ts';
 import type { DynamicMarkFile, DynamicMarkInput } from './dynamics.ts';
 import { parseEditorDocument, type EditorDocument } from './editor/editorDocument.ts';
@@ -71,10 +73,10 @@ export const SCORE_FILE_BPM_MIN = 40;
 export const SCORE_FILE_BPM_MAX = 300;
 
 /** 文件种类（`tab` / `drum` 是 v1 内新增的种类，旧文件只有前两种）。 */
-export type ScoreFileKind = 'editor' | 'concert' | 'tab' | 'drum';
+export type ScoreFileKind = 'editor' | 'concert' | 'tab' | 'drum' | 'band';
 
 /** 编辑器谱可承载的乐器档位（贝斯复用 `editor`，只换音色与谱号）。 */
-export type ScoreFileInstrument = 'piano' | 'guitar' | 'bass' | 'drum';
+export type ScoreFileInstrument = 'piano' | 'guitar' | 'bass' | 'keyboard' | 'drum';
 
 /** 编辑器谱的内容。 */
 export interface EditorScoreContent {
@@ -192,8 +194,22 @@ export interface AnonDrumScoreFile extends ScoreFileHeader {
   drum: DrumScore;
 }
 
+/**
+ * 乐队总谱文件（v1）：直接保存 `BandScore` 的多乐器 parts。
+ *
+ * 各分谱仍然是可单独编辑 / 单独入库的文件；band 文件只是把同一时间轴上的
+ * 乐器声部合并成一份可打开、可播放的 conductor score。
+ */
+export interface AnonBandScoreFile extends ScoreFileHeader {
+  format: typeof SCORE_FILE_FORMAT;
+  version: typeof SCORE_FILE_VERSION;
+  kind: 'band';
+  band: BandScore;
+}
+
 /** 当前唯一支持的谱文件联合类型。 */
-export type AnonScoreFileV1 = AnonEditorScoreFile | AnonConcertScoreFile | AnonTabScoreFile | AnonDrumScoreFile;
+export type AnonScoreFileV1 =
+  AnonEditorScoreFile | AnonConcertScoreFile | AnonTabScoreFile | AnonDrumScoreFile | AnonBandScoreFile;
 
 /** 解析失败时的机器可读错误码（UI 用它决定提示文案，不直接显示）。 */
 export const SCORE_FILE_ERROR = {
@@ -212,6 +228,7 @@ export const SCORE_FILE_ERROR = {
   scoreInvalid: 'score-invalid',
   tabInvalid: 'tab-invalid',
   drumInvalid: 'drum-invalid',
+  bandInvalid: 'band-invalid',
   dynamicsInvalid: 'dynamics-invalid',
   indexInvalid: 'index-invalid',
   internalError: 'internal-error'
@@ -243,7 +260,7 @@ export type ScoreIndexParseResult =
   { ok: true; files: ScoreIndexEntry[] } | { ok: false; error: string; detail?: string };
 
 /** 合法枚举值（校验用；穷举写成常量便于报错时列出来）。 */
-const CLEFS: Clef[] = ['treble', 'bass', 'alto', 'tenor'];
+const CLEFS: Clef[] = ['treble', 'bass', 'alto', 'tenor', 'percussion'];
 const ACCIDENTALS: Array<NonNullable<Pitch['accidental']>> = [
   'sharp',
   'flat',
@@ -267,6 +284,8 @@ const ENDINGS: Array<NonNullable<RepeatMark['ending']>> = ['fine', 'coda'];
  * 用 `Part['id']` 会把校验放松成「任意字符串」，同时让力度记号的 part 字段失去类型。
  */
 const PART_IDS: Array<'up' | 'down'> = ['up', 'down'];
+/** 乐队总谱文件里合法的乐器声部 id（与 BAND_INSTRUMENTS 同源）。 */
+const BAND_PART_IDS = Object.keys(BAND_INSTRUMENTS) as BandInstrumentId[];
 const DURATIONS = Object.keys(DURATION_BEATS) as NoteDuration[];
 
 /**
@@ -648,6 +667,59 @@ function canonPart(raw: unknown, path: string): Part {
   };
 }
 
+/** 规范化一个乐队声部：id 决定乐器元数据，文件不重复存 spec。 */
+function canonBandPart(raw: unknown, path: string): Part {
+  const code = SCORE_FILE_ERROR.bandInvalid;
+  const node = asRecord(raw, code, path);
+  const id = asEnum(node.id, BAND_PART_IDS, code, `${path}.id`);
+  const measureNodes = asArray(node.measures, code, `${path}.measures`);
+  if (measureNodes.length === 0) invalid(code, `${path}.measures is empty`);
+  const part: Part = {
+    id,
+    clef: canonClefLike(node.clef, `${path}.clef`),
+    measures: measureNodes.map((item, index) => canonMeasure(item, `${path}.measures[${index}]`)),
+    instrument: BAND_INSTRUMENTS[id]
+  };
+  return part;
+}
+
+/** 规范化一份乐队总谱（多乐器、共享时间轴）。 */
+export function canonBandScore(raw: unknown): BandScore {
+  const code = SCORE_FILE_ERROR.bandInvalid;
+  const node = asRecord(raw, code, 'band');
+  const partNodes = asArray(node.parts, code, 'band.parts');
+  if (partNodes.length === 0) invalid(code, 'band.parts is empty');
+  const parts = partNodes.map((item, index) => canonBandPart(item, `band.parts[${index}]`));
+  const ids = parts.map(part => part.id);
+  if (new Set(ids).size !== ids.length) invalid(code, 'band.parts has duplicate instrument ids');
+
+  const tempoNodes = asArray(node.tempoMap, code, 'band.tempoMap');
+  if (tempoNodes.length === 0) invalid(code, 'band.tempoMap is empty');
+  const tempoMap = tempoNodes.map((item, index) => {
+    const entry = asRecord(item, code, `band.tempoMap[${index}]`);
+    return {
+      tick: asInt(entry.tick, code, `band.tempoMap[${index}].tick`, 0),
+      usPerQuarter: asInt(entry.usPerQuarter, code, `band.tempoMap[${index}].usPerQuarter`, 1, 60_000_000)
+    };
+  });
+
+  const score: BandScore = {
+    title: asString(node.title, code, 'band.title'),
+    parts,
+    tempoMap,
+    ticksPerQuarter: asInt(node.ticksPerQuarter, code, 'band.ticksPerQuarter', 1, 100_000),
+    totalTicks: asInt(node.totalTicks, code, 'band.totalTicks', 0),
+    pickupTicks: asInt(node.pickupTicks, code, 'band.pickupTicks', 0)
+  };
+  const subtitle = optionalString(node.subtitle, code, 'band.subtitle');
+  if (subtitle !== undefined) score.subtitle = subtitle;
+  const composer = optionalString(node.composer, code, 'band.composer');
+  if (composer !== undefined) score.composer = composer;
+  const source = optionalString(node.source, code, 'band.source');
+  if (source !== undefined) score.source = source;
+  return score;
+}
+
 /** 规范化一份完整乐谱。 */
 export function canonScore(raw: unknown): Score {
   const code = SCORE_FILE_ERROR.scoreInvalid;
@@ -1023,7 +1095,12 @@ function canonScoreFile(raw: unknown): AnonScoreFileV1 {
   if (version !== SCORE_FILE_VERSION) {
     invalid(SCORE_FILE_ERROR.versionUnsupported, `unsupported version ${version}`);
   }
-  const kind = asEnum(root.kind, ['editor', 'concert', 'tab', 'drum'] as const, SCORE_FILE_ERROR.kindInvalid, 'kind');
+  const kind = asEnum(
+    root.kind,
+    ['editor', 'concert', 'tab', 'drum', 'band'] as const,
+    SCORE_FILE_ERROR.kindInvalid,
+    'kind'
+  );
   const title = asString(root.title, SCORE_FILE_ERROR.titleInvalid, 'title');
   const savedAt = asString(root.savedAt, SCORE_FILE_ERROR.savedAtInvalid, 'savedAt');
   const source = optionalString(root.source, SCORE_FILE_ERROR.titleInvalid, 'source');
@@ -1062,6 +1139,14 @@ function canonScoreFile(raw: unknown): AnonScoreFileV1 {
       ...header,
       kind: 'drum',
       drum: canonDrumScore(root.drum)
+    };
+    return file;
+  }
+  if (kind === 'band') {
+    const file: AnonBandScoreFile = {
+      ...header,
+      kind: 'band',
+      band: canonBandScore(root.band)
     };
     return file;
   }
@@ -1125,7 +1210,7 @@ export function parseScoreIndex(raw: unknown): ScoreIndexParseResult {
       const entry: ScoreIndexEntry = {
         id: asString(node.id, code, `files[${index}].id`),
         title: asString(node.title, code, `files[${index}].title`),
-        kind: asEnum(node.kind, ['editor', 'concert', 'tab', 'drum'] as const, code, `files[${index}].kind`),
+        kind: asEnum(node.kind, ['editor', 'concert', 'tab', 'drum', 'band'] as const, code, `files[${index}].kind`),
         path: asString(node.path, code, `files[${index}].path`),
         summary: asString(node.summary, code, `files[${index}].summary`)
       };
@@ -1134,7 +1219,7 @@ export function parseScoreIndex(raw: unknown): ScoreIndexParseResult {
       if (composer !== undefined) entry.composer = composer;
       const instrument = optionalEnum(
         node.instrument,
-        ['piano', 'guitar', 'bass', 'drum'] as const,
+        ['piano', 'guitar', 'bass', 'keyboard', 'drum'] as const,
         code,
         `files[${index}].instrument`
       );

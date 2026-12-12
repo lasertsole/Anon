@@ -1,0 +1,1296 @@
+{
+  "format": "anon-score",
+  "version": 1,
+  "title": "命运之花 · 电子琴",
+  "savedAt": "2026-12-13T00:00:00.000Z",
+  "source": "builtin/fate-flower-keyboard",
+  "summary": "64 bars · keyboard part · 190 BPM",
+  "kind": "editor",
+  "editor": {
+    "notes": [
+      {
+        "id": "k0-low",
+        "midi": 45,
+        "duration": "quarter"
+      },
+      {
+        "id": "k0-1",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k0-2",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k0-3",
+        "midi": 76,
+        "duration": "quarter"
+      },
+      {
+        "id": "k1-low",
+        "midi": 41,
+        "duration": "quarter"
+      },
+      {
+        "id": "k1-1",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k1-2",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k1-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k2-low",
+        "midi": 48,
+        "duration": "quarter"
+      },
+      {
+        "id": "k2-1",
+        "midi": 64,
+        "duration": "quarter"
+      },
+      {
+        "id": "k2-2",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k2-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k3-low",
+        "midi": 43,
+        "duration": "quarter"
+      },
+      {
+        "id": "k3-1",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k3-2",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k3-3",
+        "midi": 74,
+        "duration": "quarter"
+      },
+      {
+        "id": "k4-low",
+        "midi": 45,
+        "duration": "quarter"
+      },
+      {
+        "id": "k4-1",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k4-2",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k4-3",
+        "midi": 76,
+        "duration": "quarter"
+      },
+      {
+        "id": "k5-low",
+        "midi": 41,
+        "duration": "quarter"
+      },
+      {
+        "id": "k5-1",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k5-2",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k5-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k6-low",
+        "midi": 48,
+        "duration": "quarter"
+      },
+      {
+        "id": "k6-1",
+        "midi": 64,
+        "duration": "quarter"
+      },
+      {
+        "id": "k6-2",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k6-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k7-low",
+        "midi": 43,
+        "duration": "quarter"
+      },
+      {
+        "id": "k7-1",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k7-2",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k7-3",
+        "midi": 74,
+        "duration": "quarter"
+      },
+      {
+        "id": "k8-low",
+        "midi": 45,
+        "duration": "quarter"
+      },
+      {
+        "id": "k8-1",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k8-2",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k8-3",
+        "midi": 76,
+        "duration": "quarter"
+      },
+      {
+        "id": "k9-low",
+        "midi": 41,
+        "duration": "quarter"
+      },
+      {
+        "id": "k9-1",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k9-2",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k9-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k10-low",
+        "midi": 48,
+        "duration": "quarter"
+      },
+      {
+        "id": "k10-1",
+        "midi": 64,
+        "duration": "quarter"
+      },
+      {
+        "id": "k10-2",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k10-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k11-low",
+        "midi": 43,
+        "duration": "quarter"
+      },
+      {
+        "id": "k11-1",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k11-2",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k11-3",
+        "midi": 74,
+        "duration": "quarter"
+      },
+      {
+        "id": "k12-low",
+        "midi": 50,
+        "duration": "quarter"
+      },
+      {
+        "id": "k12-1",
+        "midi": 62,
+        "duration": "quarter"
+      },
+      {
+        "id": "k12-2",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k12-3",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k13-low",
+        "midi": 45,
+        "duration": "quarter"
+      },
+      {
+        "id": "k13-1",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k13-2",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k13-3",
+        "midi": 76,
+        "duration": "quarter"
+      },
+      {
+        "id": "k14-low",
+        "midi": 41,
+        "duration": "quarter"
+      },
+      {
+        "id": "k14-1",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k14-2",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k14-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k15-low",
+        "midi": 43,
+        "duration": "quarter"
+      },
+      {
+        "id": "k15-1",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k15-2",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k15-3",
+        "midi": 74,
+        "duration": "quarter"
+      },
+      {
+        "id": "k16-low",
+        "midi": 48,
+        "duration": "quarter"
+      },
+      {
+        "id": "k16-1",
+        "midi": 64,
+        "duration": "quarter"
+      },
+      {
+        "id": "k16-2",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k16-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k17-low",
+        "midi": 43,
+        "duration": "quarter"
+      },
+      {
+        "id": "k17-1",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k17-2",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k17-3",
+        "midi": 74,
+        "duration": "quarter"
+      },
+      {
+        "id": "k18-low",
+        "midi": 45,
+        "duration": "quarter"
+      },
+      {
+        "id": "k18-1",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k18-2",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k18-3",
+        "midi": 76,
+        "duration": "quarter"
+      },
+      {
+        "id": "k19-low",
+        "midi": 41,
+        "duration": "quarter"
+      },
+      {
+        "id": "k19-1",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k19-2",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k19-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k20-low",
+        "midi": 48,
+        "duration": "quarter"
+      },
+      {
+        "id": "k20-1",
+        "midi": 64,
+        "duration": "quarter"
+      },
+      {
+        "id": "k20-2",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k20-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k21-low",
+        "midi": 43,
+        "duration": "quarter"
+      },
+      {
+        "id": "k21-1",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k21-2",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k21-3",
+        "midi": 74,
+        "duration": "quarter"
+      },
+      {
+        "id": "k22-low",
+        "midi": 45,
+        "duration": "quarter"
+      },
+      {
+        "id": "k22-1",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k22-2",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k22-3",
+        "midi": 76,
+        "duration": "quarter"
+      },
+      {
+        "id": "k23-low",
+        "midi": 41,
+        "duration": "quarter"
+      },
+      {
+        "id": "k23-1",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k23-2",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k23-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k24-low",
+        "midi": 45,
+        "duration": "quarter"
+      },
+      {
+        "id": "k24-1",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k24-2",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k24-3",
+        "midi": 76,
+        "duration": "quarter"
+      },
+      {
+        "id": "k25-low",
+        "midi": 41,
+        "duration": "quarter"
+      },
+      {
+        "id": "k25-1",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k25-2",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k25-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k26-low",
+        "midi": 48,
+        "duration": "quarter"
+      },
+      {
+        "id": "k26-1",
+        "midi": 64,
+        "duration": "quarter"
+      },
+      {
+        "id": "k26-2",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k26-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k27-low",
+        "midi": 43,
+        "duration": "quarter"
+      },
+      {
+        "id": "k27-1",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k27-2",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k27-3",
+        "midi": 74,
+        "duration": "quarter"
+      },
+      {
+        "id": "k28-low",
+        "midi": 45,
+        "duration": "quarter"
+      },
+      {
+        "id": "k28-1",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k28-2",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k28-3",
+        "midi": 76,
+        "duration": "quarter"
+      },
+      {
+        "id": "k29-low",
+        "midi": 41,
+        "duration": "quarter"
+      },
+      {
+        "id": "k29-1",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k29-2",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k29-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k30-low",
+        "midi": 48,
+        "duration": "quarter"
+      },
+      {
+        "id": "k30-1",
+        "midi": 64,
+        "duration": "quarter"
+      },
+      {
+        "id": "k30-2",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k30-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k31-low",
+        "midi": 43,
+        "duration": "quarter"
+      },
+      {
+        "id": "k31-1",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k31-2",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k31-3",
+        "midi": 74,
+        "duration": "quarter"
+      },
+      {
+        "id": "k32-low",
+        "midi": 45,
+        "duration": "quarter"
+      },
+      {
+        "id": "k32-1",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k32-2",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k32-3",
+        "midi": 76,
+        "duration": "quarter"
+      },
+      {
+        "id": "k33-low",
+        "midi": 41,
+        "duration": "quarter"
+      },
+      {
+        "id": "k33-1",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k33-2",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k33-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k34-low",
+        "midi": 48,
+        "duration": "quarter"
+      },
+      {
+        "id": "k34-1",
+        "midi": 64,
+        "duration": "quarter"
+      },
+      {
+        "id": "k34-2",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k34-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k35-low",
+        "midi": 43,
+        "duration": "quarter"
+      },
+      {
+        "id": "k35-1",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k35-2",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k35-3",
+        "midi": 74,
+        "duration": "quarter"
+      },
+      {
+        "id": "k36-low",
+        "midi": 50,
+        "duration": "quarter"
+      },
+      {
+        "id": "k36-1",
+        "midi": 62,
+        "duration": "quarter"
+      },
+      {
+        "id": "k36-2",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k36-3",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k37-low",
+        "midi": 45,
+        "duration": "quarter"
+      },
+      {
+        "id": "k37-1",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k37-2",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k37-3",
+        "midi": 76,
+        "duration": "quarter"
+      },
+      {
+        "id": "k38-low",
+        "midi": 41,
+        "duration": "quarter"
+      },
+      {
+        "id": "k38-1",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k38-2",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k38-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k39-low",
+        "midi": 43,
+        "duration": "quarter"
+      },
+      {
+        "id": "k39-1",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k39-2",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k39-3",
+        "midi": 74,
+        "duration": "quarter"
+      },
+      {
+        "id": "k40-low",
+        "midi": 48,
+        "duration": "quarter"
+      },
+      {
+        "id": "k40-1",
+        "midi": 64,
+        "duration": "quarter"
+      },
+      {
+        "id": "k40-2",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k40-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k41-low",
+        "midi": 43,
+        "duration": "quarter"
+      },
+      {
+        "id": "k41-1",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k41-2",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k41-3",
+        "midi": 74,
+        "duration": "quarter"
+      },
+      {
+        "id": "k42-low",
+        "midi": 45,
+        "duration": "quarter"
+      },
+      {
+        "id": "k42-1",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k42-2",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k42-3",
+        "midi": 76,
+        "duration": "quarter"
+      },
+      {
+        "id": "k43-low",
+        "midi": 41,
+        "duration": "quarter"
+      },
+      {
+        "id": "k43-1",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k43-2",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k43-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k44-low",
+        "midi": 48,
+        "duration": "quarter"
+      },
+      {
+        "id": "k44-1",
+        "midi": 64,
+        "duration": "quarter"
+      },
+      {
+        "id": "k44-2",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k44-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k45-low",
+        "midi": 43,
+        "duration": "quarter"
+      },
+      {
+        "id": "k45-1",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k45-2",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k45-3",
+        "midi": 74,
+        "duration": "quarter"
+      },
+      {
+        "id": "k46-low",
+        "midi": 45,
+        "duration": "quarter"
+      },
+      {
+        "id": "k46-1",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k46-2",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k46-3",
+        "midi": 76,
+        "duration": "quarter"
+      },
+      {
+        "id": "k47-low",
+        "midi": 41,
+        "duration": "quarter"
+      },
+      {
+        "id": "k47-1",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k47-2",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k47-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k48-low",
+        "midi": 41,
+        "duration": "quarter"
+      },
+      {
+        "id": "k48-1",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k48-2",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k48-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k49-low",
+        "midi": 43,
+        "duration": "quarter"
+      },
+      {
+        "id": "k49-1",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k49-2",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k49-3",
+        "midi": 74,
+        "duration": "quarter"
+      },
+      {
+        "id": "k50-low",
+        "midi": 40,
+        "duration": "quarter"
+      },
+      {
+        "id": "k50-1",
+        "midi": 64,
+        "duration": "quarter"
+      },
+      {
+        "id": "k50-2",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k50-3",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k51-low",
+        "midi": 45,
+        "duration": "quarter"
+      },
+      {
+        "id": "k51-1",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k51-2",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k51-3",
+        "midi": 76,
+        "duration": "quarter"
+      },
+      {
+        "id": "k52-low",
+        "midi": 48,
+        "duration": "quarter"
+      },
+      {
+        "id": "k52-1",
+        "midi": 64,
+        "duration": "quarter"
+      },
+      {
+        "id": "k52-2",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k52-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k53-low",
+        "midi": 43,
+        "duration": "quarter"
+      },
+      {
+        "id": "k53-1",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k53-2",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k53-3",
+        "midi": 74,
+        "duration": "quarter"
+      },
+      {
+        "id": "k54-low",
+        "midi": 45,
+        "duration": "quarter"
+      },
+      {
+        "id": "k54-1",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k54-2",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k54-3",
+        "midi": 76,
+        "duration": "quarter"
+      },
+      {
+        "id": "k55-low",
+        "midi": 41,
+        "duration": "quarter"
+      },
+      {
+        "id": "k55-1",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k55-2",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k55-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k56-low",
+        "midi": 48,
+        "duration": "quarter"
+      },
+      {
+        "id": "k56-1",
+        "midi": 64,
+        "duration": "quarter"
+      },
+      {
+        "id": "k56-2",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k56-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k57-low",
+        "midi": 43,
+        "duration": "quarter"
+      },
+      {
+        "id": "k57-1",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k57-2",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k57-3",
+        "midi": 74,
+        "duration": "quarter"
+      },
+      {
+        "id": "k58-low",
+        "midi": 45,
+        "duration": "quarter"
+      },
+      {
+        "id": "k58-1",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k58-2",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k58-3",
+        "midi": 76,
+        "duration": "quarter"
+      },
+      {
+        "id": "k59-low",
+        "midi": 41,
+        "duration": "quarter"
+      },
+      {
+        "id": "k59-1",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k59-2",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k59-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k60-low",
+        "midi": 45,
+        "duration": "quarter"
+      },
+      {
+        "id": "k60-1",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k60-2",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k60-3",
+        "midi": 76,
+        "duration": "quarter"
+      },
+      {
+        "id": "k61-low",
+        "midi": 41,
+        "duration": "quarter"
+      },
+      {
+        "id": "k61-1",
+        "midi": 65,
+        "duration": "quarter"
+      },
+      {
+        "id": "k61-2",
+        "midi": 69,
+        "duration": "quarter"
+      },
+      {
+        "id": "k61-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k62-low",
+        "midi": 48,
+        "duration": "quarter"
+      },
+      {
+        "id": "k62-1",
+        "midi": 64,
+        "duration": "quarter"
+      },
+      {
+        "id": "k62-2",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k62-3",
+        "midi": 72,
+        "duration": "quarter"
+      },
+      {
+        "id": "k63-low",
+        "midi": 43,
+        "duration": "quarter"
+      },
+      {
+        "id": "k63-1",
+        "midi": 67,
+        "duration": "quarter"
+      },
+      {
+        "id": "k63-2",
+        "midi": 71,
+        "duration": "quarter"
+      },
+      {
+        "id": "k63-3",
+        "midi": 74,
+        "duration": "quarter"
+      }
+    ],
+    "marks": [],
+    "bpm": 190,
+    "instrument": "piano"
+  }
+}

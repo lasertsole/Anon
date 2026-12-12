@@ -28,6 +28,41 @@
       "instrument": "guitar"
     },
     {
+      "id": "fate-flower-bass",
+      "title": "命运之花 · 贝斯",
+      "kind": "editor",
+      "path": "/scores/fate-flower-bass.anon.json",
+      "summary": "64-bar bass part",
+      "composer": "トゲナシトゲアリ / Anon 乐队编配",
+      "instrument": "bass"
+    },
+    {
+      "id": "fate-flower-keyboard",
+      "title": "命运之花 · 电子琴",
+      "kind": "editor",
+      "path": "/scores/fate-flower-keyboard.anon.json",
+      "summary": "64-bar keyboard part",
+      "composer": "トゲナシトゲアリ / Anon 乐队编配",
+      "instrument": "keyboard"
+    },
+    {
+      "id": "fate-flower-drum",
+      "title": "命运之花 · 架子鼓",
+      "kind": "drum",
+      "path": "/scores/fate-flower-drum.anon.json",
+      "summary": "64-bar drum kit part",
+      "composer": "トゲナシトゲアリ / Anon 乐队编配",
+      "instrument": "drum"
+    },
+    {
+      "id": "fate-flower-band",
+      "title": "命运之花 · 完整乐队总谱",
+      "kind": "band",
+      "path": "/scores/fate-flower-band.anon.json",
+      "summary": "64-bar full band score · guitar / bass / keyboard / drums",
+      "composer": "トゲナシトゲアリ / Anon 乐队编配"
+    },
+    {
       "id": "demo-bass",
       "title": "Rock Bassline Demo",
       "kind": "editor",

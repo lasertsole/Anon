@@ -32,20 +32,20 @@ import { DURATION_BEATS, type ScoreNote } from '../score.ts';
 import { DRUM_MIDI, type DrumScore } from '../drum/drumModel.ts';
 import { fretToMidi, type TabScore } from '../tab/tabModel.ts';
 
-/** 乐器 id（MVP 四件：节奏组编制）。 */
-export type BandInstrumentId = 'piano' | 'guitar' | 'bass' | 'drum';
+/** 乐器 id（节奏组 + 电子琴；键盘与钢琴分开记谱）。 */
+export type BandInstrumentId = 'piano' | 'guitar' | 'bass' | 'keyboard' | 'drum';
 
 /** 默认每四分音符 tick 数（与编辑器 / TAB / 鼓谱的空谱一致）。 */
 export const DEFAULT_BAND_TICKS_PER_QUARTER = 384;
 
 /**
- * 总谱顺序（top → bottom）：Piano（大谱表）→ Guitar → Bass → Drum。
+ * 总谱顺序（top → bottom）：Piano（大谱表）→ Keyboard（电子琴大谱表）→ Guitar → Bass → Drum。
  *
  * 这是节奏组总谱惯例：treble 和声乐器在上、bass 次之、**percussion 永远最底**
  * （Gould《Behind Bars》与各总谱惯例一致）。将来加管弦乐器时按
  * woodwinds → brass → percussion → rhythm 扩展，不另起一套顺序。
  */
-export const BAND_INSTRUMENT_ORDER: readonly BandInstrumentId[] = ['piano', 'guitar', 'bass', 'drum'];
+export const BAND_INSTRUMENT_ORDER: readonly BandInstrumentId[] = ['piano', 'keyboard', 'guitar', 'bass', 'drum'];
 
 /**
  * 每件乐器的记谱元数据。
@@ -71,6 +71,14 @@ export const BAND_INSTRUMENTS: Record<BandInstrumentId, InstrumentSpec> = {
     clef: ['treble'],
     transposition: -12,
     notation: 'tab'
+  },
+  keyboard: {
+    id: 'keyboard',
+    name: 'band.instrument.keyboard',
+    staves: 2,
+    clef: ['treble', 'bass'],
+    transposition: 0,
+    notation: 'pitched'
   },
   bass: {
     id: 'bass',
@@ -222,6 +230,15 @@ export function pianoPartFromScore(score: Score): Part {
     clef: (measures[0]?.clef as ClefLike) ?? 'treble',
     measures,
     instrument: spec
+  };
+}
+
+/** 电子琴：复用钢琴的双手合并逻辑，只换乐器 id 与记谱元数据。 */
+export function keyboardPartFromScore(score: Score): Part {
+  return {
+    ...pianoPartFromScore(score),
+    id: 'keyboard',
+    instrument: BAND_INSTRUMENTS.keyboard
   };
 }
 
@@ -426,6 +443,7 @@ export function alignBandParts(parts: Part[], reference: BandAlignReference): Pa
 /** 总谱聚合的输入：任何一件乐器缺席都允许（总谱只排已有的乐器）。 */
 export interface BandScoreInput {
   piano?: Score;
+  keyboard?: Score;
   guitar?: TabScore;
   bass?: BassPartInput | ScoreNote[];
   drum?: DrumScore;
@@ -449,7 +467,7 @@ function firstTimeSignature(part: Part | undefined): TimeSignature {
  * 把各乐器编辑产物聚合成一份 BandScore。
  *
  * 规范落地点：
- *  - 乐器顺序固定（Piano → Guitar → Bass → Drum），与传入顺序无关；
+ *  - 乐器顺序固定（Piano → Keyboard → Guitar → Bass → Drum），与传入顺序无关；
  *  - 小节数取最长者、其余补空小节（对齐，`alignBandParts`）；
  *  - 拍号 / 调号 / 小节长度全谱统一（取第一个乐器的第一小节）；
  *  - 各乐器音高一律存**实际音高**（concert），transposed 谱由排版层换算。
@@ -457,6 +475,7 @@ function firstTimeSignature(part: Part | undefined): TimeSignature {
 export function buildBandScore(input: BandScoreInput): BandScore {
   const converted: Part[] = [];
   if (input.piano) converted.push(pianoPartFromScore(input.piano));
+  if (input.keyboard) converted.push(keyboardPartFromScore(input.keyboard));
   if (input.guitar) converted.push(guitarPartFromTab(input.guitar));
   if (input.bass) converted.push(bassPartFromNotes(input.bass));
   if (input.drum) converted.push(drumPartFromDrumScore(input.drum));
@@ -465,6 +484,7 @@ export function buildBandScore(input: BandScoreInput): BandScore {
   const ticksPerQuarter =
     input.ticksPerQuarter ??
     input.piano?.ticksPerQuarter ??
+    input.keyboard?.ticksPerQuarter ??
     input.guitar?.ticksPerQuarter ??
     input.drum?.ticksPerQuarter ??
     DEFAULT_BAND_TICKS_PER_QUARTER;
@@ -485,9 +505,9 @@ export function buildBandScore(input: BandScoreInput): BandScore {
   const totalTicks = (aligned[0]?.measures ?? []).reduce((sum, measure) => sum + measure.lengthTicks, 0);
 
   return {
-    title: input.title ?? input.piano?.title ?? input.guitar?.title ?? input.drum?.title ?? '',
-    subtitle: input.subtitle ?? input.piano?.subtitle ?? input.guitar?.subtitle,
-    composer: input.composer ?? input.piano?.composer ?? input.guitar?.composer,
+    title: input.title ?? input.piano?.title ?? input.keyboard?.title ?? input.guitar?.title ?? input.drum?.title ?? '',
+    subtitle: input.subtitle ?? input.piano?.subtitle ?? input.keyboard?.subtitle ?? input.guitar?.subtitle,
+    composer: input.composer ?? input.piano?.composer ?? input.keyboard?.composer ?? input.guitar?.composer,
     parts: aligned,
     tempoMap,
     ticksPerQuarter,

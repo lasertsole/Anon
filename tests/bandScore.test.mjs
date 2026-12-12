@@ -2,7 +2,7 @@
  * 乐队总谱（BandScore）守门用例。
  *
  * 断言的是**现实记谱规范**里可判定的那几条，而不是“画得好不好看”：
- *  - 乐器顺序 Piano → Guitar → Bass → Drum（打击乐永远最底）；
+ *  - 乐器顺序 Piano → Keyboard → Guitar → Bass → Drum（打击乐永远最底）；
  *  - 各乐器共享小节边界：拍号 / 小节长度统一，短缺的小节补空小节并在排版里标成全休止；
  *  - 移调：concert / transposed 两种谱里吉他 / 贝斯相差一个八度（7 个谱表步进）；
  *  - 打击谱：kick 在最下面的间、snare 在第三间、hihat 在最上线且用 × 符头；
@@ -161,15 +161,42 @@ const BAND = buildBandScore({
 });
 
 describe('BandScore 聚合：乐器顺序与对齐', () => {
-  it('乐器顺序是 Piano → Guitar → Bass → Drum（传入顺序不影响）', () => {
+  it('乐器顺序遵循 BAND_INSTRUMENT_ORDER（传入顺序不影响，缺席的乐器不占位）', () => {
+    // BAND fixture 没有 keyboard，排序只按实际存在的声部，缺席的乐器不占位。
+    const expected = BAND_INSTRUMENT_ORDER.filter(id => BAND.parts.some(part => part.id === id));
     assert.deepEqual(
       BAND.parts.map(part => part.id),
-      [...BAND_INSTRUMENT_ORDER]
+      expected
     );
     const shuffled = sortBandParts([BAND.parts[3], BAND.parts[1], BAND.parts[0], BAND.parts[2]]);
     assert.deepEqual(
       shuffled.map(part => part.id),
+      expected
+    );
+  });
+
+  it('电子琴作为独立声部插在钢琴与吉他之间，缺席时不占位', () => {
+    const withKeyboard = buildBandScore({
+      piano: pianoScore(),
+      keyboard: pianoScore(),
+      guitar: guitarScore(),
+      bass: bassNotes(),
+      drum: drumScore()
+    });
+    assert.deepEqual(
+      withKeyboard.parts.map(part => part.id),
       [...BAND_INSTRUMENT_ORDER]
+    );
+    const keyboard = withKeyboard.parts.find(part => part.id === 'keyboard');
+    assert.equal(keyboard.instrument.staves, 2, '电子琴用大谱表（双手）');
+    assert.deepEqual(keyboard.instrument.clef, ['treble', 'bass']);
+    assert.equal(keyboard.instrument.transposition, 0, '电子琴不移调');
+    assert.equal(keyboard.instrument.notation, 'pitched');
+    // 键盘只在一侧提供时也应排在吉他前，且其余声部照常聚合。
+    const keyboardOnly = buildBandScore({ keyboard: pianoScore(), guitar: guitarScore() });
+    assert.deepEqual(
+      keyboardOnly.parts.map(part => part.id),
+      ['keyboard', 'guitar']
     );
   });
 

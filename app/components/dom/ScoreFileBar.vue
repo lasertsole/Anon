@@ -265,6 +265,13 @@ async function onFileChange(event: Event): Promise<void> {
     return;
   }
 
+  // 乐队总谱属于 `/band` 页面（多乐器排版与齐奏播放），编辑器页面不能装作打开成功。
+  if (parsed.file.kind === 'band') {
+    detail.value = '';
+    status.value = { kind: 'error', key: 'scorePage.bandNeedsBandPage', params: {} };
+    return;
+  }
+
   const ok = restore(parsed.file.editor);
   detail.value = '';
   status.value = ok

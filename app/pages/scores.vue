@@ -123,7 +123,7 @@ const notice = ref<{ kind: 'idle' | 'success' | 'error'; key: string; params: Re
 const noticeText = computed<string>(() => (notice.value.key ? t(notice.value.key, notice.value.params) : ''));
 
 /** 库内分档：全部 / 钢琴 / 吉他 / 贝斯 / 架子鼓。 */
-type LibraryTab = 'all' | 'piano' | 'guitar' | 'bass' | 'drum';
+type LibraryTab = 'all' | 'piano' | 'guitar' | 'bass' | 'keyboard' | 'drum' | 'band';
 
 /** Tab 顺序与四语文案 key（运行时拼 key，四语字典必须在，见 i18n 测试）。 */
 const LIBRARY_TABS: ReadonlyArray<{ id: LibraryTab; labelKey: string }> = [
@@ -131,7 +131,9 @@ const LIBRARY_TABS: ReadonlyArray<{ id: LibraryTab; labelKey: string }> = [
   { id: 'piano', labelKey: 'scorePage.libraryTabPiano' },
   { id: 'guitar', labelKey: 'scorePage.libraryTabGuitar' },
   { id: 'bass', labelKey: 'scorePage.libraryTabBass' },
-  { id: 'drum', labelKey: 'scorePage.libraryTabDrum' }
+  { id: 'keyboard', labelKey: 'scorePage.libraryTabKeyboard' },
+  { id: 'drum', labelKey: 'scorePage.libraryTabDrum' },
+  { id: 'band', labelKey: 'scorePage.libraryTabBand' }
 ];
 
 const activeTab = ref<LibraryTab>('all');
@@ -145,8 +147,14 @@ const filtered = computed<ScoreIndexEntry[]>(() => {
   if (activeTab.value === 'bass') {
     return files.value.filter(entry => entry.instrument === 'bass');
   }
+  if (activeTab.value === 'keyboard') {
+    return files.value.filter(entry => entry.instrument === 'keyboard');
+  }
   if (activeTab.value === 'drum') {
     return files.value.filter(entry => entry.kind === 'drum' || entry.instrument === 'drum');
+  }
+  if (activeTab.value === 'band') {
+    return files.value.filter(entry => entry.kind === 'band');
   }
   return files.value.filter(
     entry => entry.instrument === undefined || (entry.kind === 'editor' && entry.instrument === 'piano')
@@ -156,6 +164,10 @@ const filtered = computed<ScoreIndexEntry[]>(() => {
 /** 内置条目的本地化简介（清单里的 summary 只是英文兜底）。 */
 const ENTRY_SUMMARY_KEYS: Readonly<Record<string, string>> = {
   'hope-flower-guitar': 'scorePage.libraryHopeFlowerSummary',
+  'fate-flower-bass': 'scorePage.libraryFateFlowerBassSummary',
+  'fate-flower-keyboard': 'scorePage.libraryFateFlowerKeyboardSummary',
+  'fate-flower-drum': 'scorePage.libraryFateFlowerDrumSummary',
+  'fate-flower-band': 'scorePage.libraryFateFlowerBandSummary',
   'demo-bass': 'scorePage.libraryBassDemoSummary',
   'demo-drum': 'scorePage.libraryDrumDemoSummary'
 };
@@ -168,8 +180,10 @@ function entrySummary(entry: ScoreIndexEntry): string {
 
 /** 文件种类 + 乐器 -> 四语标签。 */
 function kindLabel(entry: ScoreIndexEntry): string {
+  if (entry.kind === 'band') return t('scorePage.fileKindBand');
   if (entry.kind === 'drum') return t('scorePage.fileKindDrum');
   if (entry.instrument === 'bass') return t('tab.bassView');
+  if (entry.instrument === 'keyboard') return t('scorePage.fileKindKeyboard');
   if (entry.kind === 'tab') return t('tab.guitarView');
   return entry.kind === 'editor' ? t('scorePage.fileKindEditor') : t('scorePage.fileKindConcert');
 }
@@ -198,6 +212,11 @@ async function openEntry(entry: ScoreIndexEntry): Promise<void> {
   if (!isScoreFilePath(entry.path)) {
     detail.value = entry.path;
     notice.value = { kind: 'error', key: 'scorePage.libraryLoadFailed', params: {} };
+    return;
+  }
+  // 乐队总谱交给 `/band?file=`：那里才有多乐器排版与齐奏播放。
+  if (entry.kind === 'band') {
+    await navigateTo({ path: '/band', query: { file: entry.path } });
     return;
   }
   // 完整乐谱交给 `/score?file=`：那里才有双谱表排版与播放。
@@ -372,6 +391,11 @@ onMounted(loadIndex);
     &--drum {
       background: #f3f0ff;
       color: #6741d9;
+    }
+
+    &--band {
+      background: #fff0f6;
+      color: #c2255c;
     }
   }
 

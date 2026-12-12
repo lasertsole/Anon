@@ -1,0 +1,6083 @@
+{
+  "format": "anon-score",
+  "version": 1,
+  "title": "命运之花 · 架子鼓",
+  "savedAt": "2026-12-13T00:00:00.000Z",
+  "source": "builtin/fate-flower-drum",
+  "summary": "64 bars · drum kit · 190 BPM",
+  "kind": "drum",
+  "drum": {
+    "title": "命运之花 · 架子鼓",
+    "bpm": 190,
+    "ticksPerQuarter": 384,
+    "totalTicks": 98304,
+    "measures": [
+      {
+        "index": 0,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d0-0",
+            "drum": "kick",
+            "onset": 0,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d0-1",
+            "drum": "kick",
+            "onset": 768,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d0-2",
+            "drum": "snare",
+            "onset": 384,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d0-3",
+            "drum": "snare",
+            "onset": 1152,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d0-4",
+            "drum": "crash",
+            "onset": 0,
+            "duration": 96,
+            "velocity": 96
+          },
+          {
+            "id": "d0-5",
+            "drum": "hihat",
+            "onset": 0,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d0-6",
+            "drum": "hihat",
+            "onset": 192,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d0-7",
+            "drum": "hihat",
+            "onset": 384,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d0-8",
+            "drum": "hihat",
+            "onset": 576,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d0-9",
+            "drum": "hihat",
+            "onset": 768,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d0-10",
+            "drum": "hihat",
+            "onset": 960,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d0-11",
+            "drum": "hihat",
+            "onset": 1152,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d0-12",
+            "drum": "hihat",
+            "onset": 1344,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d1-0",
+            "drum": "kick",
+            "onset": 1536,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d1-1",
+            "drum": "kick",
+            "onset": 2304,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d1-2",
+            "drum": "snare",
+            "onset": 1920,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d1-3",
+            "drum": "snare",
+            "onset": 2688,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d1-4",
+            "drum": "hihat",
+            "onset": 1536,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d1-5",
+            "drum": "hihat",
+            "onset": 1728,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d1-6",
+            "drum": "hihat",
+            "onset": 1920,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d1-7",
+            "drum": "hihat",
+            "onset": 2112,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d1-8",
+            "drum": "hihat",
+            "onset": 2304,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d1-9",
+            "drum": "hihat",
+            "onset": 2496,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d1-10",
+            "drum": "hihat",
+            "onset": 2688,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d1-11",
+            "drum": "hihat",
+            "onset": 2880,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d2-0",
+            "drum": "kick",
+            "onset": 3072,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d2-1",
+            "drum": "kick",
+            "onset": 3840,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d2-2",
+            "drum": "snare",
+            "onset": 3456,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d2-3",
+            "drum": "snare",
+            "onset": 4224,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d2-4",
+            "drum": "hihat",
+            "onset": 3072,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d2-5",
+            "drum": "hihat",
+            "onset": 3264,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d2-6",
+            "drum": "hihat",
+            "onset": 3456,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d2-7",
+            "drum": "hihat",
+            "onset": 3648,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d2-8",
+            "drum": "hihat",
+            "onset": 3840,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d2-9",
+            "drum": "hihat",
+            "onset": 4032,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d2-10",
+            "drum": "hihat",
+            "onset": 4224,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d2-11",
+            "drum": "hihat",
+            "onset": 4416,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d3-0",
+            "drum": "kick",
+            "onset": 4608,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d3-1",
+            "drum": "kick",
+            "onset": 5376,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d3-2",
+            "drum": "snare",
+            "onset": 4992,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d3-3",
+            "drum": "snare",
+            "onset": 5760,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d3-4",
+            "drum": "hihat",
+            "onset": 4608,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d3-5",
+            "drum": "hihat",
+            "onset": 4800,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d3-6",
+            "drum": "hihat",
+            "onset": 4992,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d3-7",
+            "drum": "hihat",
+            "onset": 5184,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d3-8",
+            "drum": "hihat",
+            "onset": 5376,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d3-9",
+            "drum": "hihat",
+            "onset": 5568,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d3-10",
+            "drum": "hihat",
+            "onset": 5760,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d3-11",
+            "drum": "hihat",
+            "onset": 5952,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 4,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d4-0",
+            "drum": "kick",
+            "onset": 6144,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d4-1",
+            "drum": "kick",
+            "onset": 6912,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d4-2",
+            "drum": "snare",
+            "onset": 6528,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d4-3",
+            "drum": "snare",
+            "onset": 7296,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d4-4",
+            "drum": "hihat",
+            "onset": 6144,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d4-5",
+            "drum": "hihat",
+            "onset": 6336,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d4-6",
+            "drum": "hihat",
+            "onset": 6528,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d4-7",
+            "drum": "hihat",
+            "onset": 6720,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d4-8",
+            "drum": "hihat",
+            "onset": 6912,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d4-9",
+            "drum": "hihat",
+            "onset": 7104,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d4-10",
+            "drum": "hihat",
+            "onset": 7296,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d4-11",
+            "drum": "hihat",
+            "onset": 7488,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 5,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d5-0",
+            "drum": "kick",
+            "onset": 7680,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d5-1",
+            "drum": "kick",
+            "onset": 8448,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d5-2",
+            "drum": "snare",
+            "onset": 8064,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d5-3",
+            "drum": "snare",
+            "onset": 8832,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d5-4",
+            "drum": "hihat",
+            "onset": 7680,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d5-5",
+            "drum": "hihat",
+            "onset": 7872,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d5-6",
+            "drum": "hihat",
+            "onset": 8064,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d5-7",
+            "drum": "hihat",
+            "onset": 8256,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d5-8",
+            "drum": "hihat",
+            "onset": 8448,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d5-9",
+            "drum": "hihat",
+            "onset": 8640,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d5-10",
+            "drum": "hihat",
+            "onset": 8832,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d5-11",
+            "drum": "hihat",
+            "onset": 9024,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 6,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d6-0",
+            "drum": "kick",
+            "onset": 9216,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d6-1",
+            "drum": "kick",
+            "onset": 9984,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d6-2",
+            "drum": "snare",
+            "onset": 9600,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d6-3",
+            "drum": "snare",
+            "onset": 10368,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d6-4",
+            "drum": "hihat",
+            "onset": 9216,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d6-5",
+            "drum": "hihat",
+            "onset": 9408,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d6-6",
+            "drum": "hihat",
+            "onset": 9600,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d6-7",
+            "drum": "hihat",
+            "onset": 9792,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d6-8",
+            "drum": "hihat",
+            "onset": 9984,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d6-9",
+            "drum": "hihat",
+            "onset": 10176,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d6-10",
+            "drum": "hihat",
+            "onset": 10368,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d6-11",
+            "drum": "hihat",
+            "onset": 10560,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 7,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d7-0",
+            "drum": "kick",
+            "onset": 10752,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d7-1",
+            "drum": "kick",
+            "onset": 11520,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d7-2",
+            "drum": "snare",
+            "onset": 11136,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d7-3",
+            "drum": "snare",
+            "onset": 11904,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d7-4",
+            "drum": "hihat",
+            "onset": 10752,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d7-5",
+            "drum": "hihat",
+            "onset": 10944,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d7-6",
+            "drum": "hihat",
+            "onset": 11136,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d7-7",
+            "drum": "hihat",
+            "onset": 11328,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d7-8",
+            "drum": "hihat",
+            "onset": 11520,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d7-9",
+            "drum": "hihat",
+            "onset": 11712,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d7-10",
+            "drum": "hihat",
+            "onset": 11904,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d7-11",
+            "drum": "hihat",
+            "onset": 12096,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 8,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d8-0",
+            "drum": "kick",
+            "onset": 12288,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d8-1",
+            "drum": "kick",
+            "onset": 13056,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d8-2",
+            "drum": "snare",
+            "onset": 12672,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d8-3",
+            "drum": "snare",
+            "onset": 13440,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d8-4",
+            "drum": "hihat",
+            "onset": 12288,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d8-5",
+            "drum": "hihat",
+            "onset": 12480,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d8-6",
+            "drum": "hihat",
+            "onset": 12672,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d8-7",
+            "drum": "hihat",
+            "onset": 12864,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d8-8",
+            "drum": "hihat",
+            "onset": 13056,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d8-9",
+            "drum": "hihat",
+            "onset": 13248,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d8-10",
+            "drum": "hihat",
+            "onset": 13440,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d8-11",
+            "drum": "hihat",
+            "onset": 13632,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 9,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d9-0",
+            "drum": "kick",
+            "onset": 13824,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d9-1",
+            "drum": "kick",
+            "onset": 14592,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d9-2",
+            "drum": "snare",
+            "onset": 14208,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d9-3",
+            "drum": "snare",
+            "onset": 14976,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d9-4",
+            "drum": "hihat",
+            "onset": 13824,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d9-5",
+            "drum": "hihat",
+            "onset": 14016,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d9-6",
+            "drum": "hihat",
+            "onset": 14208,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d9-7",
+            "drum": "hihat",
+            "onset": 14400,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d9-8",
+            "drum": "hihat",
+            "onset": 14592,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d9-9",
+            "drum": "hihat",
+            "onset": 14784,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d9-10",
+            "drum": "hihat",
+            "onset": 14976,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d9-11",
+            "drum": "hihat",
+            "onset": 15168,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 10,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d10-0",
+            "drum": "kick",
+            "onset": 15360,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d10-1",
+            "drum": "kick",
+            "onset": 16128,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d10-2",
+            "drum": "snare",
+            "onset": 15744,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d10-3",
+            "drum": "snare",
+            "onset": 16512,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d10-4",
+            "drum": "hihat",
+            "onset": 15360,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d10-5",
+            "drum": "hihat",
+            "onset": 15552,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d10-6",
+            "drum": "hihat",
+            "onset": 15744,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d10-7",
+            "drum": "hihat",
+            "onset": 15936,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d10-8",
+            "drum": "hihat",
+            "onset": 16128,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d10-9",
+            "drum": "hihat",
+            "onset": 16320,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d10-10",
+            "drum": "hihat",
+            "onset": 16512,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d10-11",
+            "drum": "hihat",
+            "onset": 16704,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 11,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d11-0",
+            "drum": "kick",
+            "onset": 16896,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d11-1",
+            "drum": "kick",
+            "onset": 17664,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d11-2",
+            "drum": "snare",
+            "onset": 17280,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d11-3",
+            "drum": "snare",
+            "onset": 18048,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d11-4",
+            "drum": "hihat",
+            "onset": 16896,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d11-5",
+            "drum": "hihat",
+            "onset": 17088,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d11-6",
+            "drum": "hihat",
+            "onset": 17280,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d11-7",
+            "drum": "hihat",
+            "onset": 17472,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d11-8",
+            "drum": "hihat",
+            "onset": 17664,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d11-9",
+            "drum": "hihat",
+            "onset": 17856,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d11-10",
+            "drum": "hihat",
+            "onset": 18048,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d11-11",
+            "drum": "hihat",
+            "onset": 18240,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 12,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d12-0",
+            "drum": "kick",
+            "onset": 18432,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d12-1",
+            "drum": "kick",
+            "onset": 19200,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d12-2",
+            "drum": "snare",
+            "onset": 18816,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d12-3",
+            "drum": "snare",
+            "onset": 19584,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d12-4",
+            "drum": "crash",
+            "onset": 18432,
+            "duration": 96,
+            "velocity": 96
+          },
+          {
+            "id": "d12-5",
+            "drum": "hihat",
+            "onset": 18432,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d12-6",
+            "drum": "hihat",
+            "onset": 18624,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d12-7",
+            "drum": "hihat",
+            "onset": 18816,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d12-8",
+            "drum": "hihat",
+            "onset": 19008,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d12-9",
+            "drum": "hihat",
+            "onset": 19200,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d12-10",
+            "drum": "hihat",
+            "onset": 19392,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d12-11",
+            "drum": "hihat",
+            "onset": 19584,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d12-12",
+            "drum": "hihat",
+            "onset": 19776,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 13,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d13-0",
+            "drum": "kick",
+            "onset": 19968,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d13-1",
+            "drum": "kick",
+            "onset": 20736,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d13-2",
+            "drum": "snare",
+            "onset": 20352,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d13-3",
+            "drum": "snare",
+            "onset": 21120,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d13-4",
+            "drum": "hihat",
+            "onset": 19968,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d13-5",
+            "drum": "hihat",
+            "onset": 20160,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d13-6",
+            "drum": "hihat",
+            "onset": 20352,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d13-7",
+            "drum": "hihat",
+            "onset": 20544,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d13-8",
+            "drum": "hihat",
+            "onset": 20736,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d13-9",
+            "drum": "hihat",
+            "onset": 20928,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d13-10",
+            "drum": "hihat",
+            "onset": 21120,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d13-11",
+            "drum": "hihat",
+            "onset": 21312,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 14,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d14-0",
+            "drum": "kick",
+            "onset": 21504,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d14-1",
+            "drum": "kick",
+            "onset": 22272,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d14-2",
+            "drum": "snare",
+            "onset": 21888,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d14-3",
+            "drum": "snare",
+            "onset": 22656,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d14-4",
+            "drum": "hihat",
+            "onset": 21504,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d14-5",
+            "drum": "hihat",
+            "onset": 21696,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d14-6",
+            "drum": "hihat",
+            "onset": 21888,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d14-7",
+            "drum": "hihat",
+            "onset": 22080,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d14-8",
+            "drum": "hihat",
+            "onset": 22272,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d14-9",
+            "drum": "hihat",
+            "onset": 22464,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d14-10",
+            "drum": "hihat",
+            "onset": 22656,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d14-11",
+            "drum": "hihat",
+            "onset": 22848,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 15,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d15-0",
+            "drum": "kick",
+            "onset": 23040,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d15-1",
+            "drum": "kick",
+            "onset": 23808,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d15-2",
+            "drum": "snare",
+            "onset": 23424,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d15-3",
+            "drum": "snare",
+            "onset": 24192,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d15-4",
+            "drum": "hihat",
+            "onset": 23040,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d15-5",
+            "drum": "hihat",
+            "onset": 23232,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d15-6",
+            "drum": "hihat",
+            "onset": 23424,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d15-7",
+            "drum": "hihat",
+            "onset": 23616,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d15-8",
+            "drum": "hihat",
+            "onset": 23808,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d15-9",
+            "drum": "hihat",
+            "onset": 24000,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d15-10",
+            "drum": "hihat",
+            "onset": 24192,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d15-11",
+            "drum": "hihat",
+            "onset": 24384,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 16,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d16-0",
+            "drum": "kick",
+            "onset": 24576,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d16-1",
+            "drum": "kick",
+            "onset": 25344,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d16-2",
+            "drum": "snare",
+            "onset": 24960,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d16-3",
+            "drum": "snare",
+            "onset": 25728,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d16-4",
+            "drum": "crash",
+            "onset": 24576,
+            "duration": 96,
+            "velocity": 96
+          },
+          {
+            "id": "d16-5",
+            "drum": "hihat",
+            "onset": 24576,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d16-6",
+            "drum": "hihat",
+            "onset": 24768,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d16-7",
+            "drum": "hihat",
+            "onset": 24960,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d16-8",
+            "drum": "hihat",
+            "onset": 25152,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d16-9",
+            "drum": "hihat",
+            "onset": 25344,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d16-10",
+            "drum": "hihat",
+            "onset": 25536,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d16-11",
+            "drum": "hihat",
+            "onset": 25728,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d16-12",
+            "drum": "hihat",
+            "onset": 25920,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 17,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d17-0",
+            "drum": "kick",
+            "onset": 26112,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d17-1",
+            "drum": "kick",
+            "onset": 26880,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d17-2",
+            "drum": "snare",
+            "onset": 26496,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d17-3",
+            "drum": "snare",
+            "onset": 27264,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d17-4",
+            "drum": "hihat",
+            "onset": 26112,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d17-5",
+            "drum": "hihat",
+            "onset": 26304,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d17-6",
+            "drum": "hihat",
+            "onset": 26496,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d17-7",
+            "drum": "hihat",
+            "onset": 26688,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d17-8",
+            "drum": "hihat",
+            "onset": 26880,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d17-9",
+            "drum": "hihat",
+            "onset": 27072,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d17-10",
+            "drum": "hihat",
+            "onset": 27264,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d17-11",
+            "drum": "hihat",
+            "onset": 27456,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 18,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d18-0",
+            "drum": "kick",
+            "onset": 27648,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d18-1",
+            "drum": "kick",
+            "onset": 28416,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d18-2",
+            "drum": "snare",
+            "onset": 28032,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d18-3",
+            "drum": "snare",
+            "onset": 28800,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d18-4",
+            "drum": "hihat",
+            "onset": 27648,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d18-5",
+            "drum": "hihat",
+            "onset": 27840,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d18-6",
+            "drum": "hihat",
+            "onset": 28032,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d18-7",
+            "drum": "hihat",
+            "onset": 28224,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d18-8",
+            "drum": "hihat",
+            "onset": 28416,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d18-9",
+            "drum": "hihat",
+            "onset": 28608,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d18-10",
+            "drum": "hihat",
+            "onset": 28800,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d18-11",
+            "drum": "hihat",
+            "onset": 28992,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 19,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d19-0",
+            "drum": "kick",
+            "onset": 29184,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d19-1",
+            "drum": "kick",
+            "onset": 29952,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d19-2",
+            "drum": "snare",
+            "onset": 29568,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d19-3",
+            "drum": "snare",
+            "onset": 30336,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d19-4",
+            "drum": "hihat",
+            "onset": 29184,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d19-5",
+            "drum": "hihat",
+            "onset": 29376,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d19-6",
+            "drum": "hihat",
+            "onset": 29568,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d19-7",
+            "drum": "hihat",
+            "onset": 29760,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d19-8",
+            "drum": "hihat",
+            "onset": 29952,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d19-9",
+            "drum": "hihat",
+            "onset": 30144,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d19-10",
+            "drum": "hihat",
+            "onset": 30336,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d19-11",
+            "drum": "hihat",
+            "onset": 30528,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 20,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d20-0",
+            "drum": "kick",
+            "onset": 30720,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d20-1",
+            "drum": "kick",
+            "onset": 31488,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d20-2",
+            "drum": "snare",
+            "onset": 31104,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d20-3",
+            "drum": "snare",
+            "onset": 31872,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d20-4",
+            "drum": "hihat",
+            "onset": 30720,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d20-5",
+            "drum": "hihat",
+            "onset": 30912,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d20-6",
+            "drum": "hihat",
+            "onset": 31104,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d20-7",
+            "drum": "hihat",
+            "onset": 31296,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d20-8",
+            "drum": "hihat",
+            "onset": 31488,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d20-9",
+            "drum": "hihat",
+            "onset": 31680,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d20-10",
+            "drum": "hihat",
+            "onset": 31872,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d20-11",
+            "drum": "hihat",
+            "onset": 32064,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 21,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d21-0",
+            "drum": "kick",
+            "onset": 32256,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d21-1",
+            "drum": "kick",
+            "onset": 33024,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d21-2",
+            "drum": "snare",
+            "onset": 32640,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d21-3",
+            "drum": "snare",
+            "onset": 33408,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d21-4",
+            "drum": "hihat",
+            "onset": 32256,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d21-5",
+            "drum": "hihat",
+            "onset": 32448,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d21-6",
+            "drum": "hihat",
+            "onset": 32640,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d21-7",
+            "drum": "hihat",
+            "onset": 32832,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d21-8",
+            "drum": "hihat",
+            "onset": 33024,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d21-9",
+            "drum": "hihat",
+            "onset": 33216,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d21-10",
+            "drum": "hihat",
+            "onset": 33408,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d21-11",
+            "drum": "hihat",
+            "onset": 33600,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 22,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d22-0",
+            "drum": "kick",
+            "onset": 33792,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d22-1",
+            "drum": "kick",
+            "onset": 34560,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d22-2",
+            "drum": "snare",
+            "onset": 34176,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d22-3",
+            "drum": "snare",
+            "onset": 34944,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d22-4",
+            "drum": "hihat",
+            "onset": 33792,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d22-5",
+            "drum": "hihat",
+            "onset": 33984,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d22-6",
+            "drum": "hihat",
+            "onset": 34176,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d22-7",
+            "drum": "hihat",
+            "onset": 34368,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d22-8",
+            "drum": "hihat",
+            "onset": 34560,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d22-9",
+            "drum": "hihat",
+            "onset": 34752,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d22-10",
+            "drum": "hihat",
+            "onset": 34944,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d22-11",
+            "drum": "hihat",
+            "onset": 35136,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 23,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d23-0",
+            "drum": "kick",
+            "onset": 35328,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d23-1",
+            "drum": "kick",
+            "onset": 36096,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d23-2",
+            "drum": "snare",
+            "onset": 35712,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d23-3",
+            "drum": "snare",
+            "onset": 36480,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d23-4",
+            "drum": "hihat",
+            "onset": 35328,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d23-5",
+            "drum": "hihat",
+            "onset": 35520,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d23-6",
+            "drum": "hihat",
+            "onset": 35712,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d23-7",
+            "drum": "hihat",
+            "onset": 35904,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d23-8",
+            "drum": "hihat",
+            "onset": 36096,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d23-9",
+            "drum": "hihat",
+            "onset": 36288,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d23-10",
+            "drum": "hihat",
+            "onset": 36480,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d23-11",
+            "drum": "hihat",
+            "onset": 36672,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 24,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d24-0",
+            "drum": "kick",
+            "onset": 36864,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d24-1",
+            "drum": "kick",
+            "onset": 37632,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d24-2",
+            "drum": "snare",
+            "onset": 37248,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d24-3",
+            "drum": "snare",
+            "onset": 38016,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d24-4",
+            "drum": "crash",
+            "onset": 36864,
+            "duration": 96,
+            "velocity": 96
+          },
+          {
+            "id": "d24-5",
+            "drum": "hihat",
+            "onset": 36864,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d24-6",
+            "drum": "hihat",
+            "onset": 37056,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d24-7",
+            "drum": "hihat",
+            "onset": 37248,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d24-8",
+            "drum": "hihat",
+            "onset": 37440,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d24-9",
+            "drum": "hihat",
+            "onset": 37632,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d24-10",
+            "drum": "hihat",
+            "onset": 37824,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d24-11",
+            "drum": "hihat",
+            "onset": 38016,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d24-12",
+            "drum": "hihat",
+            "onset": 38208,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 25,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d25-0",
+            "drum": "kick",
+            "onset": 38400,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d25-1",
+            "drum": "kick",
+            "onset": 39168,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d25-2",
+            "drum": "snare",
+            "onset": 38784,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d25-3",
+            "drum": "snare",
+            "onset": 39552,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d25-4",
+            "drum": "hihat",
+            "onset": 38400,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d25-5",
+            "drum": "hihat",
+            "onset": 38592,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d25-6",
+            "drum": "hihat",
+            "onset": 38784,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d25-7",
+            "drum": "hihat",
+            "onset": 38976,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d25-8",
+            "drum": "hihat",
+            "onset": 39168,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d25-9",
+            "drum": "hihat",
+            "onset": 39360,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d25-10",
+            "drum": "hihat",
+            "onset": 39552,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d25-11",
+            "drum": "hihat",
+            "onset": 39744,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 26,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d26-0",
+            "drum": "kick",
+            "onset": 39936,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d26-1",
+            "drum": "kick",
+            "onset": 40704,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d26-2",
+            "drum": "snare",
+            "onset": 40320,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d26-3",
+            "drum": "snare",
+            "onset": 41088,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d26-4",
+            "drum": "hihat",
+            "onset": 39936,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d26-5",
+            "drum": "hihat",
+            "onset": 40128,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d26-6",
+            "drum": "hihat",
+            "onset": 40320,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d26-7",
+            "drum": "hihat",
+            "onset": 40512,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d26-8",
+            "drum": "hihat",
+            "onset": 40704,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d26-9",
+            "drum": "hihat",
+            "onset": 40896,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d26-10",
+            "drum": "hihat",
+            "onset": 41088,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d26-11",
+            "drum": "hihat",
+            "onset": 41280,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 27,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d27-0",
+            "drum": "kick",
+            "onset": 41472,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d27-1",
+            "drum": "kick",
+            "onset": 42240,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d27-2",
+            "drum": "snare",
+            "onset": 41856,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d27-3",
+            "drum": "snare",
+            "onset": 42624,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d27-4",
+            "drum": "hihat",
+            "onset": 41472,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d27-5",
+            "drum": "hihat",
+            "onset": 41664,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d27-6",
+            "drum": "hihat",
+            "onset": 41856,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d27-7",
+            "drum": "hihat",
+            "onset": 42048,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d27-8",
+            "drum": "hihat",
+            "onset": 42240,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d27-9",
+            "drum": "hihat",
+            "onset": 42432,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d27-10",
+            "drum": "hihat",
+            "onset": 42624,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d27-11",
+            "drum": "hihat",
+            "onset": 42816,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 28,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d28-0",
+            "drum": "kick",
+            "onset": 43008,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d28-1",
+            "drum": "kick",
+            "onset": 43776,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d28-2",
+            "drum": "snare",
+            "onset": 43392,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d28-3",
+            "drum": "snare",
+            "onset": 44160,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d28-4",
+            "drum": "hihat",
+            "onset": 43008,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d28-5",
+            "drum": "hihat",
+            "onset": 43200,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d28-6",
+            "drum": "hihat",
+            "onset": 43392,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d28-7",
+            "drum": "hihat",
+            "onset": 43584,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d28-8",
+            "drum": "hihat",
+            "onset": 43776,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d28-9",
+            "drum": "hihat",
+            "onset": 43968,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d28-10",
+            "drum": "hihat",
+            "onset": 44160,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d28-11",
+            "drum": "hihat",
+            "onset": 44352,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 29,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d29-0",
+            "drum": "kick",
+            "onset": 44544,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d29-1",
+            "drum": "kick",
+            "onset": 45312,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d29-2",
+            "drum": "snare",
+            "onset": 44928,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d29-3",
+            "drum": "snare",
+            "onset": 45696,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d29-4",
+            "drum": "hihat",
+            "onset": 44544,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d29-5",
+            "drum": "hihat",
+            "onset": 44736,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d29-6",
+            "drum": "hihat",
+            "onset": 44928,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d29-7",
+            "drum": "hihat",
+            "onset": 45120,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d29-8",
+            "drum": "hihat",
+            "onset": 45312,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d29-9",
+            "drum": "hihat",
+            "onset": 45504,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d29-10",
+            "drum": "hihat",
+            "onset": 45696,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d29-11",
+            "drum": "hihat",
+            "onset": 45888,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 30,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d30-0",
+            "drum": "kick",
+            "onset": 46080,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d30-1",
+            "drum": "kick",
+            "onset": 46848,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d30-2",
+            "drum": "snare",
+            "onset": 46464,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d30-3",
+            "drum": "snare",
+            "onset": 47232,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d30-4",
+            "drum": "hihat",
+            "onset": 46080,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d30-5",
+            "drum": "hihat",
+            "onset": 46272,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d30-6",
+            "drum": "hihat",
+            "onset": 46464,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d30-7",
+            "drum": "hihat",
+            "onset": 46656,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d30-8",
+            "drum": "hihat",
+            "onset": 46848,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d30-9",
+            "drum": "hihat",
+            "onset": 47040,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d30-10",
+            "drum": "hihat",
+            "onset": 47232,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d30-11",
+            "drum": "hihat",
+            "onset": 47424,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 31,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d31-0",
+            "drum": "kick",
+            "onset": 47616,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d31-1",
+            "drum": "kick",
+            "onset": 48384,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d31-2",
+            "drum": "snare",
+            "onset": 48000,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d31-3",
+            "drum": "snare",
+            "onset": 48768,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d31-4",
+            "drum": "hihat",
+            "onset": 47616,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d31-5",
+            "drum": "hihat",
+            "onset": 47808,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d31-6",
+            "drum": "hihat",
+            "onset": 48000,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d31-7",
+            "drum": "hihat",
+            "onset": 48192,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d31-8",
+            "drum": "hihat",
+            "onset": 48384,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d31-9",
+            "drum": "hihat",
+            "onset": 48576,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d31-10",
+            "drum": "hihat",
+            "onset": 48768,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d31-11",
+            "drum": "hihat",
+            "onset": 48960,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 32,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d32-0",
+            "drum": "kick",
+            "onset": 49152,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d32-1",
+            "drum": "kick",
+            "onset": 49920,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d32-2",
+            "drum": "snare",
+            "onset": 49536,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d32-3",
+            "drum": "snare",
+            "onset": 50304,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d32-4",
+            "drum": "hihat",
+            "onset": 49152,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d32-5",
+            "drum": "hihat",
+            "onset": 49344,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d32-6",
+            "drum": "hihat",
+            "onset": 49536,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d32-7",
+            "drum": "hihat",
+            "onset": 49728,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d32-8",
+            "drum": "hihat",
+            "onset": 49920,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d32-9",
+            "drum": "hihat",
+            "onset": 50112,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d32-10",
+            "drum": "hihat",
+            "onset": 50304,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d32-11",
+            "drum": "hihat",
+            "onset": 50496,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 33,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d33-0",
+            "drum": "kick",
+            "onset": 50688,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d33-1",
+            "drum": "kick",
+            "onset": 51456,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d33-2",
+            "drum": "snare",
+            "onset": 51072,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d33-3",
+            "drum": "snare",
+            "onset": 51840,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d33-4",
+            "drum": "hihat",
+            "onset": 50688,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d33-5",
+            "drum": "hihat",
+            "onset": 50880,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d33-6",
+            "drum": "hihat",
+            "onset": 51072,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d33-7",
+            "drum": "hihat",
+            "onset": 51264,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d33-8",
+            "drum": "hihat",
+            "onset": 51456,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d33-9",
+            "drum": "hihat",
+            "onset": 51648,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d33-10",
+            "drum": "hihat",
+            "onset": 51840,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d33-11",
+            "drum": "hihat",
+            "onset": 52032,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 34,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d34-0",
+            "drum": "kick",
+            "onset": 52224,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d34-1",
+            "drum": "kick",
+            "onset": 52992,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d34-2",
+            "drum": "snare",
+            "onset": 52608,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d34-3",
+            "drum": "snare",
+            "onset": 53376,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d34-4",
+            "drum": "hihat",
+            "onset": 52224,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d34-5",
+            "drum": "hihat",
+            "onset": 52416,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d34-6",
+            "drum": "hihat",
+            "onset": 52608,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d34-7",
+            "drum": "hihat",
+            "onset": 52800,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d34-8",
+            "drum": "hihat",
+            "onset": 52992,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d34-9",
+            "drum": "hihat",
+            "onset": 53184,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d34-10",
+            "drum": "hihat",
+            "onset": 53376,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d34-11",
+            "drum": "hihat",
+            "onset": 53568,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 35,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d35-0",
+            "drum": "kick",
+            "onset": 53760,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d35-1",
+            "drum": "kick",
+            "onset": 54528,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d35-2",
+            "drum": "snare",
+            "onset": 54144,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d35-3",
+            "drum": "snare",
+            "onset": 54912,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d35-4",
+            "drum": "hihat",
+            "onset": 53760,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d35-5",
+            "drum": "hihat",
+            "onset": 53952,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d35-6",
+            "drum": "hihat",
+            "onset": 54144,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d35-7",
+            "drum": "hihat",
+            "onset": 54336,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d35-8",
+            "drum": "hihat",
+            "onset": 54528,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d35-9",
+            "drum": "hihat",
+            "onset": 54720,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d35-10",
+            "drum": "hihat",
+            "onset": 54912,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d35-11",
+            "drum": "hihat",
+            "onset": 55104,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 36,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d36-0",
+            "drum": "kick",
+            "onset": 55296,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d36-1",
+            "drum": "kick",
+            "onset": 56064,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d36-2",
+            "drum": "snare",
+            "onset": 55680,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d36-3",
+            "drum": "snare",
+            "onset": 56448,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d36-4",
+            "drum": "hihat",
+            "onset": 55296,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d36-5",
+            "drum": "hihat",
+            "onset": 55488,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d36-6",
+            "drum": "hihat",
+            "onset": 55680,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d36-7",
+            "drum": "hihat",
+            "onset": 55872,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d36-8",
+            "drum": "hihat",
+            "onset": 56064,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d36-9",
+            "drum": "hihat",
+            "onset": 56256,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d36-10",
+            "drum": "hihat",
+            "onset": 56448,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d36-11",
+            "drum": "hihat",
+            "onset": 56640,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 37,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d37-0",
+            "drum": "kick",
+            "onset": 56832,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d37-1",
+            "drum": "kick",
+            "onset": 57600,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d37-2",
+            "drum": "snare",
+            "onset": 57216,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d37-3",
+            "drum": "snare",
+            "onset": 57984,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d37-4",
+            "drum": "hihat",
+            "onset": 56832,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d37-5",
+            "drum": "hihat",
+            "onset": 57024,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d37-6",
+            "drum": "hihat",
+            "onset": 57216,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d37-7",
+            "drum": "hihat",
+            "onset": 57408,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d37-8",
+            "drum": "hihat",
+            "onset": 57600,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d37-9",
+            "drum": "hihat",
+            "onset": 57792,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d37-10",
+            "drum": "hihat",
+            "onset": 57984,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d37-11",
+            "drum": "hihat",
+            "onset": 58176,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 38,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d38-0",
+            "drum": "kick",
+            "onset": 58368,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d38-1",
+            "drum": "kick",
+            "onset": 59136,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d38-2",
+            "drum": "snare",
+            "onset": 58752,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d38-3",
+            "drum": "snare",
+            "onset": 59520,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d38-4",
+            "drum": "hihat",
+            "onset": 58368,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d38-5",
+            "drum": "hihat",
+            "onset": 58560,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d38-6",
+            "drum": "hihat",
+            "onset": 58752,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d38-7",
+            "drum": "hihat",
+            "onset": 58944,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d38-8",
+            "drum": "hihat",
+            "onset": 59136,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d38-9",
+            "drum": "hihat",
+            "onset": 59328,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d38-10",
+            "drum": "hihat",
+            "onset": 59520,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d38-11",
+            "drum": "hihat",
+            "onset": 59712,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 39,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d39-0",
+            "drum": "kick",
+            "onset": 59904,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d39-1",
+            "drum": "kick",
+            "onset": 60672,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d39-2",
+            "drum": "snare",
+            "onset": 60288,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d39-3",
+            "drum": "snare",
+            "onset": 61056,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d39-4",
+            "drum": "hihat",
+            "onset": 59904,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d39-5",
+            "drum": "hihat",
+            "onset": 60096,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d39-6",
+            "drum": "hihat",
+            "onset": 60288,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d39-7",
+            "drum": "hihat",
+            "onset": 60480,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d39-8",
+            "drum": "hihat",
+            "onset": 60672,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d39-9",
+            "drum": "hihat",
+            "onset": 60864,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d39-10",
+            "drum": "hihat",
+            "onset": 61056,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d39-11",
+            "drum": "hihat",
+            "onset": 61248,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 40,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d40-0",
+            "drum": "kick",
+            "onset": 61440,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d40-1",
+            "drum": "kick",
+            "onset": 62208,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d40-2",
+            "drum": "snare",
+            "onset": 61824,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d40-3",
+            "drum": "snare",
+            "onset": 62592,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d40-4",
+            "drum": "crash",
+            "onset": 61440,
+            "duration": 96,
+            "velocity": 96
+          },
+          {
+            "id": "d40-5",
+            "drum": "hihat",
+            "onset": 61440,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d40-6",
+            "drum": "hihat",
+            "onset": 61632,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d40-7",
+            "drum": "hihat",
+            "onset": 61824,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d40-8",
+            "drum": "hihat",
+            "onset": 62016,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d40-9",
+            "drum": "hihat",
+            "onset": 62208,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d40-10",
+            "drum": "hihat",
+            "onset": 62400,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d40-11",
+            "drum": "hihat",
+            "onset": 62592,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d40-12",
+            "drum": "hihat",
+            "onset": 62784,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 41,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d41-0",
+            "drum": "kick",
+            "onset": 62976,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d41-1",
+            "drum": "kick",
+            "onset": 63744,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d41-2",
+            "drum": "snare",
+            "onset": 63360,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d41-3",
+            "drum": "snare",
+            "onset": 64128,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d41-4",
+            "drum": "hihat",
+            "onset": 62976,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d41-5",
+            "drum": "hihat",
+            "onset": 63168,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d41-6",
+            "drum": "hihat",
+            "onset": 63360,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d41-7",
+            "drum": "hihat",
+            "onset": 63552,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d41-8",
+            "drum": "hihat",
+            "onset": 63744,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d41-9",
+            "drum": "hihat",
+            "onset": 63936,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d41-10",
+            "drum": "hihat",
+            "onset": 64128,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d41-11",
+            "drum": "hihat",
+            "onset": 64320,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 42,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d42-0",
+            "drum": "kick",
+            "onset": 64512,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d42-1",
+            "drum": "kick",
+            "onset": 65280,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d42-2",
+            "drum": "snare",
+            "onset": 64896,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d42-3",
+            "drum": "snare",
+            "onset": 65664,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d42-4",
+            "drum": "hihat",
+            "onset": 64512,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d42-5",
+            "drum": "hihat",
+            "onset": 64704,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d42-6",
+            "drum": "hihat",
+            "onset": 64896,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d42-7",
+            "drum": "hihat",
+            "onset": 65088,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d42-8",
+            "drum": "hihat",
+            "onset": 65280,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d42-9",
+            "drum": "hihat",
+            "onset": 65472,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d42-10",
+            "drum": "hihat",
+            "onset": 65664,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d42-11",
+            "drum": "hihat",
+            "onset": 65856,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 43,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d43-0",
+            "drum": "kick",
+            "onset": 66048,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d43-1",
+            "drum": "kick",
+            "onset": 66816,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d43-2",
+            "drum": "snare",
+            "onset": 66432,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d43-3",
+            "drum": "snare",
+            "onset": 67200,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d43-4",
+            "drum": "hihat",
+            "onset": 66048,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d43-5",
+            "drum": "hihat",
+            "onset": 66240,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d43-6",
+            "drum": "hihat",
+            "onset": 66432,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d43-7",
+            "drum": "hihat",
+            "onset": 66624,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d43-8",
+            "drum": "hihat",
+            "onset": 66816,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d43-9",
+            "drum": "hihat",
+            "onset": 67008,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d43-10",
+            "drum": "hihat",
+            "onset": 67200,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d43-11",
+            "drum": "hihat",
+            "onset": 67392,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 44,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d44-0",
+            "drum": "kick",
+            "onset": 67584,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d44-1",
+            "drum": "kick",
+            "onset": 68352,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d44-2",
+            "drum": "snare",
+            "onset": 67968,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d44-3",
+            "drum": "snare",
+            "onset": 68736,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d44-4",
+            "drum": "hihat",
+            "onset": 67584,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d44-5",
+            "drum": "hihat",
+            "onset": 67776,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d44-6",
+            "drum": "hihat",
+            "onset": 67968,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d44-7",
+            "drum": "hihat",
+            "onset": 68160,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d44-8",
+            "drum": "hihat",
+            "onset": 68352,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d44-9",
+            "drum": "hihat",
+            "onset": 68544,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d44-10",
+            "drum": "hihat",
+            "onset": 68736,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d44-11",
+            "drum": "hihat",
+            "onset": 68928,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 45,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d45-0",
+            "drum": "kick",
+            "onset": 69120,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d45-1",
+            "drum": "kick",
+            "onset": 69888,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d45-2",
+            "drum": "snare",
+            "onset": 69504,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d45-3",
+            "drum": "snare",
+            "onset": 70272,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d45-4",
+            "drum": "hihat",
+            "onset": 69120,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d45-5",
+            "drum": "hihat",
+            "onset": 69312,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d45-6",
+            "drum": "hihat",
+            "onset": 69504,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d45-7",
+            "drum": "hihat",
+            "onset": 69696,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d45-8",
+            "drum": "hihat",
+            "onset": 69888,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d45-9",
+            "drum": "hihat",
+            "onset": 70080,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d45-10",
+            "drum": "hihat",
+            "onset": 70272,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d45-11",
+            "drum": "hihat",
+            "onset": 70464,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 46,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d46-0",
+            "drum": "kick",
+            "onset": 70656,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d46-1",
+            "drum": "kick",
+            "onset": 71424,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d46-2",
+            "drum": "snare",
+            "onset": 71040,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d46-3",
+            "drum": "snare",
+            "onset": 71808,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d46-4",
+            "drum": "hihat",
+            "onset": 70656,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d46-5",
+            "drum": "hihat",
+            "onset": 70848,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d46-6",
+            "drum": "hihat",
+            "onset": 71040,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d46-7",
+            "drum": "hihat",
+            "onset": 71232,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d46-8",
+            "drum": "hihat",
+            "onset": 71424,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d46-9",
+            "drum": "hihat",
+            "onset": 71616,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d46-10",
+            "drum": "hihat",
+            "onset": 71808,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d46-11",
+            "drum": "hihat",
+            "onset": 72000,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 47,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d47-0",
+            "drum": "kick",
+            "onset": 72192,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d47-1",
+            "drum": "kick",
+            "onset": 72960,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d47-2",
+            "drum": "snare",
+            "onset": 72576,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d47-3",
+            "drum": "snare",
+            "onset": 73344,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d47-4",
+            "drum": "hihat",
+            "onset": 72192,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d47-5",
+            "drum": "hihat",
+            "onset": 72384,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d47-6",
+            "drum": "hihat",
+            "onset": 72576,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d47-7",
+            "drum": "hihat",
+            "onset": 72768,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d47-8",
+            "drum": "hihat",
+            "onset": 72960,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d47-9",
+            "drum": "hihat",
+            "onset": 73152,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d47-10",
+            "drum": "hihat",
+            "onset": 73344,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d47-11",
+            "drum": "hihat",
+            "onset": 73536,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 48,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d48-0",
+            "drum": "kick",
+            "onset": 73728,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d48-1",
+            "drum": "kick",
+            "onset": 74496,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d48-2",
+            "drum": "snare",
+            "onset": 74112,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d48-3",
+            "drum": "snare",
+            "onset": 74880,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d48-4",
+            "drum": "crash",
+            "onset": 73728,
+            "duration": 96,
+            "velocity": 96
+          },
+          {
+            "id": "d48-5",
+            "drum": "ride",
+            "onset": 73728,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d48-6",
+            "drum": "ride",
+            "onset": 73920,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d48-7",
+            "drum": "ride",
+            "onset": 74112,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d48-8",
+            "drum": "ride",
+            "onset": 74304,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d48-9",
+            "drum": "ride",
+            "onset": 74496,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d48-10",
+            "drum": "ride",
+            "onset": 74688,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d48-11",
+            "drum": "ride",
+            "onset": 74880,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d48-12",
+            "drum": "ride",
+            "onset": 75072,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 49,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d49-0",
+            "drum": "kick",
+            "onset": 75264,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d49-1",
+            "drum": "kick",
+            "onset": 76032,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d49-2",
+            "drum": "snare",
+            "onset": 75648,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d49-3",
+            "drum": "snare",
+            "onset": 76416,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d49-4",
+            "drum": "ride",
+            "onset": 75264,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d49-5",
+            "drum": "ride",
+            "onset": 75456,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d49-6",
+            "drum": "ride",
+            "onset": 75648,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d49-7",
+            "drum": "ride",
+            "onset": 75840,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d49-8",
+            "drum": "ride",
+            "onset": 76032,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d49-9",
+            "drum": "ride",
+            "onset": 76224,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d49-10",
+            "drum": "ride",
+            "onset": 76416,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d49-11",
+            "drum": "ride",
+            "onset": 76608,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 50,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d50-0",
+            "drum": "kick",
+            "onset": 76800,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d50-1",
+            "drum": "kick",
+            "onset": 77568,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d50-2",
+            "drum": "snare",
+            "onset": 77184,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d50-3",
+            "drum": "snare",
+            "onset": 77952,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d50-4",
+            "drum": "ride",
+            "onset": 76800,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d50-5",
+            "drum": "ride",
+            "onset": 76992,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d50-6",
+            "drum": "ride",
+            "onset": 77184,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d50-7",
+            "drum": "ride",
+            "onset": 77376,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d50-8",
+            "drum": "ride",
+            "onset": 77568,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d50-9",
+            "drum": "ride",
+            "onset": 77760,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d50-10",
+            "drum": "ride",
+            "onset": 77952,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d50-11",
+            "drum": "ride",
+            "onset": 78144,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 51,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d51-0",
+            "drum": "kick",
+            "onset": 78336,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d51-1",
+            "drum": "kick",
+            "onset": 79104,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d51-2",
+            "drum": "snare",
+            "onset": 78720,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d51-3",
+            "drum": "snare",
+            "onset": 79488,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d51-4",
+            "drum": "ride",
+            "onset": 78336,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d51-5",
+            "drum": "ride",
+            "onset": 78528,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d51-6",
+            "drum": "ride",
+            "onset": 78720,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d51-7",
+            "drum": "ride",
+            "onset": 78912,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d51-8",
+            "drum": "ride",
+            "onset": 79104,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d51-9",
+            "drum": "ride",
+            "onset": 79296,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d51-10",
+            "drum": "ride",
+            "onset": 79488,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d51-11",
+            "drum": "ride",
+            "onset": 79680,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 52,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d52-0",
+            "drum": "kick",
+            "onset": 79872,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d52-1",
+            "drum": "kick",
+            "onset": 80640,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d52-2",
+            "drum": "snare",
+            "onset": 80256,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d52-3",
+            "drum": "snare",
+            "onset": 81024,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d52-4",
+            "drum": "ride",
+            "onset": 79872,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d52-5",
+            "drum": "ride",
+            "onset": 80064,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d52-6",
+            "drum": "ride",
+            "onset": 80256,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d52-7",
+            "drum": "ride",
+            "onset": 80448,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d52-8",
+            "drum": "ride",
+            "onset": 80640,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d52-9",
+            "drum": "ride",
+            "onset": 80832,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d52-10",
+            "drum": "ride",
+            "onset": 81024,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d52-11",
+            "drum": "ride",
+            "onset": 81216,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 53,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d53-0",
+            "drum": "kick",
+            "onset": 81408,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d53-1",
+            "drum": "kick",
+            "onset": 82176,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d53-2",
+            "drum": "snare",
+            "onset": 81792,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d53-3",
+            "drum": "snare",
+            "onset": 82560,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d53-4",
+            "drum": "ride",
+            "onset": 81408,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d53-5",
+            "drum": "ride",
+            "onset": 81600,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d53-6",
+            "drum": "ride",
+            "onset": 81792,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d53-7",
+            "drum": "ride",
+            "onset": 81984,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d53-8",
+            "drum": "ride",
+            "onset": 82176,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d53-9",
+            "drum": "ride",
+            "onset": 82368,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d53-10",
+            "drum": "ride",
+            "onset": 82560,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d53-11",
+            "drum": "ride",
+            "onset": 82752,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 54,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d54-0",
+            "drum": "kick",
+            "onset": 82944,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d54-1",
+            "drum": "kick",
+            "onset": 83712,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d54-2",
+            "drum": "snare",
+            "onset": 83328,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d54-3",
+            "drum": "snare",
+            "onset": 84096,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d54-4",
+            "drum": "ride",
+            "onset": 82944,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d54-5",
+            "drum": "ride",
+            "onset": 83136,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d54-6",
+            "drum": "ride",
+            "onset": 83328,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d54-7",
+            "drum": "ride",
+            "onset": 83520,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d54-8",
+            "drum": "ride",
+            "onset": 83712,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d54-9",
+            "drum": "ride",
+            "onset": 83904,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d54-10",
+            "drum": "ride",
+            "onset": 84096,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d54-11",
+            "drum": "ride",
+            "onset": 84288,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 55,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d55-0",
+            "drum": "kick",
+            "onset": 84480,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d55-1",
+            "drum": "kick",
+            "onset": 85248,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d55-2",
+            "drum": "snare",
+            "onset": 84864,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d55-3",
+            "drum": "snare",
+            "onset": 85632,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d55-4",
+            "drum": "ride",
+            "onset": 84480,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d55-5",
+            "drum": "ride",
+            "onset": 84672,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d55-6",
+            "drum": "ride",
+            "onset": 84864,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d55-7",
+            "drum": "ride",
+            "onset": 85056,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d55-8",
+            "drum": "ride",
+            "onset": 85248,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d55-9",
+            "drum": "ride",
+            "onset": 85440,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d55-10",
+            "drum": "ride",
+            "onset": 85632,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d55-11",
+            "drum": "ride",
+            "onset": 85824,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 56,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d56-0",
+            "drum": "kick",
+            "onset": 86016,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d56-1",
+            "drum": "kick",
+            "onset": 86784,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d56-2",
+            "drum": "snare",
+            "onset": 86400,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d56-3",
+            "drum": "snare",
+            "onset": 87168,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d56-4",
+            "drum": "crash",
+            "onset": 86016,
+            "duration": 96,
+            "velocity": 96
+          },
+          {
+            "id": "d56-5",
+            "drum": "hihat",
+            "onset": 86016,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d56-6",
+            "drum": "hihat",
+            "onset": 86208,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d56-7",
+            "drum": "hihat",
+            "onset": 86400,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d56-8",
+            "drum": "hihat",
+            "onset": 86592,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d56-9",
+            "drum": "hihat",
+            "onset": 86784,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d56-10",
+            "drum": "hihat",
+            "onset": 86976,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d56-11",
+            "drum": "hihat",
+            "onset": 87168,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d56-12",
+            "drum": "hihat",
+            "onset": 87360,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 57,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d57-0",
+            "drum": "kick",
+            "onset": 87552,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d57-1",
+            "drum": "kick",
+            "onset": 88320,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d57-2",
+            "drum": "snare",
+            "onset": 87936,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d57-3",
+            "drum": "snare",
+            "onset": 88704,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d57-4",
+            "drum": "hihat",
+            "onset": 87552,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d57-5",
+            "drum": "hihat",
+            "onset": 87744,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d57-6",
+            "drum": "hihat",
+            "onset": 87936,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d57-7",
+            "drum": "hihat",
+            "onset": 88128,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d57-8",
+            "drum": "hihat",
+            "onset": 88320,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d57-9",
+            "drum": "hihat",
+            "onset": 88512,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d57-10",
+            "drum": "hihat",
+            "onset": 88704,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d57-11",
+            "drum": "hihat",
+            "onset": 88896,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 58,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d58-0",
+            "drum": "kick",
+            "onset": 89088,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d58-1",
+            "drum": "kick",
+            "onset": 89856,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d58-2",
+            "drum": "snare",
+            "onset": 89472,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d58-3",
+            "drum": "snare",
+            "onset": 90240,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d58-4",
+            "drum": "hihat",
+            "onset": 89088,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d58-5",
+            "drum": "hihat",
+            "onset": 89280,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d58-6",
+            "drum": "hihat",
+            "onset": 89472,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d58-7",
+            "drum": "hihat",
+            "onset": 89664,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d58-8",
+            "drum": "hihat",
+            "onset": 89856,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d58-9",
+            "drum": "hihat",
+            "onset": 90048,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d58-10",
+            "drum": "hihat",
+            "onset": 90240,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d58-11",
+            "drum": "hihat",
+            "onset": 90432,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 59,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d59-0",
+            "drum": "kick",
+            "onset": 90624,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d59-1",
+            "drum": "kick",
+            "onset": 91392,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d59-2",
+            "drum": "snare",
+            "onset": 91008,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d59-3",
+            "drum": "snare",
+            "onset": 91776,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d59-4",
+            "drum": "hihat",
+            "onset": 90624,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d59-5",
+            "drum": "hihat",
+            "onset": 90816,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d59-6",
+            "drum": "hihat",
+            "onset": 91008,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d59-7",
+            "drum": "hihat",
+            "onset": 91200,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d59-8",
+            "drum": "hihat",
+            "onset": 91392,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d59-9",
+            "drum": "hihat",
+            "onset": 91584,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d59-10",
+            "drum": "hihat",
+            "onset": 91776,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d59-11",
+            "drum": "hihat",
+            "onset": 91968,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 60,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d60-0",
+            "drum": "kick",
+            "onset": 92160,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d60-1",
+            "drum": "kick",
+            "onset": 92928,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d60-2",
+            "drum": "snare",
+            "onset": 92544,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d60-3",
+            "drum": "snare",
+            "onset": 93312,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d60-4",
+            "drum": "hihat",
+            "onset": 92160,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d60-5",
+            "drum": "hihat",
+            "onset": 92352,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d60-6",
+            "drum": "hihat",
+            "onset": 92544,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d60-7",
+            "drum": "hihat",
+            "onset": 92736,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d60-8",
+            "drum": "hihat",
+            "onset": 92928,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d60-9",
+            "drum": "hihat",
+            "onset": 93120,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d60-10",
+            "drum": "hihat",
+            "onset": 93312,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d60-11",
+            "drum": "hihat",
+            "onset": 93504,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 61,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d61-0",
+            "drum": "kick",
+            "onset": 93696,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d61-1",
+            "drum": "kick",
+            "onset": 94464,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d61-2",
+            "drum": "snare",
+            "onset": 94080,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d61-3",
+            "drum": "snare",
+            "onset": 94848,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d61-4",
+            "drum": "hihat",
+            "onset": 93696,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d61-5",
+            "drum": "hihat",
+            "onset": 93888,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d61-6",
+            "drum": "hihat",
+            "onset": 94080,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d61-7",
+            "drum": "hihat",
+            "onset": 94272,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d61-8",
+            "drum": "hihat",
+            "onset": 94464,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d61-9",
+            "drum": "hihat",
+            "onset": 94656,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d61-10",
+            "drum": "hihat",
+            "onset": 94848,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d61-11",
+            "drum": "hihat",
+            "onset": 95040,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 62,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d62-0",
+            "drum": "kick",
+            "onset": 95232,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d62-1",
+            "drum": "kick",
+            "onset": 96000,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d62-2",
+            "drum": "snare",
+            "onset": 95616,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d62-3",
+            "drum": "snare",
+            "onset": 96384,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d62-4",
+            "drum": "hihat",
+            "onset": 95232,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d62-5",
+            "drum": "hihat",
+            "onset": 95424,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d62-6",
+            "drum": "hihat",
+            "onset": 95616,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d62-7",
+            "drum": "hihat",
+            "onset": 95808,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d62-8",
+            "drum": "hihat",
+            "onset": 96000,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d62-9",
+            "drum": "hihat",
+            "onset": 96192,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d62-10",
+            "drum": "hihat",
+            "onset": 96384,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d62-11",
+            "drum": "hihat",
+            "onset": 96576,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      },
+      {
+        "index": 63,
+        "timeSignature": {
+          "num": 4,
+          "den": 4
+        },
+        "lengthTicks": 1536,
+        "notes": [
+          {
+            "id": "d63-0",
+            "drum": "kick",
+            "onset": 96768,
+            "duration": 96,
+            "velocity": 112
+          },
+          {
+            "id": "d63-1",
+            "drum": "kick",
+            "onset": 97536,
+            "duration": 96,
+            "velocity": 108
+          },
+          {
+            "id": "d63-2",
+            "drum": "snare",
+            "onset": 97152,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d63-3",
+            "drum": "snare",
+            "onset": 97920,
+            "duration": 96,
+            "velocity": 104
+          },
+          {
+            "id": "d63-4",
+            "drum": "hihat",
+            "onset": 96768,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d63-5",
+            "drum": "hihat",
+            "onset": 96960,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d63-6",
+            "drum": "hihat",
+            "onset": 97152,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d63-7",
+            "drum": "hihat",
+            "onset": 97344,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d63-8",
+            "drum": "hihat",
+            "onset": 97536,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d63-9",
+            "drum": "hihat",
+            "onset": 97728,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d63-10",
+            "drum": "hihat",
+            "onset": 97920,
+            "duration": 96,
+            "velocity": 72
+          },
+          {
+            "id": "d63-11",
+            "drum": "hihat",
+            "onset": 98112,
+            "duration": 96,
+            "velocity": 72
+          }
+        ]
+      }
+    ],
+    "subtitle": "トゲナシトゲアリ · 命运之花 · 完整架子鼓分谱"
+  }
+}

@@ -81,18 +81,20 @@
  * 打击谱位置 / 小节对齐）全在 band + render 层，页面不重复判断。
  */
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { DRUM_MIDI, type DrumKind } from '@/composables/drum/drumModel';
 import { playBand } from '@/composables/audio/bandPlayback';
 import { playDrumHit, playNote, stop as stopPreviewTone } from '@/composables/audio/useTonePreview';
 import { buildBandScore } from '@/composables/band/bandScore';
 import { editorNotesToScore } from '@/composables/editorScoreBridge';
-import { parseScoreFile } from '@/composables/scoreFile';
+import { isScoreFilePath, parseScoreFile } from '@/composables/scoreFile';
 import type { BandScore, BandShowMode } from '@/composables/scoreModel';
 
 definePageMeta({ keepalive: true });
 
 const { t } = useI18n();
+const route = useRoute();
 
 /** 每页系统数：四件乐器共 5 行谱表，2 系统一页刚好占满常见桌面高度。 */
 const SYSTEMS_PER_PAGE = 2;
@@ -118,10 +120,27 @@ async function readDemo(path: string) {
   return parsed.file;
 }
 
-/** 聚合四件乐器的内置示范谱。任一读失败都保持 failed，页面不白屏。 */
+/** 读取谱库里的整队谱文件；kind 不对就当失败，不静默拼半份。 */
+async function readBandFile(path: string): Promise<BandScore> {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(`HTTP ${response.status} for ${path}`);
+  const parsed = parseScoreFile(await response.text());
+  if (!parsed.ok) throw new Error(`${path}: ${parsed.error}`);
+  if (parsed.file.kind !== 'band') throw new Error(`${path}: kind mismatch`);
+  return parsed.file.band;
+}
+
+/** 聚合四件乐器的内置示范谱；`?file=` 存在时直接读谱库里的整队谱。 */
 async function loadBand(): Promise<void> {
   status.value = 'loading';
   try {
+    const bandPath = route.query.file;
+    if (isScoreFilePath(bandPath)) {
+      bandScore.value = await readBandFile(bandPath);
+      fromSystem.value = 0;
+      status.value = 'ready';
+      return;
+    }
     const [pianoFile, guitarFile, bassFile, drumFile] = await Promise.all([
       readDemo('/scores/sample-melody.anon.json'),
       readDemo('/scores/hope-flower-guitar.anon.json'),

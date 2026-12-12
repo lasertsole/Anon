@@ -365,7 +365,7 @@ describe('内置谱文件（真实落盘）', () => {
     for (const entry of parsed.files) {
       assert.ok(entry.id.length > 0);
       assert.ok(entry.title.length > 0);
-      assert.ok(['editor', 'concert', 'tab', 'drum'].includes(entry.kind));
+      assert.ok(['editor', 'concert', 'tab', 'drum', 'band'].includes(entry.kind));
       assert.ok(isScoreFilePath(entry.path), `路径必须落在 /scores/ 下：${entry.path}`);
       assert.ok(entry.summary.length > 0);
     }
@@ -380,6 +380,40 @@ describe('内置谱文件（真实落盘）', () => {
     );
     assert.equal(parsed.files.find(entry => entry.id === 'demo-bass')?.instrument, 'bass');
     assert.equal(parsed.files.find(entry => entry.id === 'demo-drum')?.kind, 'drum');
+    // 《命运之花》整队谱 + 三份分谱都应作为库条目登记。
+    assert.equal(parsed.files.find(entry => entry.id === 'fate-flower-band')?.kind, 'band');
+    assert.equal(parsed.files.find(entry => entry.id === 'fate-flower-bass')?.instrument, 'bass');
+    assert.equal(parsed.files.find(entry => entry.id === 'fate-flower-keyboard')?.instrument, 'keyboard');
+    assert.equal(parsed.files.find(entry => entry.id === 'fate-flower-drum')?.kind, 'drum');
+  });
+
+  it('《命运之花》整队谱：band kind 可解析 / 四声部齐全 / 电子琴声部合法', () => {
+    const parsed = parseScoreFile(readText('./public/scores/fate-flower-band.anon.json'));
+    assert.equal(parsed.ok, true, parsed.ok ? '' : `${parsed.error}: ${parsed.detail}`);
+    assert.equal(parsed.file.kind, 'band');
+    const band = parsed.file.band;
+    assert.deepEqual(
+      band.parts.map(part => part.id),
+      ['keyboard', 'guitar', 'bass', 'drum']
+    );
+    assert.equal(band.ticksPerQuarter, 384);
+    assert.equal(Math.round(60_000_000 / band.tempoMap[0].usPerQuarter), 190, '速度应为 ♩=190');
+    assert.equal(band.totalTicks, 64 * 4 * 384, '整队谱应与吉他源谱同为 64 小节');
+    for (const part of band.parts) assert.equal(part.measures.length, 64, `${part.id} 应对齐到 64 小节`);
+    const keyboard = band.parts.find(part => part.id === 'keyboard');
+    assert.equal(keyboard.instrument.staves, 2);
+    assert.deepEqual(keyboard.instrument.clef, ['treble', 'bass']);
+    const drum = band.parts.find(part => part.id === 'drum');
+    assert.equal(drum.instrument.notation, 'percussion');
+    // 每份分谱也必须能单独解析（它们同时是库里的独立条目）。
+    for (const path of [
+      './public/scores/fate-flower-bass.anon.json',
+      './public/scores/fate-flower-keyboard.anon.json',
+      './public/scores/fate-flower-drum.anon.json'
+    ]) {
+      const part = parseScoreFile(readText(path));
+      assert.equal(part.ok, true, `${path}: ${part.ok ? '' : part.error}`);
+    }
   });
 
   it('《悲怆》Op.13 III：211 小节 / 2403 音 / ♩=216', () => {
