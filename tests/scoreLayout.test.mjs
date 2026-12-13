@@ -18,6 +18,7 @@ import {
   staffStep
 } from '../app/composables/render/scoreLayout.ts';
 import { importMidi } from '../app/composables/import/midiImporter.ts';
+import { frac } from '../app/composables/scoreModel.ts';
 
 const DATA = new Uint8Array(readFileSync(new URL('../scores/pathetique-op13-m3/pathetique-3.mid', import.meta.url)));
 const { score } = importMidi(DATA);
@@ -95,6 +96,43 @@ describe('小节横向排版', () => {
         }
       }
     }
+  });
+
+  it('带临时记号的音符会额外留出记号宽度，避免 ♯/♭/♮ 压在前一个音符上', () => {
+    // 两个事件放在同一 tick（最拥挤的情况），只靠 minEventSpacing 拉开。
+    const pair = accidental => {
+      const note = (id, midi, extra) => ({
+        id,
+        kind: 'note',
+        offset: 0,
+        onset: 0,
+        duration: frac(1),
+        pitches: [{ midi, ...extra }],
+        voice: 0,
+        staff: 0
+      });
+      const measure = {
+        index: 0,
+        events: [[note('a', 60, {}), note('b', 61, accidental ? { accidental } : {})]],
+        keySignature: -3,
+        timeSignature: { num: 4, den: 4 },
+        clef: 'treble',
+        lengthTicks: 4 * 384
+      };
+      return layoutPart([measure], 'treble', -3, DEFAULT_LAYOUT)[0].measures[0].events;
+    };
+
+    const plain = pair(false);
+    const withAccidental = pair('sharp');
+    const gap = withAccidental[1].x - withAccidental[0].x;
+    // ScorePage 把临时号画在 note.x - 1.5*lineGap；额外间距至少要把这个偏移补回来。
+    assert.ok(
+      gap >= DEFAULT_LAYOUT.minEventSpacing + DEFAULT_LAYOUT.lineGap * 1.5 - 1e-9,
+      `带临时记号的间距 ${gap} 太小，会压到前一个音符`
+    );
+    assert.ok(gap > plain[1].x - plain[0].x, '带临时记号的间距应比普通相邻音符更大');
+    const accidentalX = withAccidental[1].x - DEFAULT_LAYOUT.lineGap * 1.5;
+    assert.ok(accidentalX >= withAccidental[0].x + DEFAULT_LAYOUT.minEventSpacing - 1e-9);
   });
 
   it('每个小节都有右小节线，末小节是终止线', () => {

@@ -341,8 +341,12 @@ function placeMeasureEvents(
       // 谱号图形占位：它之后的音符整体右移，避免符头和谱号重叠
       const shift = glyphs.filter(glyph => glyph.tick <= event.offset).length * glyphWidth;
       let eventX = x + options.measurePadding + ratio * usable + shift;
-      // 最小间距：同声部相邻事件至少拉开 minEventSpacing
-      eventX = Math.max(eventX, lastX + options.minEventSpacing);
+      // 最小间距：同声部相邻事件至少拉开 minEventSpacing。
+      // 带临时记号的音符还要多留出一个记号的宽度：ScorePage 把 ♯/♭/♮ 画在
+      // note.x - 1.5*lineGap，若只按 minEventSpacing（约 1.44*lineGap）排，
+      // 记号会正好压在前一个音符的符头上（悲怆第三章里有 69 处）。
+      const accidentalGap = event.pitches.some(pitch => pitch.accidental) ? options.lineGap * 1.5 : 0;
+      eventX = Math.max(eventX, lastX + options.minEventSpacing + accidentalGap);
       lastX = eventX;
       // 有效谱号（含 8va/8vb）：同一小节里换谱号后，后面的音按新谱号定位
       const clefSpec = effectiveClefAt(measure, event.offset, startClef);
