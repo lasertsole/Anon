@@ -33,12 +33,13 @@ const PREVIEW_VELOCITY = 0.72;
 const DEFAULT_BPM = DEFAULT_PREVIEW_BPM;
 
 /**
- * 预览音色：钢琴（三角波）/ 吉他（原声吉他采样）/ 贝斯（电贝斯采样）/ 鼓（原声鼓采样）。
+ * 预览音色：钢琴（三角波）/ 吉他（原声吉他采样）/ 贝斯（电贝斯采样）/ 鼓（原声鼓采样）/ 人声（合成近似）。
  *
- * 四者共用同一条排程（`playPreviewEvents`），区别只在「事件里的 midi 喂给谁」。
- * 吉他 / 贝斯 / 鼓都优先用本地采样，缺文件时回退合成器，绝不静音。
+ * 五者共用同一条排程（`playPreviewEvents`），区别只在「事件里的 midi 喂给谁」。
+ * 吉他 / 贝斯 / 鼓都优先用本地采样，缺文件时回退合成器；人声没有采样，用带
+ * 轻微颤音的正弦复音近似，绝不静音。
  */
-export type PreviewVoiceName = 'synth' | 'guitar' | 'bass' | 'drum';
+export type PreviewVoiceName = 'synth' | 'guitar' | 'bass' | 'drum' | 'vocal';
 
 const isPlaying = ref<boolean>(false);
 const currentNoteId = ref<string | null>(null);
@@ -91,10 +92,11 @@ let synthPromise: Promise<{ Tone: ToneModule; synth: ToneSynth }> | null = null;
 /** 与 synth 配对的 Tone 模块（避免每次触发都 await）。和 `synth` 同时建立、同时释放。 */
 let synthTone: ToneModule | null = null;
 
-/** 采样声部（吉他 / 贝斯）：按需懒建，统一在 disposePreviewSynth 里释放。 */
+/** 常驻附加声部（吉他 / 贝斯的采样声部 + 人声合成声部），统一在 disposePreviewSynth 里释放。 */
 const sampledVoices: PreviewVoice[] = [];
 let guitarPromise: Promise<PreviewVoice> | null = null;
 let bassPromise: Promise<PreviewVoice> | null = null;
+let vocalPromise: Promise<PreviewVoice> | null = null;
 
 /** 鼓组（原声采样优先，失败回退合成）：按需懒建。 */
 let drumKit: DrumKit | null = null;
@@ -314,6 +316,57 @@ function ensureBass(): Promise<PreviewVoice> {
   return bassPromise;
 }
 
+/**
+ * 人声近似：柔和的正弦复音 + 5Hz 轻微颤音。
+ *
+ * 仓库里没有人声采样源，所以这是「听得出旋律线」的占位音色，不冒充真实演唱。
+ * 手指弹琴的 attack 太硬，这里用更慢的起音 / 更高的 sustain 贴近持续唱音。
+ */
+function makeVocalVoice(Tone: ToneModule): PreviewVoice {
+  const node: TonePolySynth = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.06, decay: 0.18, sustain: 0.75, release: 0.35 }
+  });
+  const vibrato = new Tone.Vibrato({ frequency: 5.2, depth: 0.06 });
+  node.volume.value = -5;
+  node.connect(vibrato);
+  vibrato.toDestination();
+  return {
+    Tone,
+    trigger(event, time, velocity = PREVIEW_VELOCITY) {
+      node.triggerAttackRelease(Tone.Frequency(event.midi, 'midi').toFrequency(), event.durationSec, time, velocity);
+    },
+    release() {
+      node.releaseAll();
+    },
+    dispose() {
+      node.dispose();
+      vibrato.dispose();
+    }
+  };
+}
+
+/** 懒建人声近似音色（只建一次，停止播放不销毁）。 */
+function ensureVocal(): Promise<PreviewVoice> {
+  if (!vocalPromise) {
+    const generation = synthGeneration;
+    vocalPromise = (async () => {
+      const Tone = await loadTone();
+      const voice = makeVocalVoice(Tone);
+      if (generation !== synthGeneration) {
+        voice.dispose?.();
+        throw new Error('tone vocal voice was disposed during initialization');
+      }
+      sampledVoices.push(voice);
+      return voice;
+    })().catch((error: unknown) => {
+      vocalPromise = null;
+      throw error;
+    });
+  }
+  return vocalPromise;
+}
+
 /** 懒建鼓组（只建一次，停止播放不销毁）。 */
 function ensureDrumKit(): Promise<{ Tone: ToneModule; kit: DrumKit }> {
   if (drumKit && drumTone) return Promise.resolve({ Tone: drumTone, kit: drumKit });
@@ -362,6 +415,7 @@ export function disposePreviewSynth(): void {
   synthPromise = null;
   guitarPromise = null;
   bassPromise = null;
+  vocalPromise = null;
   drumPromise = null;
   if (current) {
     try {
@@ -557,6 +611,7 @@ async function ensureVoice(name: PreviewVoiceName): Promise<PreviewVoice> {
   }
   if (name === 'bass') return ensureBass();
   if (name === 'guitar') return ensureGuitar();
+  if (name === 'vocal') return ensureVocal();
   const { Tone, synth: node } = await ensureSynth();
   return {
     Tone,

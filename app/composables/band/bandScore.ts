@@ -9,7 +9,7 @@
  *  2. **转换**：各乐器 → `Part`（音高一律存**实际音高**，移调只在排版层做）；
  *  3. **对齐**：小节数取最长者，短的补空小节（空小节 = 全休止，渲染层画全休止符），
  *     全谱共用第一个声部的小节长度 / 拍号 / 调号；
- *  4. **顺序**：按节奏组总谱惯例 Piano → Guitar → Bass → Drum（打击乐永远最底）。
+ *  4. **顺序**：按总谱惯例 Vocal → Piano → Keyboard → Guitar → Bass → Drum（打击乐永远最底）。
  *
  * 纯 TS、无 Vue / Nuxt 依赖，可被 Node（type stripping）直接 import；
  * 模块内相互引用一律写显式 `.ts` 后缀。
@@ -32,30 +32,45 @@ import { DURATION_BEATS, type ScoreNote } from '../score.ts';
 import { DRUM_MIDI, type DrumScore } from '../drum/drumModel.ts';
 import { fretToMidi, type TabScore } from '../tab/tabModel.ts';
 
-/** 乐器 id（节奏组 + 电子琴；键盘与钢琴分开记谱）。 */
-export type BandInstrumentId = 'piano' | 'guitar' | 'bass' | 'keyboard' | 'drum';
+/** 乐器 id（人声 + 节奏组 + 电子琴；键盘与钢琴分开记谱）。 */
+export type BandInstrumentId = 'vocal' | 'piano' | 'guitar' | 'bass' | 'keyboard' | 'drum';
 
 /** 默认每四分音符 tick 数（与编辑器 / TAB / 鼓谱的空谱一致）。 */
 export const DEFAULT_BAND_TICKS_PER_QUARTER = 384;
 
 /**
- * 总谱顺序（top → bottom）：Piano（大谱表）→ Keyboard（电子琴大谱表）→ Guitar → Bass → Drum。
+ * 总谱顺序（top → bottom）：Vocal → Piano（大谱表）→ Keyboard（电子琴大谱表）→ Guitar → Bass → Drum。
  *
- * 这是节奏组总谱惯例：treble 和声乐器在上、bass 次之、**percussion 永远最底**
+ * 这是总谱惯例：人声旋律在最上、treble 和声乐器次之、bass 再往下、**percussion 永远最底**
  * （Gould《Behind Bars》与各总谱惯例一致）。将来加管弦乐器时按
  * woodwinds → brass → percussion → rhythm 扩展，不另起一套顺序。
  */
-export const BAND_INSTRUMENT_ORDER: readonly BandInstrumentId[] = ['piano', 'keyboard', 'guitar', 'bass', 'drum'];
+export const BAND_INSTRUMENT_ORDER: readonly BandInstrumentId[] = [
+  'vocal',
+  'piano',
+  'keyboard',
+  'guitar',
+  'bass',
+  'drum'
+];
 
 /**
  * 每件乐器的记谱元数据。
  *
- * - `staves`：piano = 2（大谱表），其余 = 1；
- * - `clef`：piano = [treble, bass]，bass = [bass]，鼓 = [percussion]；
+ * - `staves`：piano / keyboard = 2（大谱表），其余 = 1；
+ * - `clef`：piano / keyboard = [treble, bass]，bass = [bass]，鼓 = [percussion]，人声 = [treble]；
  * - `transposition`：**实际音高 − 记谱音高**，吉他 / 贝斯 = −12（记谱高八度的 8vb 记法）；
  * - `notation`：pitched / tab / percussion（鼓是非音高，位置由 `drumNotation` 查表）。
  */
 export const BAND_INSTRUMENTS: Record<BandInstrumentId, InstrumentSpec> = {
+  vocal: {
+    id: 'vocal',
+    name: 'band.instrument.vocal',
+    staves: 1,
+    clef: ['treble'],
+    transposition: 0,
+    notation: 'pitched'
+  },
   piano: {
     id: 'piano',
     name: 'band.instrument.piano',
@@ -167,6 +182,31 @@ function remapMeasureStaff(measure: Measure, staff: number, staves: number): Mea
     clefChange: undefined,
     clefChanges: changes.length > 0 ? changes : undefined
   };
+}
+
+/**
+ * 人声：单声部 `Score`（通常只有 `up`）→ 高音谱号单谱表 Part。
+ *
+ * 人声不移调、不合并双手：`up` 是主旋律；只有一份声部时直接取 `parts[0]`，
+ * 所以 AI 扒出来的人声旋律谱可以原样进总谱，不需要改谱面数据。
+ */
+export function vocalPartFromScore(score: Score): Part {
+  const spec = BAND_INSTRUMENTS.vocal;
+  const source = score.parts.find(part => part.id === 'up') ?? score.parts[0];
+  const measures: Measure[] = [];
+  for (const [index, measure] of (source?.measures ?? []).entries()) {
+    measures.push({
+      ...measure,
+      index,
+      events: measure.events.map((voice, voiceIndex) =>
+        voice.map(event => ({ ...event, voice: voiceIndex, staff: 0 }))
+      ),
+      clef: spec.clef[0]!,
+      staffClefs: undefined,
+      lengthTicks: measure.lengthTicks
+    });
+  }
+  return { id: 'vocal', clef: spec.clef[0]!, measures, instrument: spec };
 }
 
 /**
@@ -442,6 +482,7 @@ export function alignBandParts(parts: Part[], reference: BandAlignReference): Pa
 
 /** 总谱聚合的输入：任何一件乐器缺席都允许（总谱只排已有的乐器）。 */
 export interface BandScoreInput {
+  vocal?: Score;
   piano?: Score;
   keyboard?: Score;
   guitar?: TabScore;
@@ -467,13 +508,14 @@ function firstTimeSignature(part: Part | undefined): TimeSignature {
  * 把各乐器编辑产物聚合成一份 BandScore。
  *
  * 规范落地点：
- *  - 乐器顺序固定（Piano → Keyboard → Guitar → Bass → Drum），与传入顺序无关；
+ *  - 乐器顺序固定（Vocal → Piano → Keyboard → Guitar → Bass → Drum），与传入顺序无关；
  *  - 小节数取最长者、其余补空小节（对齐，`alignBandParts`）；
  *  - 拍号 / 调号 / 小节长度全谱统一（取第一个乐器的第一小节）；
  *  - 各乐器音高一律存**实际音高**（concert），transposed 谱由排版层换算。
  */
 export function buildBandScore(input: BandScoreInput): BandScore {
   const converted: Part[] = [];
+  if (input.vocal) converted.push(vocalPartFromScore(input.vocal));
   if (input.piano) converted.push(pianoPartFromScore(input.piano));
   if (input.keyboard) converted.push(keyboardPartFromScore(input.keyboard));
   if (input.guitar) converted.push(guitarPartFromTab(input.guitar));
@@ -484,6 +526,7 @@ export function buildBandScore(input: BandScoreInput): BandScore {
   const ticksPerQuarter =
     input.ticksPerQuarter ??
     input.piano?.ticksPerQuarter ??
+    input.vocal?.ticksPerQuarter ??
     input.keyboard?.ticksPerQuarter ??
     input.guitar?.ticksPerQuarter ??
     input.drum?.ticksPerQuarter ??
@@ -505,9 +548,26 @@ export function buildBandScore(input: BandScoreInput): BandScore {
   const totalTicks = (aligned[0]?.measures ?? []).reduce((sum, measure) => sum + measure.lengthTicks, 0);
 
   return {
-    title: input.title ?? input.piano?.title ?? input.keyboard?.title ?? input.guitar?.title ?? input.drum?.title ?? '',
-    subtitle: input.subtitle ?? input.piano?.subtitle ?? input.keyboard?.subtitle ?? input.guitar?.subtitle,
-    composer: input.composer ?? input.piano?.composer ?? input.keyboard?.composer ?? input.guitar?.composer,
+    title:
+      input.title ??
+      input.vocal?.title ??
+      input.piano?.title ??
+      input.keyboard?.title ??
+      input.guitar?.title ??
+      input.drum?.title ??
+      '',
+    subtitle:
+      input.subtitle ??
+      input.vocal?.subtitle ??
+      input.piano?.subtitle ??
+      input.keyboard?.subtitle ??
+      input.guitar?.subtitle,
+    composer:
+      input.composer ??
+      input.vocal?.composer ??
+      input.piano?.composer ??
+      input.keyboard?.composer ??
+      input.guitar?.composer,
     parts: aligned,
     tempoMap,
     ticksPerQuarter,

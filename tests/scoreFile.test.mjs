@@ -385,7 +385,10 @@ describe('内置谱文件（真实落盘）', () => {
     assert.equal(parsed.files.find(entry => entry.id === 'fate-flower-bass')?.instrument, 'bass');
     assert.equal(parsed.files.find(entry => entry.id === 'fate-flower-keyboard')?.instrument, 'keyboard');
     assert.equal(parsed.files.find(entry => entry.id === 'fate-flower-drum')?.kind, 'drum');
-    assert.equal(parsed.files.find(entry => entry.id === 'fate-flower-melody')?.kind, 'concert');
+    const melodyEntry = parsed.files.find(entry => entry.id === 'fate-flower-melody');
+    assert.equal(melodyEntry?.kind, 'concert');
+    assert.equal(melodyEntry?.instrument, 'vocal', 'AI 扒人声旋律应归到「人声」档');
+    assert.match(melodyEntry?.title ?? '', /人声谱/);
   });
 
   it('《命运之花》整队谱：band kind 可解析 / 四声部齐全 / 电子琴声部合法', () => {
@@ -421,6 +424,7 @@ describe('内置谱文件（真实落盘）', () => {
     const parsed = parseScoreFile(readText('./public/scores/fate-flower-melody.anon.json'));
     assert.equal(parsed.ok, true, parsed.ok ? '' : `${parsed.error}: ${parsed.detail}`);
     assert.equal(parsed.file.kind, 'concert');
+    assert.match(parsed.file.title, /人声谱/);
     const { score, stats } = parsed.file.concert;
     assert.equal(score.parts.length, 1, '人声旋律只有一个声部');
     assert.equal(stats.measureCount, 95);

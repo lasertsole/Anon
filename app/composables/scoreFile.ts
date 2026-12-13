@@ -75,8 +75,8 @@ export const SCORE_FILE_BPM_MAX = 300;
 /** 文件种类（`tab` / `drum` 是 v1 内新增的种类，旧文件只有前两种）。 */
 export type ScoreFileKind = 'editor' | 'concert' | 'tab' | 'drum' | 'band';
 
-/** 编辑器谱可承载的乐器档位（贝斯复用 `editor`，只换音色与谱号）。 */
-export type ScoreFileInstrument = 'piano' | 'guitar' | 'bass' | 'keyboard' | 'drum';
+/** 谱文件可标注的乐器档位（贝斯复用 `editor`，人声复用 `concert`，只换展示与音色）。 */
+export type ScoreFileInstrument = 'vocal' | 'piano' | 'guitar' | 'bass' | 'keyboard' | 'drum';
 
 /** 编辑器谱的内容。 */
 export interface EditorScoreContent {
@@ -1219,7 +1219,7 @@ export function parseScoreIndex(raw: unknown): ScoreIndexParseResult {
       if (composer !== undefined) entry.composer = composer;
       const instrument = optionalEnum(
         node.instrument,
-        ['piano', 'guitar', 'bass', 'keyboard', 'drum'] as const,
+        ['vocal', 'piano', 'guitar', 'bass', 'keyboard', 'drum'] as const,
         code,
         `files[${index}].instrument`
       );

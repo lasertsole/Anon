@@ -2,7 +2,7 @@
  * 乐队总谱（BandScore）守门用例。
  *
  * 断言的是**现实记谱规范**里可判定的那几条，而不是“画得好不好看”：
- *  - 乐器顺序 Piano → Keyboard → Guitar → Bass → Drum（打击乐永远最底）；
+ *  - 乐器顺序 Vocal → Piano → Keyboard → Guitar → Bass → Drum（打击乐永远最底）；
  *  - 各乐器共享小节边界：拍号 / 小节长度统一，短缺的小节补空小节并在排版里标成全休止；
  *  - 移调：concert / transposed 两种谱里吉他 / 贝斯相差一个八度（7 个谱表步进）；
  *  - 打击谱：kick 在最下面的间、snare 在第三间、hihat 在最上线且用 × 符头；
@@ -185,7 +185,7 @@ describe('BandScore 聚合：乐器顺序与对齐', () => {
     });
     assert.deepEqual(
       withKeyboard.parts.map(part => part.id),
-      [...BAND_INSTRUMENT_ORDER]
+      BAND_INSTRUMENT_ORDER.filter(id => withKeyboard.parts.some(part => part.id === id))
     );
     const keyboard = withKeyboard.parts.find(part => part.id === 'keyboard');
     assert.equal(keyboard.instrument.staves, 2, '电子琴用大谱表（双手）');
@@ -197,6 +197,37 @@ describe('BandScore 聚合：乐器顺序与对齐', () => {
     assert.deepEqual(
       keyboardOnly.parts.map(part => part.id),
       ['keyboard', 'guitar']
+    );
+  });
+
+  it('人声排在最上，单谱表高音谱号且不移调', () => {
+    const withVocal = buildBandScore({
+      vocal: pianoScore(),
+      piano: pianoScore(),
+      guitar: guitarScore(),
+      bass: bassNotes(),
+      drum: drumScore()
+    });
+    assert.deepEqual(
+      withVocal.parts.map(part => part.id),
+      BAND_INSTRUMENT_ORDER.filter(id => withVocal.parts.some(part => part.id === id))
+    );
+    const vocal = withVocal.parts.find(part => part.id === 'vocal');
+    assert.equal(vocal.instrument.staves, 1);
+    assert.deepEqual(vocal.instrument.clef, ['treble']);
+    assert.equal(vocal.instrument.transposition, 0);
+    assert.equal(vocal.instrument.notation, 'pitched');
+    for (const measure of vocal.measures) {
+      assert.ok(
+        measure.events.flat().every(event => event.staff === 0),
+        '人声只占一行谱表'
+      );
+    }
+    // 只有人声时也要能独立成总谱（谱库里的人声旋律谱可直接这样打开）。
+    const vocalOnly = buildBandScore({ vocal: pianoScore() });
+    assert.deepEqual(
+      vocalOnly.parts.map(part => part.id),
+      ['vocal']
     );
   });
 

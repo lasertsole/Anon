@@ -98,8 +98,9 @@
  *  - `kind:'drum'`    -> 带 `?drum=` 回编辑器鼓视图；
  *  - `instrument:'bass'` 的 editor -> 带 `?bass=` 回编辑器贝斯视图。
  *
- * 顶部 Tab 按乐器分档：全部 / 钢琴 / 吉他 / 贝斯 / 架子鼓。钢琴档包含
- * `editor` 与 `concert`（不带 bass 标记），其余档按 `kind` + `instrument` 分流。
+ * 顶部 Tab 按乐器分档：全部 / 人声 / 钢琴 / 吉他 / 贝斯 / 电子琴 / 架子鼓 / 乐队总谱。
+ * 钢琴档包含 `editor` 与 `concert`（不带 bass / vocal 标记），其余档按
+ * `kind` + `instrument` 分流。
  */
 import { isScoreFilePath, parseScoreFile, parseScoreIndex, type ScoreIndexEntry } from '@/composables/scoreFile';
 import { useScore } from '@/composables/useScore';
@@ -122,12 +123,13 @@ const notice = ref<{ kind: 'idle' | 'success' | 'error'; key: string; params: Re
 
 const noticeText = computed<string>(() => (notice.value.key ? t(notice.value.key, notice.value.params) : ''));
 
-/** 库内分档：全部 / 钢琴 / 吉他 / 贝斯 / 架子鼓。 */
-type LibraryTab = 'all' | 'piano' | 'guitar' | 'bass' | 'keyboard' | 'drum' | 'band';
+/** 库内分档：全部 / 人声 / 钢琴 / 吉他 / 贝斯 / 电子琴 / 架子鼓 / 乐队总谱。 */
+type LibraryTab = 'all' | 'vocal' | 'piano' | 'guitar' | 'bass' | 'keyboard' | 'drum' | 'band';
 
 /** Tab 顺序与四语文案 key（运行时拼 key，四语字典必须在，见 i18n 测试）。 */
 const LIBRARY_TABS: ReadonlyArray<{ id: LibraryTab; labelKey: string }> = [
   { id: 'all', labelKey: 'scorePage.libraryTabAll' },
+  { id: 'vocal', labelKey: 'scorePage.libraryTabVocal' },
   { id: 'piano', labelKey: 'scorePage.libraryTabPiano' },
   { id: 'guitar', labelKey: 'scorePage.libraryTabGuitar' },
   { id: 'bass', labelKey: 'scorePage.libraryTabBass' },
@@ -141,6 +143,9 @@ const activeTab = ref<LibraryTab>('all');
 /** 当前 Tab 下的条目（piano 档同时容纳 editor / concert，其余按 instrument 分档）。 */
 const filtered = computed<ScoreIndexEntry[]>(() => {
   if (activeTab.value === 'all') return files.value;
+  if (activeTab.value === 'vocal') {
+    return files.value.filter(entry => entry.instrument === 'vocal');
+  }
   if (activeTab.value === 'guitar') {
     return files.value.filter(entry => entry.kind === 'tab' && (entry.instrument ?? 'guitar') === 'guitar');
   }
@@ -181,6 +186,7 @@ function entrySummary(entry: ScoreIndexEntry): string {
 
 /** 文件种类 + 乐器 -> 四语标签。 */
 function kindLabel(entry: ScoreIndexEntry): string {
+  if (entry.instrument === 'vocal') return t('scorePage.fileKindVocal');
   if (entry.kind === 'band') return t('scorePage.fileKindBand');
   if (entry.kind === 'drum') return t('scorePage.fileKindDrum');
   if (entry.instrument === 'bass') return t('tab.bassView');

@@ -1,14 +1,14 @@
 {
   "format": "anon-score",
   "version": 1,
-  "title": "命运之花 · 参考旋律谱（AI 扒人声单轨）",
+  "title": "命运之花 · 人声谱（AI 扒单轨）",
   "savedAt": "2026-12-13T00:00:00.000Z",
   "source": "MidiShow / 幻想乡最强baka · https://www.midishow.com/zh-tw/midi/202698.html (AI 扒人声单轨)",
-  "summary": "95 bars · 523 notes · ♩=120 · vocal melody reference (not band parts)",
+  "summary": "95 bars · 523 notes · ♩=120 · AI-transcribed vocal score (single track, not band parts)",
   "kind": "concert",
   "concert": {
     "score": {
-      "title": "命运之花 · 参考旋律谱（AI 扒人声单轨）",
+      "title": "命运之花 · 人声谱（AI 扒单轨）",
       "parts": [
         {
           "id": "up",
