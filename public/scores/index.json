@@ -77,6 +77,14 @@
       "path": "/scores/demo-drum.anon.json",
       "summary": "8 bars · 33 hits · ♩=100",
       "instrument": "drum"
+    },
+    {
+      "id": "fate-flower-melody",
+      "title": "命运之花 · 参考旋律谱（AI 扒人声单轨）",
+      "kind": "concert",
+      "path": "/scores/fate-flower-melody.anon.json",
+      "summary": "95 bars · 523 notes · ♩=120 · AI-transcribed vocal melody reference (not band parts)",
+      "composer": "永澤和真 / 玉井健二 · 旋律参考（非官方乐队谱）"
     }
   ]
 }

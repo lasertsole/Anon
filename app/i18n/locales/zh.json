@@ -129,6 +129,7 @@
     "libraryFateFlowerKeyboardSummary": "命运之花 · 64 小节电子琴分谱",
     "libraryFateFlowerDrumSummary": "命运之花 · 64 小节架子鼓分谱",
     "libraryFateFlowerBandSummary": "命运之花 · 吉他 / 贝斯 / 电子琴 / 架子鼓总谱",
+    "libraryFateFlowerMelodySummary": "命运之花 · AI 扒的人声旋律参考谱（单轨 ♩=120，非乐队分谱）",
     "filePanel": "谱文件",
     "saveFile": "保存谱文件",
     "saveCurrentFile": "保存当前谱文件",

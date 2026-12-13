@@ -129,6 +129,7 @@
     "libraryFateFlowerKeyboardSummary": "運命の華 · 64小節のキーボード譜",
     "libraryFateFlowerDrumSummary": "運命の華 · 64小節のドラムセット譜",
     "libraryFateFlowerBandSummary": "運命の華 · ギター / ベース / キーボード / ドラムの総譜",
+    "libraryFateFlowerMelodySummary": "運命の華 · AI 抽出のボーカル旋律（単一音軌 ♩=120、バンドパートではない）",
     "filePanel": "スコアファイル",
     "saveFile": "スコアファイルを保存",
     "saveCurrentFile": "現在のスコアを保存",

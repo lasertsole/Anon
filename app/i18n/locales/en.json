@@ -129,6 +129,7 @@
     "libraryFateFlowerKeyboardSummary": "Fate Flower · 64-bar keyboard part",
     "libraryFateFlowerDrumSummary": "Fate Flower · 64-bar drum kit part",
     "libraryFateFlowerBandSummary": "Fate Flower · guitar / bass / keyboard / drums full score",
+    "libraryFateFlowerMelodySummary": "Fate Flower · AI-transcribed vocal melody (single track, ♩=120, not band parts)",
     "filePanel": "Score files",
     "saveFile": "Save score file",
     "saveCurrentFile": "Save this score",

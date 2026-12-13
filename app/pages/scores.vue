@@ -168,6 +168,7 @@ const ENTRY_SUMMARY_KEYS: Readonly<Record<string, string>> = {
   'fate-flower-keyboard': 'scorePage.libraryFateFlowerKeyboardSummary',
   'fate-flower-drum': 'scorePage.libraryFateFlowerDrumSummary',
   'fate-flower-band': 'scorePage.libraryFateFlowerBandSummary',
+  'fate-flower-melody': 'scorePage.libraryFateFlowerMelodySummary',
   'demo-bass': 'scorePage.libraryBassDemoSummary',
   'demo-drum': 'scorePage.libraryDrumDemoSummary'
 };

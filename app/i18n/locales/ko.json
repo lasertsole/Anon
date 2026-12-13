@@ -129,6 +129,7 @@
     "libraryFateFlowerKeyboardSummary": "운명의 꽃 · 64마디 건반 파트",
     "libraryFateFlowerDrumSummary": "운명의 꽃 · 64마디 드럼 세트 파트",
     "libraryFateFlowerBandSummary": "운명의 꽃 · 기타 / 베이스 / 건반 / 드럼 전체 악보",
+    "libraryFateFlowerMelodySummary": "운명의 꽃 · AI 추출 보컬 멜로디 (단일 트랙 ♩=120, 밴드 파트 아님)",
     "filePanel": "악보 파일",
     "saveFile": "악보 파일 저장",
     "saveCurrentFile": "현재 악보 저장",

@@ -385,6 +385,7 @@ describe('内置谱文件（真实落盘）', () => {
     assert.equal(parsed.files.find(entry => entry.id === 'fate-flower-bass')?.instrument, 'bass');
     assert.equal(parsed.files.find(entry => entry.id === 'fate-flower-keyboard')?.instrument, 'keyboard');
     assert.equal(parsed.files.find(entry => entry.id === 'fate-flower-drum')?.kind, 'drum');
+    assert.equal(parsed.files.find(entry => entry.id === 'fate-flower-melody')?.kind, 'concert');
   });
 
   it('《命运之花》整队谱：band kind 可解析 / 四声部齐全 / 电子琴声部合法', () => {
@@ -414,6 +415,19 @@ describe('内置谱文件（真实落盘）', () => {
       const part = parseScoreFile(readText(path));
       assert.equal(part.ok, true, `${path}: ${part.ok ? '' : part.error}`);
     }
+  });
+
+  it('《命运之花》参考旋律谱：AI 扒的人声单轨（95 小节 / 523 音 / ♩=120），不是乐队分谱', () => {
+    const parsed = parseScoreFile(readText('./public/scores/fate-flower-melody.anon.json'));
+    assert.equal(parsed.ok, true, parsed.ok ? '' : `${parsed.error}: ${parsed.detail}`);
+    assert.equal(parsed.file.kind, 'concert');
+    const { score, stats } = parsed.file.concert;
+    assert.equal(score.parts.length, 1, '人声旋律只有一个声部');
+    assert.equal(stats.measureCount, 95);
+    assert.equal(stats.noteCount, 523);
+    assert.equal(stats.bpm, 120, 'AI 扒谱是 120 BPM，与 ♩=190 的整队谱不同');
+    assert.ok(score.source.includes('MidiShow'), '须标注 AI 扒谱来源，避免误认为官方谱');
+    assert.match(score.composer, /旋律参考/);
   });
 
   it('《悲怆》Op.13 III：211 小节 / 2403 音 / ♩=216', () => {
