@@ -36,15 +36,16 @@ describe('模型仓库与缓存目录', () => {
     assert.equal(isModelSize(undefined), false);
   });
 
-  it('默认缓存目录是 ~/.cache/huggingface/hub，HF_HOME 优先', () => {
-    assert.equal(hubCacheDir('/home/u', {}), join('/home/u', '.cache', 'huggingface', 'hub'));
+  it('权重默认落在项目目录 .models/hf，HF_HOME / ANON_MODELS_DIR 优先', () => {
+    assert.equal(hubCacheDir('/home/u', {}), join(process.cwd(), '.models', 'hf', 'hub'));
+    assert.equal(hubCacheDir('/home/u', { ANON_MODELS_DIR: '/data/models' }), join('/data/models', 'hf', 'hub'));
     assert.equal(hubCacheDir('/home/u', { HF_HOME: '/data/hf' }), join('/data/hf', 'hub'));
   });
 
   it('仓库名里的斜杠按 HF 规则写成双横线', () => {
     assert.equal(
-      modelCacheDir('medium', '/home/u', {}),
-      join('/home/u', '.cache', 'huggingface', 'hub', 'models--MuScriptor--muscriptor-medium')
+      modelCacheDir('medium', '/home/u', { ANON_MODELS_DIR: '/data/models' }),
+      join('/data/models', 'hf', 'hub', 'models--MuScriptor--muscriptor-medium')
     );
   });
 });

@@ -36,6 +36,7 @@
         "tests/sustainPedal.test.mjs",
         "tests/tabLayout.test.mjs",
         "tests/tabPlayback.test.mjs",
+        "tests/stemEngine.test.mjs",
         "tests/toneSamples.test.mjs",
         "tests/transcribeEngine.test.mjs",
         "tests/useScore.test.mjs",

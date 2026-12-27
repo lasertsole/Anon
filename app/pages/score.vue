@@ -103,6 +103,10 @@
           @change="onAudioFileChange" />
         <!-- 转谱引擎：状态点 + 启停/模型下载/token，收起在胶囊里 -->
         <DomTranscribeEnginePanel />
+        <!-- 乐器分轨：六轨/四轨拆分，产物可试听、可一键转谱 -->
+        <DomStemsPanel
+          :transcribing="transcribing"
+          @transcribe="onStemTranscribe" />
         <NuxtLink
           class="toolbar__btn toolbar__link"
           to="/scores"
@@ -227,6 +231,7 @@
 import { importMidi } from '@/composables/import/midiImporter';
 import { importTranscribedMidi } from '@/composables/import/transcribedScore';
 import { ensureEngineReady } from '@/composables/useTranscribeEngine';
+import type { StemFile } from '@/composables/useStems';
 import {
   AUDIO_FILE_ACCEPT,
   TranscribeError,
@@ -536,18 +541,41 @@ const TRANSCRIBE_ERROR_KEYS: Record<TranscribeFailureKind, string> = {
   unknown: 'scorePage.transcribeFailed'
 };
 
+async function onAudioFileChange(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file || transcribing.value) return;
+  await transcribeFile(file);
+}
+
+/**
+ * 分轨结果 -> 转谱：stem 在服务端是一个 URL，先取回字节再走同一条转谱链路。
+ *
+ * 这样「分轨 → 挑一轨 → 出谱」不需要用户手动下载再上传一次。
+ */
+async function onStemTranscribe(stem: StemFile): Promise<void> {
+  if (transcribing.value) return;
+  try {
+    const response = await fetch(stem.url);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const blob = await response.blob();
+    const name = `${stem.stem}.wav`;
+    await transcribeFile(new File([blob], name, { type: blob.type || 'audio/wav' }));
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    console.warn('[transcribe] stem fetch failed:', detail);
+    feedback.value = { kind: 'save-error', key: 'scorePage.transcribeOffline', detail };
+  }
+}
+
 /**
  * 音频 -> 本机 MuScriptor 转写 -> MIDI 字节 -> 与手动导入完全相同的接管路径。
  *
  * 引擎不再需要用户自己开终端：先 `ensureEngineReady()`（没起就自动拉起，
  * 缺 token / 缺 uvx 会给出对应提示），就绪后才把音频送出去转写。
  */
-async function onAudioFileChange(event: Event): Promise<void> {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = '';
-  if (!file || transcribing.value) return;
-
+async function transcribeFile(file: File): Promise<void> {
   transcribeStage.value = 'engine';
   feedback.value = { kind: 'ready', key: '' };
   let controller: AbortController | null = null;

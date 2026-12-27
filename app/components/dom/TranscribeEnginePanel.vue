@@ -130,6 +130,13 @@
       </p>
       <p class="engine__hint">{{ t('scorePage.engineEndpointHint') }}</p>
       <p
+        v-if="status?.modelsRoot"
+        class="engine__path"
+        data-test="score-engine-models-root"
+        :title="status.modelsRoot">
+        {{ t('scorePage.modelDir', { path: status.modelsRoot }) }}
+      </p>
+      <p
         v-if="status && !status.tools.uvx"
         class="engine__err">
         {{ t('scorePage.engineNoUv') }}
@@ -396,6 +403,15 @@ onBeforeUnmount(() => {
     font-size: 0.72rem;
     color: var(--ink-3);
     line-height: 1.4;
+  }
+
+  &__path {
+    margin: 0;
+    font-size: 0.68rem;
+    color: var(--ink-4, #ada79c);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   &__link {

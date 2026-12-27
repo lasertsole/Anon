@@ -106,4 +106,37 @@ describe('MIDI 导入导出 UI', () => {
     assert.match(PANEL, /data-test="score-engine-token"/, '面板缺 token 输入');
     assert.match(PANEL, /data-test="score-engine-endpoint"/, '面板缺镜像地址输入');
   });
+
+  it('乐谱页挂着分轨面板，分轨产物能直接转谱', () => {
+    const STEMS = read('../app/components/dom/StemsPanel.vue');
+    assert.match(PAGE, /<DomStemsPanel/, '/score 没挂分轨面板');
+    assert.match(PAGE, /@transcribe="onStemTranscribe"/, '分轨结果没接转谱');
+    assert.match(PAGE, /async function onStemTranscribe/, '缺少 stem -> 转谱的实现');
+    assert.match(STEMS, /data-test="score-stems-chip"/, '面板缺状态胶囊');
+    assert.match(STEMS, /data-test="score-stems-pick"/, '面板缺选择音频按钮');
+    assert.match(STEMS, /score-stems-transcribe-/, '每轨缺转谱按钮');
+    assert.match(STEMS, /data-test="score-stems-download"/, '面板缺下载权重按钮');
+    assert.match(STEMS, /data-test="score-stems-download-progress"/, '面板缺下载进度条');
+    assert.match(STEMS, /scorePage\.modelDir/, '面板没显示权重目录');
+    for (const key of [
+      'stems',
+      'stemsPick',
+      'stemsRunning',
+      'stemsDone',
+      'stemsTranscribe',
+      'stemsNoUvx',
+      'stemsDownload',
+      'stemsDownloading',
+      'stemsPhaseDownload',
+      'stemsPhaseSeparate',
+      'stemsWeightsReady',
+      'stemsWeightsMissing',
+      'modelDir'
+    ]) {
+      for (const lang of ['zh', 'en', 'ja', 'ko']) {
+        const json = JSON.parse(read(`../app/i18n/locales/${lang}.json`));
+        assert.ok(json.scorePage[key], `${lang}.scorePage.${key} 缺失`);
+      }
+    }
+  });
 });

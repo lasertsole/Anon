@@ -16,9 +16,10 @@
  */
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { dirSizeBytes, hfHomeDir, hubCacheDirOf, modelsRoot, remoteRepoBytes } from './model-store.ts';
 
 export type EngineState = 'stopped' | 'starting' | 'ready' | 'error';
 export type ModelSize = 'small' | 'medium' | 'large';
@@ -56,10 +57,14 @@ export function isModelSize(value: unknown): value is ModelSize {
   return typeof value === 'string' && (MODEL_SIZES as string[]).includes(value);
 }
 
-/** HF 缓存的 hub 目录（尊重 `HF_HOME`）。 */
-export function hubCacheDir(home: string = homedir(), env: NodeJS.ProcessEnv = process.env): string {
-  const hfHome = (env.HF_HOME ?? '').trim();
-  return hfHome ? join(hfHome, 'hub') : join(home, '.cache', 'huggingface', 'hub');
+/**
+ * HF 缓存的 hub 目录。
+ *
+ * 权重落在**项目目录**的 `.models/hf/hub`（见 `model-store.ts`），不再往用户目录写；
+ * `HF_HOME` / `ANON_MODELS_DIR` 可以覆盖。`home` 参数只为兼容老调用方。
+ */
+export function hubCacheDir(_home?: string, env: NodeJS.ProcessEnv = process.env): string {
+  return hubCacheDirOf(env);
 }
 
 /** 某个规格在缓存里的目录名（HF 把 `a/b` 写成 `models--a--b`）。 */
@@ -107,28 +112,8 @@ export function hasModelWeights(dir: string): boolean {
   return false;
 }
 
-/** 递归统计目录体积（字节）；目录不存在返回 0。 */
-export async function dirSizeBytes(dir: string): Promise<number> {
-  let total = 0;
-  let entries;
-  try {
-    entries = await readdir(dir, { withFileTypes: true });
-  } catch {
-    return 0;
-  }
-  for (const entry of entries) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) total += await dirSizeBytes(path);
-    else if (entry.isFile()) {
-      try {
-        total += (await stat(path)).size;
-      } catch {
-        /* 正在写入的文件可能瞬间消失，忽略 */
-      }
-    }
-  }
-  return total;
-}
+/** 目录体积统计在原样搬进 `model-store.ts`（分轨那边也要用），这里转出。 */
+export { dirSizeBytes };
 
 /** 本地配置（存 token / 上次选的模型），放在用户目录而不是仓库里。 */
 export function engineConfigPath(home: string = homedir()): string {
@@ -334,6 +319,8 @@ export interface EngineStatus {
   endpoint: string;
   tools: { uvx: boolean; hf: boolean };
   download: DownloadState | null;
+  /** 权重实际存储的根目录（项目内），界面上直接告诉用户去哪找。 */
+  modelsRoot: string;
   models: Array<{ size: ModelSize; params: string; repo: string; dir: string; downloaded: boolean; bytes: number }>;
 }
 
@@ -372,6 +359,7 @@ export async function engineStatus(home?: string): Promise<EngineStatus> {
       hf: whichSync('hf')
     },
     download,
+    modelsRoot: modelsRoot(),
     models: await modelInventory(home)
   };
 }
@@ -429,6 +417,8 @@ export async function startEngine(size?: ModelSize, home?: string): Promise<Star
       detached: false,
       env: {
         ...process.env,
+        // 权重统一落在项目目录的 .models/hf，python 侧按 HF_HOME 找缓存。
+        HF_HOME: hfHomeDir(),
         // 空 token 不要塞进环境，否则 huggingface_hub 会拿它当 bearer 去请求。
         ...(token.token ? { HF_TOKEN: token.token, HUGGING_FACE_HUB_TOKEN: token.token } : {}),
         // 国内直连 cdn-lfs 常常超时：配了镜像就让 huggingface_hub 也走镜像。
@@ -488,22 +478,6 @@ export async function stopEngine(): Promise<{ ok: boolean; state: EngineState; e
   return { ok: true, state, error: '' };
 }
 
-/** 从 HF 拿仓库总体积（需要 token；拿不到就退化成「显示已下载字节」）。 */
-async function remoteRepoBytes(size: ModelSize, token: string, endpoint?: string): Promise<number> {
-  try {
-    const base = (endpoint || 'https://huggingface.co').replace(/\/+$/, '');
-    const response = await fetch(`${base}/api/models/${modelRepo(size)}?blobs=true`, {
-      headers: { authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(8000)
-    });
-    if (!response.ok) return 0;
-    const payload = (await response.json()) as { siblings?: Array<{ size?: number }> };
-    return (payload.siblings ?? []).reduce((sum, file) => sum + (file.size ?? 0), 0);
-  } catch {
-    return 0;
-  }
-}
-
 /** 下载模型权重（后台跑，进度按缓存目录增长算）。 */
 export async function downloadModel(size: ModelSize, home?: string): Promise<{ ok: boolean; error: string }> {
   if (!isModelSize(size)) return { ok: false, error: 'unknown model size' };
@@ -513,7 +487,7 @@ export async function downloadModel(size: ModelSize, home?: string): Promise<{ o
 
   const dir = modelCacheDir(size, home);
   const endpoint = ((await readEngineConfig(home)).endpoint ?? '').trim();
-  const total = await remoteRepoBytes(size, token.token, endpoint);
+  const total = await remoteRepoBytes(modelRepo(size), endpoint, token.token);
   download = { size, state: 'running', bytes: await dirSizeBytes(dir), total, startedAt: Date.now(), error: '' };
 
   void (async () => {
@@ -528,6 +502,7 @@ export async function downloadModel(size: ModelSize, home?: string): Promise<{ o
         windowsHide: true,
         env: {
           ...process.env,
+          HF_HOME: hfHomeDir(),
           HF_TOKEN: token.token,
           HUGGING_FACE_HUB_TOKEN: token.token,
           ...(endpoint ? { HF_ENDPOINT: endpoint } : {})

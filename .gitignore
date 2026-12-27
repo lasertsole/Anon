@@ -29,3 +29,6 @@ src-tauri/gen/schemas
 .env
 .env.*
 !.env.example
+
+# 模型权重（下载到项目里方便带走，但不进版本库）
+.models
