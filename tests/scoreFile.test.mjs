@@ -420,15 +420,17 @@ describe('内置谱文件（真实落盘）', () => {
     }
   });
 
-  it('《命运之花》参考旋律谱：AI 扒的人声单轨（95 小节 / 523 音 / ♩=120），不是乐队分谱', () => {
+  it('《命运之花》参考旋律谱：AI 扒的人声单轨（94 小节 / 520 音 / ♩=120），不是乐队分谱', () => {
     const parsed = parseScoreFile(readText('./public/scores/fate-flower-melody.anon.json'));
     assert.equal(parsed.ok, true, parsed.ok ? '' : `${parsed.error}: ${parsed.detail}`);
     assert.equal(parsed.file.kind, 'concert');
     assert.match(parsed.file.title, /人声谱/);
     const { score, stats } = parsed.file.concert;
     assert.equal(score.parts.length, 1, '人声旋律只有一个声部');
-    assert.equal(stats.measureCount, 95);
-    assert.equal(stats.noteCount, 523);
+    // 这份谱由「演奏型」AI 扒谱 MIDI 量化而来（1/16 网格 + 单声部清理 + 调号 -4），
+    // 量化后小节数从 95 收到 94、重复音被合并，见 scripts/build-fate-melody.mjs。
+    assert.equal(stats.measureCount, 94);
+    assert.equal(stats.noteCount, 520);
     assert.equal(stats.bpm, 120, 'AI 扒谱是 120 BPM，与 ♩=190 的整队谱不同');
     assert.ok(score.source.includes('MidiShow'), '须标注 AI 扒谱来源，避免误认为官方谱');
     assert.match(score.composer, /旋律参考/);

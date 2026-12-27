@@ -50,6 +50,7 @@
         "tests/clefImport.test.mjs",
         "tests/markMergeParity.test.mjs",
         "tests/midiImport.test.mjs",
+        "tests/midiQuantize.test.mjs",
         "tests/pathetiqueParity.test.mjs",
         "tests/scoreFile.test.mjs",
         "tests/scoreFileClefRoundtrip.test.mjs",

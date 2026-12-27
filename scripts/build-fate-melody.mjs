@@ -24,12 +24,24 @@ const SOURCE = 'MidiShow / 幻想乡最强baka · https://www.midishow.com/zh-tw
 const TITLE = '命运之花 · 人声谱（AI 扒单轨）';
 
 const midi = new Uint8Array(readFileSync(`${ROOT}scores/fate-flower-melody/fate-flower-melody.mid`));
-const { score, stats } = importMidi(midi, { title: TITLE });
+/**
+ * 这份 MIDI 是「演奏型」的 AI 扒谱产物，不能直接记谱，必须做两件事：
+ *  - 量化：起音/时值吸附到 1/16 网格（原始时值是 307 / 623 tick 这类演奏值），
+ *    单声部清理把连奏压住的音尾剪到下一个音起点，否则每小节会被拆成两三个声部；
+ *  - 调号：MIDI 里没有 key signature 元事件（读出来是 C 大调），而音级集合
+ *    {G♯, A♯, C, C♯, D♯, F, G} 正好是 4 个降号的调（fifths = -4，A♭ 大调 / f 小调），
+ *    按 C 大调写会让 205 个音各挂一个 ♯，谱面完全没法看。
+ */
+const { score } = importMidi(midi, {
+  title: TITLE,
+  keySignature: -4,
+  quantize: { gridTicks: 240, monophonic: true }
+});
 score.composer = '永澤和真 / 玉井健二 · 旋律参考（非官方乐队谱）';
 score.source = SOURCE;
 
-// 与 build-score-file.mjs 同一口径：统计由 Score 反算，noteCount 取 MIDI note-on 实测值。
-const fileStats = { ...deriveScoreStats(score), noteCount: stats.noteOns };
+// 与 build-score-file.mjs 同一口径：统计由 Score 反算。
+const fileStats = deriveScoreStats(score);
 const SUMMARY = `${fileStats.measureCount} bars · ${fileStats.noteCount} notes · ♩=${fileStats.bpm} · AI-transcribed vocal score (single track, not band parts)`;
 const file = createConcertScoreFile(
   { score, stats: fileStats },

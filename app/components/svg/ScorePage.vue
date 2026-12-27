@@ -788,13 +788,26 @@ function tiePath(placement: EventPlacement, system: SystemPlacement): string | n
   return `M ${x1} ${y} Q ${(x1 + x2) / 2} ${control} ${x2} ${y}`;
 }
 
-/** 找到同声部下一个事件的 x（跨小节也支持，找不到就用小节末尾）。 */
+/**
+ * 找到延音线真正要连到的那个音的 x。
+ *
+ * 只认「同声部、同音高」的下一个音符：早先的实现直接取同声部的下一个事件，
+ * 结果延音线会拉到一个完全不同的音上（甚至隔着两拍），谱面上就成了一条
+ * 莫名其妙的横线。finder 找不到（延音线跨到下一行）时退回小节末尾，画半条线。
+ */
 function findNextX(placement: EventPlacement, system: SystemPlacement): number | null {
+  const tiedMidi = placement.pitches.filter(pitch => pitch.tieToNext).map(pitch => pitch.midi);
   const flat = system.measures.flatMap(measure =>
     measure.events.filter(item => item.voice === placement.voice && item.staff === placement.staff)
   );
   const index = flat.findIndex(item => item.event.id === placement.event.id);
-  if (index >= 0 && index + 1 < flat.length) return flat[index + 1]!.x;
+  if (index >= 0) {
+    for (let i = index + 1; i < flat.length; i += 1) {
+      const next = flat[i]!;
+      if (next.event.kind !== 'note') continue;
+      if (next.pitches.some(pitch => tiedMidi.includes(pitch.midi))) return next.x;
+    }
+  }
   const measure = system.measures.find(item => item.events.includes(placement));
   return measure ? measure.barlineX : null;
 }

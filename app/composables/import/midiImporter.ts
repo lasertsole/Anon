@@ -23,10 +23,30 @@ import {
 } from '../scoreModel.ts';
 import { accidentalOf, keySignatureAlter, spellPitch } from '../pitchSpelling.ts';
 
+/**
+ * 演奏型 MIDI 的量化 / 清理选项（AI 扒谱、录音转 MIDI 这类源）。
+ *
+ * 这类文件的时间戳是「演奏时刻」而不是「记谱时值」：起音比网格早/晚十几 tick、
+ * 音符长度是 309 / 623 tick 这种一手演奏值、连奏还会让音尾压住下一个音的起点。
+ * 不量化直接记谱，就会得到「一堆分数休止 + 每小节拆成两三个声部」的乱谱。
+ * 因此这一步是**可选**的：LilyPond 等按拍生成的 MIDI 保持原样（默认关闭）。
+ */
+export interface MidiQuantizeOptions {
+  /** 量化网格（tick）。省略时取 1/16 音符。 */
+  gridTicks?: number;
+  /**
+   * 单声部清理：把连奏造成的音尾重叠剪到下一个音的起点，并丢掉量化后落在一起的重复音。
+   * 对单旋律源（人声、独奏）开着才会得到一条正常旋律线；多声部/和弦源不要开。
+   */
+  monophonic?: boolean;
+}
+
 /** 导入选项。 */
 export interface MidiImportOptions {
   /** 弱起小节长度（tick）。省略时自动推断。 */
   pickupTicks?: number;
+  /** 演奏型 MIDI 的量化 / 清理（默认不做，见 {@link MidiQuantizeOptions}）。 */
+  quantize?: MidiQuantizeOptions;
   /** 覆盖拍号（默认取 MIDI 里的第一个拍号；读不到时按 4/4）。 */
   timeSignature?: TimeSignature;
   /** 覆盖调号（五度圈位置）。 */
@@ -521,6 +541,103 @@ function snapEnd(end: number, starts: number[], ticksPerQuarter: number, totalTi
 }
 
 /**
+ * 记谱可用的标准时值（单位：四分音符），从长到短 —— 与 `scoreModel.BASE_VALUES`
+ * 的「基础时值 + 附点」一一对应（4 / 3 / 2 / 1.5 / 1 / 0.75 / …）。
+ */
+const STANDARD_QUARTER_VALUES = [4, 3, 2, 1.5, 1, 0.75, 0.5, 0.375, 0.25, 0.1875, 0.125, 0.09375, 0.0625];
+
+/**
+ * 把一个量化后的时值拆成若干「画得出来」的标准时值。
+ *
+ * 量化后的时值常是 5/4、15/4 这种「网格上是整拍、但谱面上没有对应符号」的长度；
+ * 不拆开，渲染层只能按最接近的符号画，再用一条延音线去补差额，谱面上就会出现
+ * 跨一大截的莫名横线。拆成标准时值并逐段连延音线是与真实乐谱一致的做法。
+ */
+function standardDurationChunks(
+  start: number,
+  end: number,
+  ticksPerQuarter: number
+): Array<{ offset: number; ticks: number }> {
+  const out: Array<{ offset: number; ticks: number }> = [];
+  let cursor = start;
+  let guard = 0;
+  while (cursor < end && guard < 64) {
+    guard += 1;
+    const remaining = end - cursor;
+    let take = 0;
+    for (const quarters of STANDARD_QUARTER_VALUES) {
+      const ticks = Math.round(quarters * ticksPerQuarter);
+      if (ticks <= remaining) {
+        take = ticks;
+        break;
+      }
+    }
+    if (take === 0) take = remaining;
+    out.push({ offset: cursor, ticks: take });
+    cursor += take;
+  }
+  return out;
+}
+
+/**
+ * 把演奏型音符吸附到记谱网格上（见 {@link MidiQuantizeOptions}）。
+ *
+ * 三步：
+ *  1) 起音、音尾各自吸附到最近的网格点，音尾至少保留一个网格（不会量化成 0 时值）；
+ *  2) 同轨同通道同音高同起点的重复音只留最长的一个（AI 扒谱常见叠出来的假重复）；
+ *  3) `monophonic` 时按起音顺序把重叠的音尾剪到下一个音的起点——否则导入器
+ *     会把「连奏」误判成两个声部，谱面就变成两行符干方向相反的旋律。
+ */
+function quantizeRawNotes(notes: RawNote[], ticksPerQuarter: number, options: MidiQuantizeOptions): RawNote[] {
+  const grid = Math.max(1, Math.round(options.gridTicks ?? ticksPerQuarter / 4));
+  const snapped = notes.map(note => {
+    const start = Math.round(note.start / grid) * grid;
+    const end = Math.max(start + grid, Math.round(note.end / grid) * grid);
+    return { ...note, start, end };
+  });
+  snapped.sort((a, b) => a.start - b.start || a.midi - b.midi || b.end - a.end);
+
+  // 2) 同一 (track, channel, midi, start) 只保留最长的一个
+  const deduped: RawNote[] = [];
+  const seen = new Map<string, RawNote>();
+  for (const note of snapped) {
+    const key = `${note.track}:${note.channel}:${note.midi}:${note.start}`;
+    const previous = seen.get(key);
+    if (previous) {
+      if (note.end > previous.end) {
+        previous.end = note.end;
+      }
+      continue;
+    }
+    seen.set(key, note);
+    deduped.push(note);
+  }
+
+  if (!options.monophonic) return deduped;
+
+  // 3) 单声部：按轨 / 通道分组，逐音把尾巴剪到下一个音的起点
+  const byStream = new Map<string, RawNote[]>();
+  for (const note of deduped) {
+    const key = `${note.track}:${note.channel}`;
+    const list = byStream.get(key) ?? [];
+    list.push(note);
+    byStream.set(key, list);
+  }
+  const trimmed: RawNote[] = [];
+  for (const list of byStream.values()) {
+    list.sort((a, b) => a.start - b.start || b.end - a.end);
+    for (let i = 0; i < list.length; i += 1) {
+      const note = list[i]!;
+      const next = list[i + 1];
+      if (next && note.end > next.start && note.start < next.start) note.end = next.start;
+      if (note.end <= note.start) note.end = note.start + grid;
+      trimmed.push(note);
+    }
+  }
+  return trimmed;
+}
+
+/**
  * 导入一份 MIDI 文件。
  *
  * @param data SMF 字节
@@ -539,7 +656,10 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
   const tempoMap = collectTempoMap(parsed.metas);
   const bar = barTicks(timeSignature, ticksPerQuarter);
 
-  const notes = [...parsed.notes].sort((a, b) => a.start - b.start || a.midi - b.midi);
+  const notes = options.quantize
+    ? quantizeRawNotes(parsed.notes, ticksPerQuarter, options.quantize)
+    : [...parsed.notes];
+  notes.sort((a, b) => a.start - b.start || a.midi - b.midi);
   const pickupTicks = options.pickupTicks ?? detectPickupTicks(notes, bar, ticksPerQuarter);
   const lastEnd = notes.reduce((max, note) => Math.max(max, note.end), 0);
 
@@ -561,7 +681,8 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
     return Math.min(measureCount - 1, 1 + Math.floor((tick - pickupTicks) / bar));
   };
 
-  const groups = groupNotesByPart(parsed);
+  // 音符分组读的是 `parsed.notes`，量化结果必须一起喂进去（否则量化只影响弱起推断）
+  const groups = groupNotesByPart({ ...parsed, notes });
   const partOrder: Array<'up' | 'down'> =
     groups.has('up') && groups.has('down') ? ['up', 'down'] : groups.has('up') ? ['up'] : ['down'];
   const maxVoices = options.maxVoices ?? 4;
@@ -606,16 +727,27 @@ export function importMidi(data: Uint8Array, options: MidiImportOptions = {}): M
         const measureStart = measureStarts[measure]!;
         const measureEnd = measure === measureCount - 1 ? totalTicks : measureStarts[measure + 1]!;
         const segEnd = Math.min(end, measureEnd);
-        segments.push({
-          measure,
-          offset: cursor - measureStart,
-          ticks: Math.max(1, segEnd - cursor),
-          midi: note.midi,
-          velocity: note.velocity,
-          tie: segEnd < end,
-          gracePitches: cursor === note.start ? (gracePitchesOf.get(note) ?? []) : []
-        });
-        if (segEnd < end) tiedTotal += 1;
+        /**
+         * 量化来源再拆一道标准时值：把 [cursor, segEnd) 切成画得出来的符号，
+         * 前几段带 `tieToNext` 连到下一段（跨小节时最后一段也连）。
+         */
+        const chunks = options.quantize
+          ? standardDurationChunks(cursor, segEnd, ticksPerQuarter)
+          : [{ offset: cursor, ticks: Math.max(1, segEnd - cursor) }];
+        for (let chunkIndex = 0; chunkIndex < chunks.length; chunkIndex += 1) {
+          const chunk = chunks[chunkIndex]!;
+          const tie = chunkIndex < chunks.length - 1 || segEnd < end;
+          segments.push({
+            measure,
+            offset: chunk.offset - measureStart,
+            ticks: Math.max(1, chunk.ticks),
+            midi: note.midi,
+            velocity: note.velocity,
+            tie,
+            gracePitches: cursor === note.start && chunkIndex === 0 ? (gracePitchesOf.get(note) ?? []) : []
+          });
+          if (tie) tiedTotal += 1;
+        }
         cursor = segEnd;
       }
     }
