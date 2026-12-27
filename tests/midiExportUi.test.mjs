@@ -57,4 +57,53 @@ describe('MIDI 导入导出 UI', () => {
       }
     }
   });
+
+  it('音频转谱入口存在，且复用的是同一条 importMidi 链路', () => {
+    assert.match(PAGE, /data-test="score-transcribe-audio"/, '缺音频转谱按钮');
+    assert.match(PAGE, /data-test="score-audio-input"/, '缺音频 file input');
+    assert.match(PAGE, /:accept="AUDIO_FILE_ACCEPT"/, '音频 file input 未用统一 accept');
+    assert.match(PAGE, /transcribeAudioToMidi\(file/, '未调用音频转谱客户端');
+    assert.doesNotMatch(PAGE, /importMidi\([^)]*transcribe/, '转谱结果不该绕过 importMidi');
+  });
+
+  it('四语都有音频转谱文案', () => {
+    for (const lang of ['zh', 'en', 'ja', 'ko']) {
+      const json = JSON.parse(read(`../app/i18n/locales/${lang}.json`));
+      for (const key of [
+        'transcribeAudio',
+        'transcribing',
+        'transcribeHint',
+        'transcribeSuccess',
+        'transcribeEmpty',
+        'transcribeOffline',
+        'transcribeBusy',
+        'transcribeRejected',
+        'transcribeFailed',
+        'engine',
+        'engineReady',
+        'engineStarting',
+        'engineStopped',
+        'engineError',
+        'engineTokenRequired',
+        'engineNoUv',
+        'engineStart',
+        'engineStop',
+        'engineDownload',
+        'engineTokenPlaceholder',
+        'engineTokenSave'
+      ]) {
+        assert.ok(json.scorePage[key], `${lang}.scorePage.${key} 缺失`);
+      }
+    }
+  });
+
+  it('乐谱页挂着转谱引擎面板，转谱前会先确保引擎就绪', () => {
+    const PANEL = read('../app/components/dom/TranscribeEnginePanel.vue');
+    assert.match(PAGE, /<DomTranscribeEnginePanel\s*\/>/, '/score 没挂引擎面板');
+    assert.match(PAGE, /ensureEngineReady\(\)/, '转谱前没先确保引擎就绪');
+    assert.match(PANEL, /data-test="score-engine-chip"/, '面板缺状态胶囊');
+    assert.match(PANEL, /data-test="score-engine-download"/, '面板缺下载按钮');
+    assert.match(PANEL, /data-test="score-engine-token"/, '面板缺 token 输入');
+    assert.match(PANEL, /data-test="score-engine-endpoint"/, '面板缺镜像地址输入');
+  });
 });

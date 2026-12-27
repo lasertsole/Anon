@@ -7,6 +7,7 @@
       "description": "One module under test, inputs are literals or a fixture parsed once at module load. No DOM, no network, no external service. File reads are fixture setup only (the .mid/.json asset), never the subject.",
       "files": [
         "tests/audioLifecycle.test.mjs",
+        "tests/audioTranscribe.test.mjs",
         "tests/bandScore.test.mjs",
         "tests/beaming.test.mjs",
         "tests/clefAnchors.test.mjs",
@@ -36,6 +37,7 @@
         "tests/tabLayout.test.mjs",
         "tests/tabPlayback.test.mjs",
         "tests/toneSamples.test.mjs",
+        "tests/transcribeEngine.test.mjs",
         "tests/useScore.test.mjs",
         "tests/version.test.mjs"
       ],

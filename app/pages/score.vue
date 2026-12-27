@@ -85,6 +85,24 @@
           accept=".mid,.midi,audio/midi"
           data-test="score-midi-input"
           @change="onMidiFileChange" />
+        <!-- 音频转谱：录音 -> 本机 MuScriptor -> MIDI -> 同一条 importMidi 链路 -->
+        <button
+          class="toolbar__btn"
+          data-test="score-transcribe-audio"
+          :disabled="transcribing"
+          :title="t('scorePage.transcribeHint')"
+          @click="pickAudioFile">
+          {{ transcribing ? t('scorePage.transcribing') : t('scorePage.transcribeAudio') }}
+        </button>
+        <input
+          ref="audioInput"
+          class="toolbar__file-input"
+          type="file"
+          :accept="AUDIO_FILE_ACCEPT"
+          data-test="score-audio-input"
+          @change="onAudioFileChange" />
+        <!-- 转谱引擎：状态点 + 启停/模型下载/token，收起在胶囊里 -->
+        <DomTranscribeEnginePanel />
         <NuxtLink
           class="toolbar__btn toolbar__link"
           to="/scores"
@@ -207,6 +225,14 @@
  *   之后都是 buildPlaybackPlan() -> useTonePlayback()（Tone Transport + Part + Sampler）。
  */
 import { importMidi } from '@/composables/import/midiImporter';
+import { importTranscribedMidi } from '@/composables/import/transcribedScore';
+import { ensureEngineReady } from '@/composables/useTranscribeEngine';
+import {
+  AUDIO_FILE_ACCEPT,
+  TranscribeError,
+  transcribeAudioToMidi,
+  type TranscribeFailureKind
+} from '@/composables/import/audioTranscribe';
 import { exportMidi } from '@/composables/import/midiExporter';
 import {
   applyClefMarks,
@@ -272,6 +298,13 @@ const feedback = ref<Feedback>({ kind: 'loading', key: 'scorePage.loading' });
 const score = ref<Score | null>(null);
 /** 导入 MIDI 的隐藏文件输入。 */
 const midiInput = ref<HTMLInputElement | null>(null);
+/** 音频转谱的隐藏文件输入与进行中状态。 */
+const audioInput = ref<HTMLInputElement | null>(null);
+/** 转谱阶段：先拉引擎，再转写（提示条按阶段换文案）。 */
+const transcribeStage = ref<'idle' | 'engine' | 'transcribing'>('idle');
+const transcribing = computed(() => transcribeStage.value !== 'idle');
+/** 正在进行的那次转写请求（换文件时取消上一次）。 */
+let transcribeAbort: AbortController | null = null;
 
 /**
  * 视图模式：钢琴大谱表 / 吉他六线谱。
@@ -299,16 +332,19 @@ const status = computed<'loading' | 'ready' | 'failed'>(() => {
   return 'ready';
 });
 
-/** 工具栏提示的视觉类型（保存成功 / 任意失败）。 */
-const noticeKind = computed<'idle' | 'success' | 'error'>(() => {
+/** 工具栏提示的视觉类型（保存成功 / 任意失败 / 转写进行中）。 */
+const noticeKind = computed<'idle' | 'success' | 'error' | 'busy'>(() => {
+  if (transcribing.value) return 'busy';
   if (feedback.value.kind === 'save-success') return 'success';
   if (feedback.value.kind === 'load-error' || feedback.value.kind === 'save-error') return 'error';
   return 'idle';
 });
 
-const noticeText = computed<string>(() =>
-  noticeKind.value === 'idle' ? '' : t(feedback.value.key, feedback.value.params ?? {})
-);
+const noticeText = computed<string>(() => {
+  if (transcribeStage.value === 'engine') return t('scorePage.engineStartingHint');
+  if (transcribeStage.value === 'transcribing') return t('scorePage.transcribing');
+  return noticeKind.value === 'idle' ? '' : t(feedback.value.key, feedback.value.params ?? {});
+});
 
 /** 当前视图的小节总数（钢琴谱 / 吉他谱各自一套，分页因此各算各的）。 */
 const measureTotal = computed(() =>
@@ -482,6 +518,67 @@ async function onMidiFileChange(event: Event): Promise<void> {
     };
   } catch {
     feedback.value = { kind: 'save-error', key: 'scorePage.importMidiFailed' };
+  }
+}
+
+/** 触发音频文件选择器（转谱入口）。 */
+function pickAudioFile(): void {
+  if (transcribing.value) return;
+  audioInput.value?.click();
+}
+
+/** 「转写中」的失败类型 -> 词条 key（细节仍写 `feedback.detail`，便于排查）。 */
+const TRANSCRIBE_ERROR_KEYS: Record<TranscribeFailureKind, string> = {
+  offline: 'scorePage.transcribeOffline',
+  busy: 'scorePage.transcribeBusy',
+  rejected: 'scorePage.transcribeRejected',
+  empty: 'scorePage.transcribeEmpty',
+  unknown: 'scorePage.transcribeFailed'
+};
+
+/**
+ * 音频 -> 本机 MuScriptor 转写 -> MIDI 字节 -> 与手动导入完全相同的接管路径。
+ *
+ * 引擎不再需要用户自己开终端：先 `ensureEngineReady()`（没起就自动拉起，
+ * 缺 token / 缺 uvx 会给出对应提示），就绪后才把音频送出去转写。
+ */
+async function onAudioFileChange(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file || transcribing.value) return;
+
+  transcribeStage.value = 'engine';
+  feedback.value = { kind: 'ready', key: '' };
+  let controller: AbortController | null = null;
+  try {
+    const engine = await ensureEngineReady();
+    if (!engine.ok) {
+      feedback.value = { kind: 'save-error', key: engine.reason };
+      return;
+    }
+    transcribeStage.value = 'transcribing';
+    controller = new AbortController();
+    transcribeAbort = controller;
+    const { bytes, title } = await transcribeAudioToMidi(file, { signal: controller.signal });
+    // 转谱结果是演奏型 MIDI，必须先量化再记谱，否则一小节会被拆成好几个声部。
+    const { score: imported } = importTranscribedMidi(bytes, { title });
+    applyScore(imported, null);
+    currentFileName.value = file.name;
+    viewMode.value = 'piano';
+    feedback.value = {
+      kind: 'save-success',
+      key: 'scorePage.transcribeSuccess',
+      params: { name: file.name }
+    };
+  } catch (error) {
+    const kind = error instanceof TranscribeError ? error.kind : 'unknown';
+    const detail = error instanceof Error ? error.message : String(error);
+    console.warn('[transcribe] audio -> midi failed:', detail);
+    feedback.value = { kind: 'save-error', key: TRANSCRIBE_ERROR_KEYS[kind], detail };
+  } finally {
+    if (controller && transcribeAbort === controller) transcribeAbort = null;
+    transcribeStage.value = 'idle';
   }
 }
 
@@ -761,6 +858,12 @@ watch(activeMeasure, measure => {
     &--error {
       color: var(--danger);
       background: var(--danger-soft);
+    }
+
+    // 转写进行中：用强调色，和「成功/失败」区分开
+    &--busy {
+      color: var(--accent);
+      background: var(--accent-soft);
     }
   }
 

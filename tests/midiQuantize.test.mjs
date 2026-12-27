@@ -14,6 +14,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { importMidi } from '../app/composables/import/midiImporter.ts';
+import { measureCount } from '../app/composables/scoreModel.ts';
+import {
+  detectKeySignature,
+  gridTicksFor,
+  importTranscribedMidi,
+  midiTicksPerQuarter,
+  pitchClassWeights
+} from '../app/composables/import/transcribedScore.ts';
 
 const MIDI_URL = new URL('../scores/fate-flower-melody/fate-flower-melody.mid', import.meta.url);
 const DATA = () => new Uint8Array(readFileSync(MIDI_URL));
@@ -68,5 +76,56 @@ describe('演奏型 MIDI 量化（fate-flower 人声单轨）', () => {
     const notes = eventsOf(score).filter(item => item.event.kind === 'note');
     const accidentals = notes.flatMap(item => item.event.pitches.filter(pitch => pitch.accidental));
     assert.equal(accidentals.length, 0, `不该再有任何 ♯/♭：${accidentals.length}`);
+  });
+});
+
+describe('转谱 MIDI 的导入策略（transcribedScore）', () => {
+  it('网格跟着 MIDI 自己的 PPQ 走：960 PPQ -> 1/16 = 240 tick', () => {
+    assert.equal(midiTicksPerQuarter(DATA()), 960);
+    assert.equal(gridTicksFor(DATA()), GRID);
+    // 不是合法 MIDI 时兜底 480，网格 120，不会算出 0。
+    assert.equal(midiTicksPerQuarter(new Uint8Array(4)), 480);
+    assert.equal(gridTicksFor(new Uint8Array(4)), 120);
+  });
+
+  it('默认按演奏型数据收拾：量化 + 连奏清理，音符一个不少', () => {
+    const result = importTranscribedMidi(DATA());
+    assert.equal(result.gridTicks, GRID);
+    assert.ok(result.noteCount > 500, `音符数不该被清理吃掉（实际 ${result.noteCount}）`);
+    assert.ok(measureCount(result.score) <= measureCount(importMidi(DATA()).score), '量化不该凭空多出小节');
+  });
+
+  it('没有调号元事件时按音级分布推断调号：这份人声谱是 4 个降号（f 小调 / A♭ 大调）', () => {
+    const weights = pitchClassWeights(importMidi(DATA()).score);
+    assert.deepEqual(weights.filter(value => value > 0).length, 7, '这份谱只用 7 个音级，调性应当很明确');
+    assert.equal(detectKeySignature(importMidi(DATA()).score), -4);
+  });
+
+  it('推断出调号后全曲零临时记号（等价于谱库里那份人工定调的成品）', () => {
+    const result = importTranscribedMidi(DATA());
+    assert.equal(result.keySignature, -4);
+    const accidentals = eventsOf(result.score)
+      .filter(item => item.event.kind === 'note')
+      .flatMap(item => item.event.pitches.filter(pitch => pitch.accidental));
+    assert.equal(accidentals.length, 0, `推断调号后不该还剩临时记号：${accidentals.length}`);
+  });
+
+  it('MIDI 自己写了调号时不猜，原样尊重', () => {
+    const result = importTranscribedMidi(DATA(), { keySignature: -3 });
+    assert.equal(result.keySignature, -3);
+  });
+
+  it('关掉连奏清理时保留原延音（供编辑时比较）', () => {
+    const polyphonicMeasures = score =>
+      score.parts.flatMap(part =>
+        part.measures.filter(measure => measure.events.filter(voice => voice.length > 0).length > 1)
+      ).length;
+    const kept = importTranscribedMidi(DATA(), { keepSustain: true });
+    const cleaned = importTranscribedMidi(DATA());
+    assert.ok(kept.noteCount > 500 && cleaned.noteCount > 500, '两种策略都不该丢音符');
+    assert.ok(
+      polyphonicMeasures(cleaned.score) < polyphonicMeasures(kept.score),
+      '连奏清理应当减少「一小节多声部」的数量'
+    );
   });
 });
