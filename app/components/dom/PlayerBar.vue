@@ -202,28 +202,43 @@ const currentLabel = computed<string>(() => {
 <style lang="scss" scoped>
 .player-bar {
   position: fixed;
-  right: 1rem;
-  bottom: 1rem;
+  right: 1.1rem;
+  bottom: 1.1rem;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 0.7rem;
-  padding: 0.6rem 1rem;
+  gap: 0.6rem;
+  row-gap: 0.4rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.5rem 0.65rem 0.5rem 0.55rem;
   background: rgba(255, 255, 255, 0.94);
-  border: 1px solid #ccc;
-  border-radius: 0.75rem;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
-  font-size: 0.85rem;
+  backdrop-filter: blur(14px) saturate(1.3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-3);
+  font-size: 0.8rem;
+  color: var(--ink-2);
 
   &__btn {
-    padding: 0.4rem 0.9rem;
-    border: none;
-    border-radius: 0.5rem;
-    background: #e8590c;
-    color: #fff;
+    min-width: 4rem;
+    height: var(--control-h);
+    padding: 0 0.85rem;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    color: var(--ink-inverse);
     cursor: pointer;
     font-weight: 600;
+    letter-spacing: 0.02em;
+    box-shadow: 0 1px 2px rgba(47, 95, 168, 0.28);
+    transition:
+      background 0.15s var(--ease),
+      border-color 0.15s var(--ease);
+
     &:hover {
-      background: #d9480f;
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
     }
   }
 
@@ -231,57 +246,121 @@ const currentLabel = computed<string>(() => {
   &__duration {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.4rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ink-3);
+
     input {
-      width: 5.5rem;
+      width: 5rem;
     }
+
     select {
-      padding: 0.2rem 0.35rem;
-      border: 1px solid #adb5bd;
-      border-radius: 0.3rem;
-      background: #fff;
+      height: var(--control-h-sm);
+      padding: 0 0.35rem;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-xs);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.78rem;
+      text-transform: none;
+    }
+
+    // 数值（120 BPM / 音名）强调成正文色，标签保持灰
+    span {
+      color: var(--ink);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-transform: none;
+      font-variant-numeric: tabular-nums;
+      min-width: 3.6rem;
+    }
+  }
+
+  // 速度滑块：细轨 + 强调色圆钮
+  input[type='range'] {
+    appearance: none;
+    height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--line-strong);
+    cursor: pointer;
+
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--surface);
+      box-shadow: var(--shadow-1);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
   }
 
   &__loop {
-    padding: 0.2rem 0.35rem;
-    border: 1px solid #adb5bd;
-    border-radius: 0.3rem;
-    background: #fff;
+    height: var(--control-h-sm);
+    padding: 0 0.35rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-xs);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 0.78rem;
 
     &:disabled {
-      opacity: 0.55;
+      opacity: 0.45;
       cursor: not-allowed;
     }
   }
 
   &__mini {
-    width: 1.9rem;
-    height: 1.9rem;
-    border: 1px solid #adb5bd;
-    border-radius: 0.4rem;
-    background: #f8f9fa;
+    width: 1.7rem;
+    height: 1.7rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-xs);
+    background: var(--surface);
+    color: var(--ink-2);
     cursor: pointer;
-    font-size: 1rem;
+    font-size: 0.95rem;
     line-height: 1;
+    transition:
+      background 0.15s var(--ease),
+      border-color 0.15s var(--ease),
+      color 0.15s var(--ease);
+
     &:hover:not(:disabled) {
-      background: #e9ecef;
+      background: var(--surface-3);
+      border-color: var(--ink-3);
+      color: var(--ink);
     }
+
     &:disabled {
-      opacity: 0.4;
+      opacity: 0.35;
       cursor: not-allowed;
     }
+
     &--on {
-      background: #d0ebff;
-      border-color: #1971c2;
-      color: #1971c2;
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
     }
   }
 
   &__note {
-    min-width: 4.5rem;
-    text-align: right;
-    color: #495057;
+    padding: 0.2rem 0.55rem;
+    border-radius: var(--radius-pill);
+    background: var(--surface-3);
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   &__collapse,
@@ -289,52 +368,60 @@ const currentLabel = computed<string>(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.4rem;
+    height: 1.4rem;
     padding: 0;
-    color: #666;
-    background: #f8f9fa;
-    border: 1px solid #adb5bd;
-    border-radius: 0.35rem;
+    color: var(--ink-3);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-xs);
     cursor: pointer;
     line-height: 1;
+    transition:
+      background 0.15s var(--ease),
+      color 0.15s var(--ease);
 
     &:hover {
-      background: #e9ecef;
-      color: #1971c2;
+      background: var(--surface-3);
+      color: var(--ink);
     }
   }
 
   &--collapsed {
-    width: 3rem;
-    height: 3rem;
+    width: 3.2rem;
+    height: 3.2rem;
     justify-content: center;
     padding: 0;
     border-radius: 50%;
-    background: #1971c2;
-    border-color: #1971c2;
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 8px 24px rgba(47, 95, 168, 0.38);
   }
 
   &__orb {
-    width: 2.7rem;
-    height: 2.7rem;
+    width: 2.8rem;
+    height: 2.8rem;
     padding: 0;
-    color: #fff;
+    color: var(--ink-inverse);
     background: transparent;
     border: 0;
     border-radius: 50%;
     cursor: pointer;
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     line-height: 1;
   }
 
   &__expand {
     position: absolute;
-    top: -0.35rem;
-    right: -0.35rem;
-    width: 1.25rem;
-    height: 1.25rem;
-    font-size: 0.8rem;
+    top: -0.3rem;
+    right: -0.3rem;
+    width: 1.3rem;
+    height: 1.3rem;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    font-size: 0.75rem;
   }
 }
 </style>

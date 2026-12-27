@@ -2,27 +2,31 @@
   <main class="layout">
     <!-- 顶部导航：编辑器 <-> 乐谱视图 / 谱文件库。纳入正常流顶条，避免浮层盖住 /score 工具栏的播放按钮。 -->
     <nav class="nav">
-      <NuxtLink
-        class="nav__link"
-        to="/"
-        >{{ t('scorePage.navEditor') }}</NuxtLink
-      >
-      <NuxtLink
-        class="nav__link"
-        to="/score"
-        >{{ t('scorePage.navScore') }}</NuxtLink
-      >
-      <NuxtLink
-        class="nav__link"
-        to="/scores"
-        >{{ t('scorePage.navLibrary') }}</NuxtLink
-      >
-      <NuxtLink
-        class="nav__link"
-        data-test="nav-band"
-        to="/band"
-        >{{ t('scorePage.navBand') }}</NuxtLink
-      >
+      <span class="nav__brand">Anon</span>
+      <span class="nav__divider"></span>
+      <div class="nav__tabs">
+        <NuxtLink
+          class="nav__link"
+          to="/"
+          >{{ t('scorePage.navEditor') }}</NuxtLink
+        >
+        <NuxtLink
+          class="nav__link"
+          to="/score"
+          >{{ t('scorePage.navScore') }}</NuxtLink
+        >
+        <NuxtLink
+          class="nav__link"
+          to="/scores"
+          >{{ t('scorePage.navLibrary') }}</NuxtLink
+        >
+        <NuxtLink
+          class="nav__link"
+          data-test="nav-band"
+          to="/band"
+          >{{ t('scorePage.navBand') }}</NuxtLink
+        >
+      </div>
       <div
         ref="settingsRef"
         class="nav__settings">
@@ -113,34 +117,67 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: var(--bg);
 }
 
 .nav {
   position: static; // 取消 fixed 浮层，纳入 .layout flex 列的第一行
   flex: 0 0 auto; // 高度自适应，不挤占 slot 的剩余空间
   width: 100%;
+  height: 3.25rem;
   display: flex;
-  gap: 0.35rem;
-  padding: 0.2rem 0.6rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 1.1rem;
   border-radius: 0; // 贴边成通栏顶条
-  border-bottom: 1px solid #ddd;
-  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+
+  &__brand {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink);
+    user-select: none;
+  }
+
+  // 品牌与导航之间的一道细分隔线
+  &__divider {
+    width: 1px;
+    height: 1.05rem;
+    background: var(--line-strong);
+  }
+
+  &__tabs {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+  }
 
   &__link {
-    padding: 0.15rem 0.55rem;
-    font-size: 0.78rem;
-    color: #333;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--ink-2);
     text-decoration: none;
-    border-radius: 0.35rem;
+    border-radius: var(--radius-pill);
+    transition:
+      background 0.15s var(--ease),
+      color 0.15s var(--ease);
 
     &:hover {
-      background: #f0f0f0;
+      color: var(--ink);
+      background: var(--surface-3);
     }
   }
 
   &__link.router-link-exact-active {
-    background: #1971c2;
-    color: #fff;
+    color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 600;
   }
 
   &__settings {
@@ -154,63 +191,70 @@ onBeforeUnmount(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 1.8rem;
-    height: 1.8rem;
+    width: 1.9rem;
+    height: 1.9rem;
     padding: 0;
-    font-size: 1rem;
+    font-size: 0.95rem;
     line-height: 1;
-    color: #333;
+    color: var(--ink-2);
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 0.35rem;
+    border-radius: var(--radius-pill);
     cursor: pointer;
+    transition:
+      background 0.15s var(--ease),
+      color 0.15s var(--ease);
 
     &:hover,
     &[aria-expanded='true'] {
-      background: #e7f1fb;
-      border-color: #b9d4ef;
-      color: #1971c2;
+      background: var(--surface-3);
+      color: var(--ink);
     }
   }
 
   &__menu {
     position: absolute;
-    top: calc(100% + 0.25rem);
+    top: calc(100% + 0.4rem);
     right: 0;
     z-index: 30;
-    min-width: 8rem;
-    padding: 0.3rem;
-    background: #fff;
-    border: 1px solid #ddd;
-    border-radius: 0.4rem;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+    min-width: 9rem;
+    padding: 0.35rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-2);
   }
 
   &__menu-section {
-    padding: 0.15rem 0.4rem 0.3rem;
-    font-size: 0.68rem;
-    color: #777;
+    padding: 0.25rem 0.5rem 0.35rem;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-3);
   }
 
   &__menu-item {
     display: block;
     width: 100%;
-    padding: 0.3rem 0.45rem;
-    font-size: 0.78rem;
+    padding: 0.35rem 0.5rem;
+    font-size: 0.8rem;
     text-align: left;
-    color: #333;
+    color: var(--ink-2);
     background: transparent;
     border: 0;
-    border-radius: 0.3rem;
+    border-radius: var(--radius-sm);
     cursor: pointer;
 
     &:hover {
-      background: #f0f0f0;
+      background: var(--surface-3);
+      color: var(--ink);
     }
 
     &.is-on {
-      background: #1971c2;
-      color: #fff;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
     }
   }
 }

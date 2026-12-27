@@ -225,24 +225,28 @@ onBeforeUnmount(stopEnsemble);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: 1.25rem 1.5rem 2rem;
-  background: #f4f4f4;
-  color: #212529;
+  padding: 1.5rem 1.75rem 2.5rem;
+  background: var(--bg);
+  color: var(--ink);
 
   &__head {
     flex: 0 0 auto;
-    margin-bottom: 0.75rem;
+    margin-bottom: 1rem;
   }
 
   &__title {
-    margin: 0 0 0.2rem;
-    font-size: 1.15rem;
+    margin: 0 0 0.3rem;
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    font-weight: 600;
+    color: var(--ink);
   }
 
   &__subtitle {
-    margin: 0 0 0.6rem;
-    font-size: 0.8rem;
-    color: #495057;
+    margin: 0 0 0.85rem;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: var(--ink-2);
   }
 
   &__controls {
@@ -255,55 +259,104 @@ onBeforeUnmount(stopEnsemble);
   &__mode {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    font-size: 0.78rem;
-    color: #495057;
+    gap: 0.4rem;
+    height: var(--control-h);
+    padding: 0 0.55rem;
+    font-size: 0.75rem;
+    color: var(--ink-3);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
 
     select {
-      padding: 0.25rem 0.4rem;
-      border: 1px solid #ced4da;
-      border-radius: 0.35rem;
-      background: #fff;
+      height: calc(var(--control-h) - 2px);
+      padding: 0 0.3rem;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+
+      &:focus {
+        outline: none;
+      }
+    }
+
+    &:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-ring);
     }
   }
 
   &__btn {
-    padding: 0.3rem 0.8rem;
-    font-size: 0.78rem;
-    color: #212529;
-    background: #fff;
-    border: 1px solid #ced4da;
-    border-radius: 0.4rem;
+    height: var(--control-h);
+    padding: 0 0.8rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--ink-2);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
     cursor: pointer;
+    transition:
+      background 0.15s var(--ease),
+      border-color 0.15s var(--ease),
+      color 0.15s var(--ease);
+
+    &:hover:not(:disabled) {
+      color: var(--ink);
+      background: var(--surface-3);
+      border-color: var(--ink-3);
+    }
 
     &:disabled {
-      opacity: 0.5;
+      opacity: 0.45;
       cursor: not-allowed;
+    }
+  }
+
+  // 播放总谱 = 本页主操作
+  &__controls &__btn[data-test='band-play'] {
+    color: var(--ink-inverse);
+    background: var(--accent);
+    border-color: var(--accent);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(47, 95, 168, 0.24);
+
+    &:hover:not(:disabled) {
+      color: var(--ink-inverse);
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
     }
   }
 
   &__hint {
     font-size: 0.85rem;
-    color: #495057;
+    color: var(--ink-3);
 
     &--error {
-      color: #c92a2a;
+      color: var(--danger);
     }
   }
 
+  // 总谱纸面：白纸 + 圆角 + 投影
   &__paper {
     flex: 0 0 auto;
     overflow-x: auto;
-    padding: 0.5rem;
-    background: #fff;
-    border-radius: 0.4rem;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    padding: 1.5rem 1.75rem;
+    margin-top: 0.25rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-2);
   }
 
   &__pager {
     display: inline-flex;
     gap: 0.5rem;
-    margin-top: 0.6rem;
+    margin-top: 0.85rem;
   }
 }
 </style>

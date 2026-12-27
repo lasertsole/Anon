@@ -287,15 +287,15 @@ async function onFileChange(event: Event): Promise<void> {
 <style lang="scss" scoped>
 .file-bar {
   // 收进左侧抽屉后改为相对定位、填满面板（原 fixed 右上浮层）。
+  // 抽屉面板本身已经是白卡，这里不再叠第二层边框 / 投影。
   position: relative;
   width: 100%;
-  padding: 0.6rem 0.7rem 0.7rem;
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid #ccc;
-  border-radius: 0.75rem;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
-  font-size: 0.75rem;
-  color: #212529;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font-size: 0.78rem;
+  color: var(--ink);
   z-index: 20;
 
   &--collapsed {
@@ -310,57 +310,79 @@ async function onFileChange(event: Event): Promise<void> {
     display: flex;
     align-items: baseline;
     gap: 0.4rem;
-    font-weight: 700;
-    margin-bottom: 0.45rem;
+    margin-bottom: 0.55rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
     cursor: pointer;
     user-select: none;
   }
 
   &__count {
     font-weight: 400;
-    color: #868e96;
-    font-size: 0.68rem;
+    color: var(--ink-3);
+    font-size: 0.66rem;
+    letter-spacing: 0;
+    text-transform: none;
   }
 
   &__fold {
     margin-left: auto;
-    color: #868e96;
+    color: var(--ink-3);
   }
 
   &__row {
     display: grid;
-    gap: 0.25rem;
-    margin-bottom: 0.45rem;
-    color: #495057;
+    gap: 0.3rem;
+    margin-bottom: 0.55rem;
+    color: var(--ink-2);
 
     input[type='text'] {
       width: 100%;
-      padding: 0.22rem 0.35rem;
-      border: 1px solid #ced4da;
-      border-radius: 0.35rem;
-      font-size: 0.72rem;
+      height: var(--control-h-sm);
+      padding: 0 0.4rem;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-xs);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.78rem;
+
+      &:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-ring);
+      }
     }
   }
 
   &__actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0.3rem;
-    margin-bottom: 0.4rem;
+    gap: 0.35rem;
+    margin-bottom: 0.5rem;
   }
 
   &__btn {
-    padding: 0.3rem 0.35rem;
-    border: 1px solid #ced4da;
-    border-radius: 0.45rem;
-    background: #fff;
+    height: var(--control-h-sm);
+    padding: 0 0.4rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-xs);
+    background: var(--surface);
+    color: var(--ink-2);
     cursor: pointer;
-    font-size: 0.7rem;
-    color: #343a40;
+    font-size: 0.72rem;
+    font-weight: 500;
+    transition:
+      background 0.15s var(--ease),
+      border-color 0.15s var(--ease),
+      color 0.15s var(--ease);
 
     &:hover {
-      border-color: #1971c2;
-      color: #1971c2;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
     }
   }
 
@@ -380,22 +402,22 @@ async function onFileChange(event: Event): Promise<void> {
   &__status {
     margin: 0;
     min-height: 1em;
-    line-height: 1.35;
-    color: #495057;
+    line-height: 1.45;
+    color: var(--ink-2);
 
     &--success {
-      color: #2b8a3e;
+      color: var(--ok);
     }
 
     &--error {
-      color: #c92a2a;
+      color: var(--danger);
     }
   }
 
   &__detail {
     font-family: ui-monospace, monospace;
     font-size: 0.62rem;
-    color: #868e96;
+    color: var(--ink-3);
     word-break: break-all;
   }
 }

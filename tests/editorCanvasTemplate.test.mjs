@@ -170,12 +170,16 @@ describe('编辑器页接线', () => {
     assert.match(page, /<DomPlayerBar\s*\/>/, 'index.vue 缺少播放条');
   });
 
-  it('画布的纸面容器与 /score 对齐（灰底 + 同样的纸边距 + 可滚动）', () => {
+  it('画布的纸面容器与 /score 对齐（同一套设计令牌 + 可滚动）', () => {
     const canvas = read(CANVAS_URL);
     const scorePage = readFileSync(new URL('../app/pages/score.vue', import.meta.url), 'utf8');
-    assert.match(canvas, /background: #f4f4f4;/, '编辑器画布没有和 /score 一样的灰底');
-    assert.match(canvas, /padding: 0\.5rem 1rem 2rem;/, '纸边距与 /score 的 .paper 不一致');
-    assert.match(scorePage, /padding: 0\.5rem 1rem 2rem;/, '/score 的纸边距被改了');
+    // 两页共用同一张「纸」：改纸边距 / 圆角时必须两边一起改，否则编辑器与乐谱页会错位。
+    for (const rule of ['margin: 1rem 1.25rem 1.5rem;', 'padding: 1.75rem 2rem;', 'border-radius: var(--radius-lg);']) {
+      assert.ok(canvas.includes(rule), `编辑器纸面缺少 ${rule}`);
+      assert.ok(scorePage.includes(rule), `/score 纸面缺少 ${rule}`);
+    }
+    assert.match(canvas, /background: var\(--bg\);/, '编辑器画布没有和 /score 一样的底色');
+    assert.match(scorePage, /background: var\(--bg\);/, '/score 的底色被改了');
     assert.match(canvas, /overflow: auto;/, '画布不能滚动（多系统会被裁掉）');
   });
 });

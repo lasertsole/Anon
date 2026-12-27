@@ -1,25 +1,86 @@
-*{
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    object-fit: contain;
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  object-fit: contain;
 }
 
-html{
-    overflow: hidden;
+html {
+  overflow: hidden;
 }
 
-a{
-    text-decoration: none;
-    color: inherit;
+a {
+  text-decoration: none;
+  color: inherit;
 }
 
-ul{
-    list-style: none;
+ul {
+  list-style: none;
 }
 
-:root{
-    --layout-samll-width: 600px;
-    --layout-big-width: 800px;
-    font-size: 16px;
+/*
+  设计令牌（Design Tokens）
+  ------------------------------------------------------------------
+  全站唯一的颜色 / 字体 / 圆角 / 阴影来源。组件只引用变量，不再散落硬编码色值。
+  基调：暖白纸感底 + 纸面白卡 + 近黑墨色文字 + 单一深蓝强调色，
+  让乐谱本身（黑线黑符头）成为画面里最抢眼的东西。
+*/
+:root {
+  --layout-samll-width: 600px;
+  --layout-big-width: 800px;
+  font-size: 16px;
+
+  /* 表面与底色 */
+  --bg: #f4f2ed;
+  --bg-deep: #ece9e2;
+  --surface: #ffffff;
+  --surface-2: #faf8f4;
+  --surface-3: #f1eee7;
+
+  /* 文字 */
+  --ink: #1a1c1f;
+  --ink-2: #55595f;
+  --ink-3: #8a8f95;
+  --ink-inverse: #ffffff;
+
+  /* 分隔线 */
+  --line: #e6e1d8;
+  --line-strong: #d5cec2;
+
+  /* 强调色（单一品牌色） */
+  --accent: #2f5fa8;
+  --accent-hover: #274d8a;
+  --accent-soft: #eaf1fb;
+  --accent-border: #c3d5ed;
+  --accent-ring: rgba(47, 95, 168, 0.16);
+
+  /* 语义色 */
+  --ok: #2f7d4f;
+  --ok-soft: #eaf5ee;
+  --danger: #b23b3b;
+  --danger-soft: #fbecec;
+
+  /* 圆角 */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius: 9px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* 阴影 */
+  --shadow-1: 0 1px 2px rgba(26, 24, 20, 0.06);
+  --shadow-2: 0 4px 18px rgba(26, 24, 20, 0.08);
+  --shadow-3: 0 18px 48px rgba(26, 24, 20, 0.16);
+
+  /* 字体 */
+  --font-ui:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC',
+    sans-serif;
+  --font-display:
+    'Iowan Old Style', 'Palatino Linotype', 'Songti SC', 'Hiragino Mincho ProN', Georgia, 'Times New Roman', serif;
+
+  /* 尺寸与动效 */
+  --control-h: 30px;
+  --control-h-sm: 26px;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
 }

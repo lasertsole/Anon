@@ -77,11 +77,11 @@ function toggle(): void {
     width: min(22rem, 80vw);
     display: flex;
     flex-direction: column;
-    background: rgba(255, 255, 255, 0.97);
-    border-right: 1px solid #ccc;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+    background: var(--surface);
+    border-right: 1px solid var(--line);
+    box-shadow: var(--shadow-2);
     transform: translateX(-100%);
-    transition: transform 0.2s ease;
+    transition: transform 0.24s var(--ease);
     pointer-events: auto;
     overflow: hidden;
   }
@@ -93,26 +93,33 @@ function toggle(): void {
   &__tabs {
     display: flex;
     flex: 0 0 auto;
-    border-bottom: 1px solid #dee2e6;
+    gap: 0.2rem;
+    padding: 0.5rem 0.5rem 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
   }
 
   &__tab {
     flex: 1 1 0;
-    padding: 0.5rem 0.3rem;
+    padding: 0.45rem 0.3rem 0.5rem;
     border: none;
     border-bottom: 2px solid transparent;
     background: transparent;
-    color: #495057;
-    font-size: 0.8rem;
+    color: var(--ink-3);
+    font-size: 0.78rem;
+    font-weight: 500;
     cursor: pointer;
+    transition:
+      color 0.15s var(--ease),
+      border-color 0.15s var(--ease);
 
     &:hover {
-      background: #f1f3f5;
+      color: var(--ink);
     }
 
     &--active {
-      border-bottom-color: #1971c2;
-      color: #1971c2;
+      border-bottom-color: var(--accent);
+      color: var(--accent);
       font-weight: 600;
     }
   }
@@ -121,24 +128,37 @@ function toggle(): void {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    padding: 0.6rem;
+    padding: 0.75rem;
+    background: var(--surface);
   }
 
   &__handle {
     position: absolute;
     top: 50%;
     left: 0;
-    width: 1.6rem;
-    height: 3rem;
+    width: 1.35rem;
+    height: 3.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     transform: translateY(-50%);
-    border: 1px solid #ccc;
+    border: 1px solid var(--line);
     border-left: none;
-    border-radius: 0 0.6rem 0.6rem 0;
-    background: rgba(255, 255, 255, 0.95);
-    color: #343a40;
-    font-size: 0.9rem;
+    border-radius: 0 0.7rem 0.7rem 0;
+    background: var(--surface);
+    color: var(--ink-3);
+    box-shadow: var(--shadow-1);
+    font-size: 0.85rem;
     cursor: pointer;
     pointer-events: auto;
+    transition:
+      color 0.15s var(--ease),
+      background 0.15s var(--ease);
+
+    &:hover {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
 
     &::after {
       content: '›';

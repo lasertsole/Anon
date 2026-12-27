@@ -254,6 +254,8 @@
   },
   "notation": {
     "duration": "Note value",
+    "more": "More notation",
+    "collapse": "Collapse",
     "dotNone": "No dot",
     "dotOne": "Dotted",
     "dotTwo": "Double-dotted",

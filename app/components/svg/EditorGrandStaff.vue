@@ -615,16 +615,21 @@ onBeforeUnmount(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  // 与 /score 同一张灰底：白纸（score-page 自带 #fff 背景）浮在上面。
-  background: #f4f4f4;
+  // 与 /score 同一张暖灰画布：白纸（score-page 自带 #fff 背景）浮在上面。
+  background: var(--bg);
 }
 
 .editorGrandStaff__paper {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  // 与 score.vue 的 .paper 完全相同的纸边距
-  padding: 0.5rem 1rem 2rem;
+  // 与 score.vue 的 .paper 完全相同的一张「纸」：边距 / 圆角 / 投影都同一套令牌
+  margin: 1rem 1.25rem 1.5rem;
+  padding: 1.75rem 2rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
 }
 
 .editorGrandStaff__canvas {

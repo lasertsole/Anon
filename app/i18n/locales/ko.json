@@ -254,6 +254,8 @@
   },
   "notation": {
     "duration": "음표 길이",
+    "more": "표기 도구 더보기",
+    "collapse": "접기",
     "dotNone": "점 없음",
     "dotOne": "점음표",
     "dotTwo": "겹점음표",

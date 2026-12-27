@@ -1,148 +1,154 @@
 <template>
   <div class="score-view">
     <header class="toolbar">
-      <button
-        class="toolbar__btn"
-        data-test="score-play"
-        :disabled="isTabView"
-        @click="toggle">
-        {{ isPlaying ? t('player.stop') : t('player.play') }}
-      </button>
-      <!-- 播放模式：单次（播到结尾停）/ 循环（播到结尾从头继续）；播放中锁定 -->
-      <select
-        class="toolbar__select"
-        data-test="score-loop-mode"
-        v-model="loopModeProxy"
-        :disabled="isPlaying"
-        :title="t('player.loopMode')">
-        <option value="once">{{ t('player.loopOnce') }}</option>
-        <option value="loop">{{ t('player.loopLoop') }}</option>
-      </select>
-      <!-- 视图切换：钢琴大谱表 / 吉他六线谱（两套渲染完全独立） -->
-      <div
-        class="toolbar__switch"
-        role="group">
+      <div class="toolbar__row">
         <button
-          class="toolbar__btn"
-          :class="{ 'is-active': !isTabView }"
-          data-test="score-view-piano"
-          @click="showPiano">
-          {{ t('tab.pianoView') }}
+          class="toolbar__btn toolbar__btn--primary"
+          data-test="score-play"
+          :disabled="isTabView"
+          @click="toggle">
+          {{ isPlaying ? t('player.stop') : t('player.play') }}
         </button>
-        <button
-          class="toolbar__btn"
-          :class="{ 'is-active': isTabView }"
-          data-test="score-view-tab"
-          @click="showTab">
-          {{ t('tab.guitarView') }}
-        </button>
-      </div>
-      <span class="toolbar__item">{{ tempoLabel }}</span>
-      <span class="toolbar__item">{{ t('scorePage.bars', { count: measureTotal }) }}</span>
-      <span class="toolbar__item">{{ t('scorePage.dynamics', { count: dynamicMarkCount }) }}</span>
-      <span
-        v-if="currentFileName"
-        class="toolbar__item"
-        >{{ t('scorePage.fileSource', { name: currentFileName }) }}</span
-      >
-      <span class="toolbar__spacer"></span>
-      <span
-        class="toolbar__notice"
-        :class="`toolbar__notice--${noticeKind}`"
-        role="status"
-        aria-live="polite">
-        {{ noticeText }}
-      </span>
-      <button
-        class="toolbar__btn"
-        data-test="score-save-file"
-        :disabled="status !== 'ready'"
-        @click="saveCurrentFile">
-        {{ t('scorePage.saveCurrentFile') }}
-      </button>
-      <button
-        class="toolbar__btn"
-        data-test="score-export-midi"
-        :disabled="status !== 'ready'"
-        :title="t('scorePage.exportMidiHint')"
-        @click="exportCurrentMidi">
-        {{ t('scorePage.exportMidi') }}
-      </button>
-      <button
-        class="toolbar__btn"
-        data-test="score-import-midi"
-        title="MIDI"
-        @click="pickMidiFile">
-        {{ t('scorePage.importMidi') }}
-      </button>
-      <input
-        ref="midiInput"
-        class="toolbar__file-input"
-        type="file"
-        accept=".mid,.midi,audio/midi"
-        data-test="score-midi-input"
-        @change="onMidiFileChange" />
-      <NuxtLink
-        class="toolbar__btn toolbar__link"
-        to="/scores"
-        >{{ t('scorePage.navLibrary') }}</NuxtLink
-      >
-      <button
-        class="toolbar__btn"
-        data-test="score-first-page"
-        :title="t('scorePage.firstPage')"
-        :disabled="page <= 1"
-        @click="goPage(1)">
-        «
-      </button>
-      <button
-        class="toolbar__btn"
-        :disabled="page <= 1"
-        @click="goPage(page - 1)">
-        ‹
-      </button>
-      <div
-        ref="jumperRef"
-        class="page-jumper">
-        <button
-          class="toolbar__item page-jumper__trigger"
-          data-test="score-page-jumper"
-          :aria-expanded="jumperOpen"
-          aria-haspopup="listbox"
-          @click="jumperOpen = !jumperOpen">
-          {{ t('scorePage.page', { current: page, total: totalPages }) }} ▾
-        </button>
+        <!-- 播放模式：单次（播到结尾停）/ 循环（播到结尾从头继续）；播放中锁定 -->
+        <select
+          class="toolbar__select"
+          data-test="score-loop-mode"
+          v-model="loopModeProxy"
+          :disabled="isPlaying"
+          :title="t('player.loopMode')">
+          <option value="once">{{ t('player.loopOnce') }}</option>
+          <option value="loop">{{ t('player.loopLoop') }}</option>
+        </select>
+        <!-- 视图切换：钢琴大谱表 / 吉他六线谱（两套渲染完全独立） -->
         <div
-          v-show="jumperOpen"
-          class="page-jumper__panel"
-          role="listbox">
+          class="toolbar__switch"
+          role="group">
           <button
-            v-for="n in totalPages"
-            :key="n"
-            class="page-jumper__item"
-            :class="{ 'is-current': n === page }"
-            role="option"
-            :aria-selected="n === page"
-            :data-test="`score-page-option-${n}`"
-            @click="selectPage(n)">
-            {{ n }}
+            class="toolbar__btn"
+            :class="{ 'is-active': !isTabView }"
+            data-test="score-view-piano"
+            @click="showPiano">
+            {{ t('tab.pianoView') }}
+          </button>
+          <button
+            class="toolbar__btn"
+            :class="{ 'is-active': isTabView }"
+            data-test="score-view-tab"
+            @click="showTab">
+            {{ t('tab.guitarView') }}
+          </button>
+        </div>
+        <span class="toolbar__item">{{ tempoLabel }}</span>
+        <span class="toolbar__item">{{ t('scorePage.bars', { count: measureTotal }) }}</span>
+        <span class="toolbar__item">{{ t('scorePage.dynamics', { count: dynamicMarkCount }) }}</span>
+        <span class="toolbar__spacer"></span>
+        <span
+          class="toolbar__notice"
+          :class="`toolbar__notice--${noticeKind}`"
+          role="status"
+          aria-live="polite">
+          {{ noticeText }}
+        </span>
+      </div>
+      <div class="toolbar__row toolbar__row--actions">
+        <span
+          v-if="currentFileName"
+          class="toolbar__item toolbar__item--file"
+          >{{ t('scorePage.fileSource', { name: currentFileName }) }}</span
+        >
+        <button
+          class="toolbar__btn"
+          data-test="score-save-file"
+          :disabled="status !== 'ready'"
+          @click="saveCurrentFile">
+          {{ t('scorePage.saveCurrentFile') }}
+        </button>
+        <button
+          class="toolbar__btn"
+          data-test="score-export-midi"
+          :disabled="status !== 'ready'"
+          :title="t('scorePage.exportMidiHint')"
+          @click="exportCurrentMidi">
+          {{ t('scorePage.exportMidi') }}
+        </button>
+        <button
+          class="toolbar__btn"
+          data-test="score-import-midi"
+          title="MIDI"
+          @click="pickMidiFile">
+          {{ t('scorePage.importMidi') }}
+        </button>
+        <input
+          ref="midiInput"
+          class="toolbar__file-input"
+          type="file"
+          accept=".mid,.midi,audio/midi"
+          data-test="score-midi-input"
+          @change="onMidiFileChange" />
+        <NuxtLink
+          class="toolbar__btn toolbar__link"
+          to="/scores"
+          >{{ t('scorePage.navLibrary') }}</NuxtLink
+        >
+        <div class="toolbar__pager">
+          <button
+            class="toolbar__btn"
+            data-test="score-first-page"
+            :title="t('scorePage.firstPage')"
+            :disabled="page <= 1"
+            @click="goPage(1)">
+            «
+          </button>
+          <button
+            class="toolbar__btn"
+            :disabled="page <= 1"
+            @click="goPage(page - 1)">
+            ‹
+          </button>
+          <div
+            ref="jumperRef"
+            class="page-jumper">
+            <button
+              class="toolbar__item page-jumper__trigger"
+              data-test="score-page-jumper"
+              :aria-expanded="jumperOpen"
+              aria-haspopup="listbox"
+              @click="jumperOpen = !jumperOpen">
+              {{ t('scorePage.page', { current: page, total: totalPages }) }} ▾
+            </button>
+            <div
+              v-show="jumperOpen"
+              class="page-jumper__panel"
+              role="listbox">
+              <button
+                v-for="n in totalPages"
+                :key="n"
+                class="page-jumper__item"
+                :class="{ 'is-current': n === page }"
+                role="option"
+                :aria-selected="n === page"
+                :data-test="`score-page-option-${n}`"
+                @click="selectPage(n)">
+                {{ n }}
+              </button>
+            </div>
+          </div>
+          <button
+            class="toolbar__btn"
+            :disabled="page >= totalPages"
+            @click="goPage(page + 1)">
+            ›
+          </button>
+          <button
+            class="toolbar__btn"
+            data-test="score-last-page"
+            :title="t('scorePage.lastPage')"
+            :disabled="page >= totalPages"
+            @click="goPage(totalPages)">
+            »
           </button>
         </div>
       </div>
-      <button
-        class="toolbar__btn"
-        :disabled="page >= totalPages"
-        @click="goPage(page + 1)">
-        ›
-      </button>
-      <button
-        class="toolbar__btn"
-        data-test="score-last-page"
-        :title="t('scorePage.lastPage')"
-        :disabled="page >= totalPages"
-        @click="goPage(totalPages)">
-        »
-      </button>
     </header>
 
     <p
@@ -611,33 +617,97 @@ watch(activeMeasure, measure => {
   flex-direction: column;
   flex: 1 1 auto; // 让出 .layout 顶条（导航）高度后再占满剩余空间
   min-height: 0;
-  background: #f4f4f4;
+  background: var(--bg);
 }
 
 .toolbar {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 1rem;
-  background: #fff;
-  border-bottom: 1px solid #ddd;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem 1.1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8rem;
 
-  &__btn {
-    padding: 0.25rem 0.7rem;
-    border: 1px solid #bbb;
-    border-radius: 0.4rem;
-    background: #fff;
-    cursor: pointer;
+  // 两排控制：上排「怎么放/怎么播」，下排「存什么/翻到哪」
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
 
-    &:disabled {
-      opacity: 0.45;
-      cursor: default;
+    &--actions {
+      padding-top: 0.45rem;
+      border-top: 1px dashed var(--line);
     }
   }
 
+  &__btn {
+    height: var(--control-h);
+    padding: 0 0.7rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 0.8rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background 0.15s var(--ease),
+      border-color 0.15s var(--ease),
+      color 0.15s var(--ease);
+
+    &:hover:not(:disabled) {
+      color: var(--ink);
+      background: var(--surface-3);
+      border-color: var(--ink-3);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    // 主操作：播放
+    &--primary {
+      color: var(--ink-inverse);
+      background: var(--accent);
+      border-color: var(--accent);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(47, 95, 168, 0.24);
+
+      &:hover:not(:disabled) {
+        color: var(--ink-inverse);
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+    }
+  }
+
+  // 谱面元信息：浅底胶囊，弱于按钮，不抢视线
   &__item {
-    font-size: 0.85rem;
-    color: #333;
+    display: inline-flex;
+    align-items: center;
+    height: var(--control-h-sm);
+    padding: 0 0.55rem;
+    font-size: 0.72rem;
+    color: var(--ink-2);
+    background: var(--surface-3);
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+
+    &--file {
+      max-width: 15rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: inline-block;
+      line-height: var(--control-h-sm);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
   }
 
   // MIDI 导入文件输入：隐藏但保留在 DOM，供按钮代理点击与测试定位。
@@ -652,52 +722,115 @@ watch(activeMeasure, measure => {
     border: 0;
   }
 
-  // 播放模式下拉：和 __btn 同一套描边 / 圆角
+  // 播放模式下拉
   &__select {
-    padding: 0.25rem 0.4rem;
-    border: 1px solid #bbb;
-    border-radius: 0.4rem;
-    background: #fff;
+    height: var(--control-h);
+    padding: 0 0.4rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 0.78rem;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      border-color: var(--ink-3);
+    }
 
     &:disabled {
       opacity: 0.45;
-      cursor: default;
+      cursor: not-allowed;
     }
   }
 
   &__notice {
-    font-size: 0.75rem;
-    color: #495057;
+    font-size: 0.72rem;
+    color: var(--ink-3);
     white-space: nowrap;
 
+    &:not(:empty) {
+      padding: 0.2rem 0.5rem;
+      border-radius: var(--radius-pill);
+    }
+
     &--success {
-      color: #2b8a3e;
+      color: var(--ok);
+      background: var(--ok-soft);
     }
 
     &--error {
-      color: #c92a2a;
+      color: var(--danger);
+      background: var(--danger-soft);
     }
   }
 
   // NuxtLink 复用了 __btn 的外观，这里只去掉链接下划线
   &__link {
+    display: inline-flex;
+    align-items: center;
     text-decoration: none;
-    color: #212529;
+    color: var(--ink-2);
   }
 
   &__spacer {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 0.5rem;
   }
 
-  // 钢琴谱 / 吉他谱视图切换：同一工具栏里的分段按钮
+  // 翻页簇：整组不拆行，图标按钮压成胶囊
+  &__pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    background: var(--surface-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+
+    .toolbar__btn {
+      height: calc(var(--control-h) - 2px);
+      min-width: calc(var(--control-h) - 2px);
+      padding: 0 0.35rem;
+      background: transparent;
+      border-color: transparent;
+      border-radius: var(--radius-pill);
+
+      &:hover:not(:disabled) {
+        background: var(--surface);
+        border-color: var(--line);
+      }
+    }
+
+    .toolbar__item {
+      background: var(--surface);
+      height: calc(var(--control-h) - 6px);
+    }
+  }
+
+  // 钢琴谱 / 吉他谱视图切换：胶囊底座 + 白色滑块
   &__switch {
     display: inline-flex;
-    gap: 0.25rem;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    background: var(--surface-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+
+    .toolbar__btn {
+      border-color: transparent;
+      background: transparent;
+      border-radius: var(--radius-pill);
+      height: calc(var(--control-h) - 2px);
+      padding: 0 0.75rem;
+    }
 
     .is-active {
-      border-color: #1971c2;
-      background: #1971c2;
-      color: #fff;
+      color: var(--accent);
+      background: var(--surface);
+      border-color: var(--line);
+      font-weight: 600;
+      box-shadow: var(--shadow-1);
     }
   }
 }
@@ -707,66 +840,79 @@ watch(activeMeasure, measure => {
 
   &__trigger {
     cursor: pointer;
-    border: 1px solid transparent;
-    background: transparent;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 500;
 
     &:hover {
-      border-color: #adb5bd;
-      border-radius: 0.35rem;
+      border-color: var(--ink-3);
+      background: var(--surface-3);
     }
   }
 
   &__panel {
     position: absolute;
-    top: calc(100% + 0.3rem);
+    top: calc(100% + 0.35rem);
     left: 50%;
     transform: translateX(-50%);
     z-index: 80;
     display: grid;
-    grid-template-columns: repeat(7, 1.7rem);
+    grid-template-columns: repeat(7, 1.8rem);
     gap: 0.2rem;
     max-height: 14rem;
     overflow-y: auto;
-    padding: 0.4rem;
-    border: 1px solid #dee2e6;
-    border-radius: 0.4rem;
-    background: #fff;
-    box-shadow: 0 0.3rem 1rem rgba(0, 0, 0, 0.15);
+    padding: 0.45rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-2);
   }
 
   &__item {
-    padding: 0.25rem 0;
+    height: 1.7rem;
+    padding: 0;
     border: none;
-    border-radius: 0.25rem;
+    border-radius: var(--radius-xs);
     background: transparent;
-    color: #333;
-    font-size: 0.8rem;
+    color: var(--ink-2);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
     cursor: pointer;
 
     &:hover {
-      background: #e9ecef;
+      background: var(--surface-3);
+      color: var(--ink);
     }
 
     &.is-current {
-      background: #1971c2;
-      color: #fff;
+      background: var(--accent);
+      color: var(--ink-inverse);
+      font-weight: 600;
     }
   }
 }
 
 .hint {
-  padding: 1rem;
-  color: #555;
+  padding: 1.5rem 1.1rem;
+  color: var(--ink-3);
+  font-size: 0.85rem;
 
   &--error {
-    color: #b02a37;
+    color: var(--danger);
   }
 }
 
+// 谱面 = 一张纸：白底、圆角、投影，浮在暖灰画布上
 .paper {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 0.5rem 1rem 2rem;
+  margin: 1rem 1.25rem 1.5rem;
+  padding: 1.75rem 2rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
 }
 </style>

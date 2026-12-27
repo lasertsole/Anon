@@ -48,40 +48,47 @@
         谱号入口（可选）：只影响钢琴大谱表的派生渲染，默认 treble / bass 与改动前一致。
         值用 clefMapping 的稳定字符串键（'treble' / 'bass+8' / 'bass-8' …），
         由 toClefSpec() 统一解析，这里不手写谱号映射。
+        谱号是低频设置，平时收成一颗胶囊，点开才展开两个下拉（原生 details，无额外 JS）。
       -->
-      <div
+      <details
         v-if="!isTabView"
-        class="editorBar__clefs"
-        role="group">
-        <label class="editorBar__clef">
-          <span class="editorBar__clefLabel">Upper</span>
-          <select
-            v-model="clefUp"
-            class="editorBar__select"
-            data-test="editor-clef-up">
-            <option
-              v-for="option in CLEF_OPTIONS"
-              :key="`up-${option.value}`"
-              :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </label>
-        <label class="editorBar__clef">
-          <span class="editorBar__clefLabel">Lower</span>
-          <select
-            v-model="clefDown"
-            class="editorBar__select"
-            data-test="editor-clef-down">
-            <option
-              v-for="option in CLEF_OPTIONS"
-              :key="`down-${option.value}`"
-              :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </label>
-      </div>
+        class="editorBar__clefs">
+        <summary class="editorBar__clefSummary">
+          <span class="editorBar__clefIcon">𝄞</span>
+          <span class="editorBar__clefValue">{{ clefSummary }}</span>
+          <span class="editorBar__chevron">⌄</span>
+        </summary>
+        <div class="editorBar__clefPanel">
+          <label class="editorBar__clef">
+            <span class="editorBar__clefLabel">Upper</span>
+            <select
+              v-model="clefUp"
+              class="editorBar__select"
+              data-test="editor-clef-up">
+              <option
+                v-for="option in CLEF_OPTIONS"
+                :key="`up-${option.value}`"
+                :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+          </label>
+          <label class="editorBar__clef">
+            <span class="editorBar__clefLabel">Lower</span>
+            <select
+              v-model="clefDown"
+              class="editorBar__select"
+              data-test="editor-clef-down">
+              <option
+                v-for="option in CLEF_OPTIONS"
+                :key="`down-${option.value}`"
+                :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+          </label>
+        </div>
+      </details>
     </header>
 
     <!-- 记谱工具条：只服务大谱表视图（吉他 / 鼓有自己的编辑器）。 -->
@@ -197,6 +204,12 @@ const clefMap = computed<{ up: ClefLike; down: ClefLike }>(() => ({
   up: clefOptionSpec(clefUp.value, 'treble'),
   down: clefOptionSpec(clefDown.value, 'bass')
 }));
+
+/** 谱号胶囊上显示的当前值（收起状态也要能看出选了什么，`Treble · Bass`）。 */
+const clefSummary = computed<string>(() => {
+  const label = (value: string): string => CLEF_OPTIONS.find(option => option.value === value)?.label ?? value;
+  return `${label(clefUp.value)} · ${label(clefDown.value)}`;
+});
 
 /**
  * 乐器档位：钢琴 / 吉他 / 贝斯 / 鼓。
@@ -428,103 +441,190 @@ function onDrumToggle(payload: DrumHitInput): void {
   // 画布是双谱表大谱表（可纵向滚动），需要一条明确的列方向 flex 链把高度传下去。
   display: flex;
   flex-direction: column;
+  background: var(--bg);
 }
 
 .editorBar {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.3rem 0.75rem;
-  background: #fff;
-  border-bottom: 1px solid #e9ecef;
-  font-size: 0.78rem;
+  gap: 0.85rem;
+  padding: 0.55rem 1.1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8rem;
 
+  // 视图切换：深色胶囊底座 + 白色滑块，一眼看出「当前在哪个乐器」
   &__switch {
     display: inline-flex;
-    border: 1px solid #ced4da;
-    border-radius: 0.4rem;
-    overflow: hidden;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    background: var(--surface-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
   }
 
   &__btn {
-    padding: 0.2rem 0.6rem;
+    padding: 0.28rem 0.85rem;
     border: none;
-    background: #fff;
-    color: #495057;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--ink-2);
     cursor: pointer;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      background 0.15s var(--ease),
+      color 0.15s var(--ease);
 
-    & + & {
-      border-left: 1px solid #ced4da;
+    &:hover {
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.72);
     }
 
     &.is-active {
-      background: #1971c2;
-      color: #fff;
+      color: var(--accent);
+      background: var(--surface);
+      font-weight: 600;
+      box-shadow:
+        var(--shadow-1),
+        inset 0 0 0 1px var(--line);
     }
   }
 
-  &__clefs {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-left: auto;
-  }
-
-  &__clef {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    color: #495057;
-  }
-
-  &__clefLabel {
-    color: #868e96;
-  }
-
-  &__select {
-    border: 1px solid #ced4da;
-    border-radius: 0.3rem;
-    background: #fff;
-    color: #212529;
-    font-size: 0.75rem;
-    padding: 0.1rem 0.25rem;
-  }
-
   &__hint {
-    color: #868e96;
+    color: var(--ink-3);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  // 谱号入口：两个「标签 + 下拉」，与左侧视图切换同一行、同一字号。
+  // 窄窗口先让提示语让位：顶栏只留乐器切换和谱号胶囊
+  @media (max-width: 820px) {
+    gap: 0.5rem;
+
+    &__hint {
+      display: none;
+    }
+  }
+
+  // 谱号入口：低频设置收成一颗胶囊，点开才弹出两个下拉，居右对齐。
   &__clefs {
+    position: relative;
+    margin-left: auto;
+
+    &[open] .editorBar__clefSummary {
+      color: var(--accent);
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+    }
+
+    &[open] .editorBar__chevron {
+      transform: rotate(180deg);
+    }
+  }
+
+  &__clefSummary {
     display: inline-flex;
     align-items: center;
+    gap: 0.4rem;
+    height: var(--control-h-sm);
+    padding: 0 0.55rem 0 0.7rem;
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    cursor: pointer;
+    transition:
+      background 0.15s var(--ease),
+      border-color 0.15s var(--ease),
+      color 0.15s var(--ease);
+
+    // 去掉 Safari / Chrome 默认的三角
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover {
+      color: var(--ink);
+      border-color: var(--line-strong);
+      background: var(--surface-3);
+    }
+  }
+
+  &__clefValue {
+    color: var(--ink);
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+
+  &__clefIcon {
+    color: var(--ink-3);
+    font-size: 0.9rem;
+    line-height: 1;
+  }
+
+  &__chevron {
+    font-size: 0.8rem;
+    line-height: 1;
+    transition: transform 0.18s var(--ease);
+  }
+
+  // 展开后的浮层：挂在顶栏下沿，不再把两个下拉摊在工具条里
+  &__clefPanel {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
     gap: 0.5rem;
-    margin-left: auto;
+    padding: 0.65rem 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-2);
   }
 
   &__clef {
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: 0.35rem;
   }
 
   &__clefLabel {
-    color: #868e96;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink-3);
   }
 
   &__select {
-    padding: 0.1rem 0.3rem;
-    border: 1px solid #ced4da;
-    border-radius: 0.3rem;
-    background: #fff;
-    color: #495057;
-    font-size: 0.78rem;
+    height: var(--control-h-sm);
+    padding: 0 0.4rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 0.8rem;
     cursor: pointer;
+    transition:
+      border-color 0.15s var(--ease),
+      box-shadow 0.15s var(--ease);
+
+    &:hover {
+      border-color: var(--ink-3);
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
   }
 }
 </style>

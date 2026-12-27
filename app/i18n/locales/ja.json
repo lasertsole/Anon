@@ -254,6 +254,8 @@
   },
   "notation": {
     "duration": "音価",
+    "more": "記譜ツール",
+    "collapse": "閉じる",
     "dotNone": "付点なし",
     "dotOne": "付点",
     "dotTwo": "二重付点",

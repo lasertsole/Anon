@@ -254,6 +254,8 @@
   },
   "notation": {
     "duration": "时值",
+    "more": "更多记谱",
+    "collapse": "收起",
     "dotNone": "无附点",
     "dotOne": "附点",
     "dotTwo": "双附点",

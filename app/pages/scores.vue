@@ -273,76 +273,98 @@ onMounted(loadIndex);
   flex: 1 1 auto; // 让出 .layout 顶条（导航）高度后再占满剩余空间
   min-height: 0;
   overflow-y: auto;
-  padding: 3.4rem 1.5rem 2rem;
-  background: #f4f4f4;
-  color: #212529;
+  padding: 2.2rem 2rem 3rem;
+  background: var(--bg);
+  color: var(--ink);
 
   &__head {
-    margin-bottom: 1rem;
+    max-width: 44rem;
+    margin-bottom: 1.4rem;
   }
 
   &__title {
-    margin: 0 0 0.25rem;
-    font-size: 1.15rem;
+    margin: 0 0 0.4rem;
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--ink);
   }
 
   &__subtitle {
     margin: 0;
-    font-size: 0.8rem;
-    color: #495057;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: var(--ink-2);
   }
 
   &__status {
-    margin: 0.35rem 0 0;
+    margin: 0.5rem 0 0;
     min-height: 1em;
     font-size: 0.75rem;
-    color: #2b8a3e;
+    color: var(--ok);
   }
 
+  // 分档 Tab：胶囊底座，选中项用白底 + 强调色文字
   &__tabs {
     display: inline-flex;
-    gap: 0.25rem;
-    padding: 0.2rem;
-    background: #e9ecef;
-    border-radius: 0.6rem;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 3px;
+    background: var(--surface-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
   }
 
   &__tab {
-    padding: 0.25rem 0.8rem;
+    padding: 0.3rem 0.85rem;
     font-size: 0.78rem;
-    color: #495057;
+    font-weight: 500;
+    color: var(--ink-2);
     background: transparent;
     border: 0;
-    border-radius: 0.45rem;
+    border-radius: var(--radius-pill);
     cursor: pointer;
+    transition:
+      background 0.15s var(--ease),
+      color 0.15s var(--ease);
+
+    &:hover {
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.7);
+    }
 
     &.is-active {
-      color: #212529;
-      background: #fff;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+      color: var(--accent);
+      background: var(--surface);
+      font-weight: 600;
+      box-shadow:
+        var(--shadow-1),
+        inset 0 0 0 1px var(--line);
     }
   }
 
   &__hint {
+    margin-top: 1rem;
     font-size: 0.85rem;
-    color: #495057;
+    color: var(--ink-2);
 
     &--error {
-      color: #c92a2a;
+      color: var(--danger);
     }
   }
 
   &__detail {
     font-family: ui-monospace, monospace;
     font-size: 0.7rem;
-    color: #868e96;
+    color: var(--ink-3);
   }
 
   &__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-    gap: 0.75rem;
-    margin: 1rem 0 0;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: 0.9rem;
+    margin: 1.25rem 0 0;
     padding: 0;
     list-style: none;
   }
@@ -351,86 +373,108 @@ onMounted(loadIndex);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.25rem;
+    gap: 0.3rem;
     width: 100%;
     height: 100%;
-    padding: 0.8rem 0.9rem;
+    padding: 1rem 1.1rem;
     text-align: left;
-    background: #fff;
-    border: 1px solid #dee2e6;
-    border-radius: 0.7rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-1);
     cursor: pointer;
     font-size: 0.78rem;
-    color: #212529;
+    color: var(--ink);
+    transition:
+      transform 0.18s var(--ease),
+      box-shadow 0.18s var(--ease),
+      border-color 0.18s var(--ease);
 
     &:hover {
-      border-color: #1971c2;
-      box-shadow: 0 2px 10px rgba(25, 113, 194, 0.15);
+      transform: translateY(-2px);
+      border-color: var(--accent-border);
+      box-shadow: var(--shadow-2);
     }
   }
 
   &__badges {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.4rem;
+    margin-bottom: 0.25rem;
   }
 
+  // 乐器 / 文件类型标签：低饱和浅底 + 同色系深字
   &__kind {
-    padding: 0.05rem 0.35rem;
-    border-radius: 0.3rem;
-    font-size: 0.65rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.63rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 
     &--concert {
-      background: #e7f5ff;
-      color: #1864ab;
+      background: var(--accent-soft);
+      color: var(--accent);
     }
 
     &--editor {
-      background: #fff4e6;
-      color: #d9480f;
+      background: #fdf1e3;
+      color: #9a5a1f;
     }
 
     &--tab {
-      background: #ebfbee;
-      color: #2b8a3e;
+      background: var(--ok-soft);
+      color: var(--ok);
     }
 
     &--drum {
-      background: #f3f0ff;
-      color: #6741d9;
+      background: #efedfa;
+      color: #5a48a8;
     }
 
     &--band {
-      background: #fff0f6;
-      color: #c2255c;
+      background: #fbeaef;
+      color: #a03a58;
     }
   }
 
   &__builtin {
-    font-size: 0.65rem;
-    color: #868e96;
+    font-size: 0.63rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-3);
   }
 
   &__name {
-    font-size: 0.95rem;
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ink);
   }
 
   &__composer {
     font-size: 0.72rem;
-    color: #495057;
+    color: var(--ink-2);
   }
 
   &__summary {
-    font-size: 0.7rem;
-    color: #868e96;
+    font-size: 0.74rem;
+    line-height: 1.55;
+    color: var(--ink-3);
   }
 
   &__action {
     margin-top: auto;
-    padding-top: 0.35rem;
-    font-size: 0.72rem;
-    color: #1971c2;
+    padding-top: 0.55rem;
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  &__card:hover &__action {
+    color: var(--accent-hover);
   }
 }
 </style>
