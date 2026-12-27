@@ -362,7 +362,8 @@ onMounted(loadIndex);
 
   &__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    // min() 兜底：容器比 16rem 还窄时（比如 320px 屏）轨道跟着容器缩，而不是撑出去
+    grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
     gap: 0.9rem;
     margin: 1.25rem 0 0;
     padding: 0;

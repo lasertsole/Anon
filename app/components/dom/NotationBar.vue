@@ -539,21 +539,24 @@ watch(selectedId, () => {
     top: calc(100% - 1px);
     left: 1.1rem;
     z-index: 20;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, max-content));
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem 0.9rem;
-    width: max-content;
-    max-width: min(44rem, calc(100vw - 2.2rem));
+    width: min(44rem, calc(100vw - 2.2rem));
     padding: 0.7rem 0.8rem;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius);
     box-shadow: var(--shadow-3);
 
+    // 面板里的组允许自己换行：单个组比面板还宽时折成两行，而不是撑破面板
     .notationBar__group {
+      min-width: 0;
       padding-left: 0;
       border-left: none;
+      flex-wrap: wrap;
+      row-gap: 0.3rem;
     }
   }
 
@@ -565,6 +568,7 @@ watch(selectedId, () => {
   // 组不再各自做成小卡片（卡片套卡片最显乱），改用竖分隔线分组
   &__group {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.3rem;
 
@@ -613,6 +617,30 @@ watch(selectedId, () => {
 
     &.is-open {
       transform: rotate(180deg);
+    }
+  }
+
+  // 极窄屏（约 320~460）：控件收一圈，常用排仍保持一两行，不把休止符挤到单独的下一行
+  @media (max-width: 460px) {
+    padding: 0.4rem 0.6rem;
+
+    .notationBar__select {
+      max-width: 5.4rem;
+      font-size: 0.72rem;
+    }
+
+    .notationBar__num {
+      width: 2.6rem;
+    }
+
+    .notationBar__btn {
+      min-width: 1.55rem;
+      padding: 0 0.3rem;
+    }
+
+    .notationBar__more {
+      left: 0.6rem;
+      width: min(44rem, calc(100vw - 1.6rem));
     }
   }
 

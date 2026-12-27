@@ -447,8 +447,10 @@ function onDrumToggle(payload: DrumHitInput): void {
 .editorBar {
   flex: 0 0 auto;
   display: flex;
+  // 允许换行：窄屏时谱号胶囊整体掉到第二行，而不是被挤出屏幕
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.85rem;
+  gap: 0.4rem 0.85rem;
   padding: 0.55rem 1.1rem;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
@@ -457,8 +459,10 @@ function onDrumToggle(payload: DrumHitInput): void {
   // 视图切换：深色胶囊底座 + 白色滑块，一眼看出「当前在哪个乐器」
   &__switch {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 2px;
+    min-width: 0;
     padding: 3px;
     background: var(--surface-3);
     border: 1px solid var(--line);
@@ -507,6 +511,14 @@ function onDrumToggle(payload: DrumHitInput): void {
 
     &__hint {
       display: none;
+    }
+  }
+
+  // 320~400 这类极窄屏：乐器胶囊收一收内边距，四个档位仍保持一行
+  @media (max-width: 400px) {
+    &__btn {
+      padding: 0.26rem 0.6rem;
+      font-size: 0.74rem;
     }
   }
 

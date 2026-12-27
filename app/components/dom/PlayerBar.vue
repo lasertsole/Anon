@@ -220,6 +220,52 @@ const currentLabel = computed<string>(() => {
   font-size: 0.8rem;
   color: var(--ink-2);
 
+  // 极窄屏：整条拉成通栏、控件收一圈，避免折成三四行、右侧还空一块
+  @media (max-width: 460px) {
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: 0.6rem;
+    gap: 0.4rem;
+    row-gap: 0.35rem;
+    padding: 0.45rem 0.5rem;
+    max-width: none;
+
+    .player-bar__btn {
+      min-width: 3.2rem;
+      padding: 0 0.55rem;
+    }
+
+    .player-bar__bpm,
+    .player-bar__duration {
+      gap: 0.28rem;
+      font-size: 0.62rem;
+
+      input {
+        width: 4.4rem;
+      }
+
+      span {
+        min-width: 3rem;
+        font-size: 0.72rem;
+      }
+
+      select {
+        font-size: 0.72rem;
+      }
+    }
+
+    .player-bar__mini {
+      width: 1.5rem;
+      height: 1.5rem;
+      font-size: 0.85rem;
+    }
+
+    .player-bar__note {
+      padding: 0.15rem 0.4rem;
+      font-size: 0.66rem;
+    }
+  }
+
   &__btn {
     min-width: 4rem;
     height: var(--control-h);

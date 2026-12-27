@@ -135,17 +135,20 @@ onBeforeUnmount(() => {
   box-shadow: var(--shadow-1);
 
   &__brand {
+    flex: 0 0 auto;
     font-family: var(--font-display);
     font-size: 1.05rem;
     font-weight: 600;
     letter-spacing: 0.16em;
     text-transform: uppercase;
+    white-space: nowrap;
     color: var(--ink);
     user-select: none;
   }
 
   // 品牌与导航之间的一道细分隔线
   &__divider {
+    flex: 0 0 auto;
     width: 1px;
     height: 1.05rem;
     background: var(--line-strong);
@@ -155,12 +158,21 @@ onBeforeUnmount(() => {
     display: flex;
     align-items: center;
     gap: 0.15rem;
+    min-width: 0; // 允许被压缩
+    overflow-x: auto; // 窄屏横向滚动，绝不把中文挤成竖排
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 
   &__link {
+    flex: 0 0 auto; // 不参与压缩
     padding: 0.3rem 0.75rem;
     font-size: 0.8rem;
     font-weight: 500;
+    white-space: nowrap;
     color: var(--ink-2);
     text-decoration: none;
     border-radius: var(--radius-pill);
