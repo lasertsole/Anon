@@ -8,6 +8,7 @@
       "files": [
         "tests/audioLifecycle.test.mjs",
         "tests/audioTranscribe.test.mjs",
+        "tests/bandDynamics.test.mjs",
         "tests/bandScore.test.mjs",
         "tests/beaming.test.mjs",
         "tests/clefAnchors.test.mjs",

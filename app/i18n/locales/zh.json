@@ -295,7 +295,14 @@
       "floor": "落地桶鼓",
       "ride": "吊镲",
       "crash": "强音镲"
-    }
+    },
+    "mix": "主次混音",
+    "mixHint": "力度来自每个音自己的强弱（p / mf / f…）；先选时间段，再调这段里乐器的主次——不同段落可以让不同乐器领奏",
+    "mixSection": "时间段",
+    "mixAll": "全曲（默认）",
+    "mixRange": "小节 {from}–{to}",
+    "mixRangeSet": "已单独设定",
+    "mixReset": "这段恢复全曲"
   },
   "notation": {
     "duration": "时值",

@@ -24,6 +24,8 @@ const MIN_DURATION_SEC = 0.04;
 export interface BandPlayEvent extends PreviewEvent {
   /** 声部 id（'piano' | 'guitar' | 'bass' | 'drum'）。 */
   partId: string;
+  /** 所属小节（0-based）：按小节分段时间的乐器主次时用它定位。 */
+  measureIndex: number;
   /** 力度 0-127（缺省 96，与播放计划的默认值一致）。 */
   velocity: number;
 }
@@ -78,6 +80,7 @@ export function buildBandPreviewEvents(score: BandScore, fallbackBpm = DEFAULT_P
               durationSec,
               noteId: event.id,
               partId: part.id,
+              measureIndex: index,
               velocity: event.velocity ?? 96
             });
             totalSec = Math.max(totalSec, time + durationSec);

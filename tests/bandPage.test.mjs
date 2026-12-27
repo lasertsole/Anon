@@ -40,8 +40,30 @@ describe('乐队总谱页', () => {
     assert.match(PAGE, /playBand\(bandScore\.value, \{/);
     assert.match(PAGE, /MIDI_TO_DRUM\.get\(event\.midi\)/);
     assert.match(PAGE, /playDrumHit\(drum,/);
-    assert.match(PAGE, /playNote\(event\.midi, 'quarter'/);
+    assert.match(PAGE, /playNote\(/);
     assert.match(PAGE, /onBeforeUnmount\(stopEnsemble\)/);
+  });
+
+  it('齐奏带力度与乐器配比（不是所有乐器一个响度）', () => {
+    // 每个音的力度 × 所在小节解析出的配比 → Tone 增益，鼓与有音高乐器都走同一条
+    assert.match(PAGE, /bandGainAt\(event\.velocity, event\.partId, event\.measureIndex/);
+    // 时值用总谱算出的真实时长，不再一律截成四分音符
+    assert.match(PAGE, /event\.durationSec/);
+  });
+
+  it('总谱页有主次混音面板，配比可调并记住', () => {
+    assert.match(PAGE, /data-test="band-mix"/);
+    assert.match(PAGE, /band-mix-\$\{row\.id\}/);
+    assert.match(PAGE, /anon\.band\.mix/);
+    assert.match(PAGE, /defaultMixOf\(/);
+  });
+
+  it('混音按时间段编辑：段落选择、覆盖写回、可恢复', () => {
+    assert.match(PAGE, /data-test="band-mix-scope"/);
+    assert.match(PAGE, /mixSections\(/);
+    assert.match(PAGE, /rangeOfMeasure\(/);
+    assert.match(PAGE, /data-test="band-mix-reset"/);
+    assert.match(PAGE, /ranges:/);
   });
 
   it('共享导航有 /band 入口，不必手输 URL 才能进总谱页', () => {
@@ -55,7 +77,24 @@ describe('乐队总谱页四语文案', () => {
   it('标题 / 加载 / 失败 / 控制按钮都有四语', () => {
     for (const code of ['zh', 'en', 'ja', 'ko']) {
       const dict = JSON.parse(read(`../app/i18n/locales/${code}.json`));
-      for (const key of ['title', 'subtitle', 'loading', 'failed', 'play', 'stop', 'mode', 'prev', 'next']) {
+      for (const key of [
+        'title',
+        'subtitle',
+        'loading',
+        'failed',
+        'play',
+        'stop',
+        'mode',
+        'prev',
+        'next',
+        'mix',
+        'mixHint',
+        'mixSection',
+        'mixAll',
+        'mixRange',
+        'mixRangeSet',
+        'mixReset'
+      ]) {
         assert.ok(typeof dict.band?.[key] === 'string' && dict.band[key].length > 0, `${code} band.${key} 缺失`);
       }
       assert.ok(

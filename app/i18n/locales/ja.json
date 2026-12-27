@@ -295,7 +295,14 @@
       "floor": "フロアタム",
       "ride": "ライドシンバル",
       "crash": "クラッシュシンバル"
-    }
+    },
+    "mix": "バランス",
+    "mixHint": "強弱は各音のもの（p / mf / f…）。区間を選んで、その区間の主従を調整（区間ごとに主奏を変えられます）",
+    "mixSection": "区間",
+    "mixAll": "全曲（既定）",
+    "mixRange": "第{from}–{to}小節",
+    "mixRangeSet": "個別設定",
+    "mixReset": "この区間を戻す"
   },
   "notation": {
     "duration": "音価",

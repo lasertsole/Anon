@@ -295,7 +295,14 @@
       "floor": "Floor tom",
       "ride": "Ride",
       "crash": "Crash"
-    }
+    },
+    "mix": "Balance",
+    "mixHint": "Each note keeps its own dynamic (p / mf / f…). Pick a section, then set who leads inside it — different sections can feature different instruments.",
+    "mixSection": "Section",
+    "mixAll": "Whole piece (default)",
+    "mixRange": "Bars {from}–{to}",
+    "mixRangeSet": "customized",
+    "mixReset": "Reset section"
   },
   "notation": {
     "duration": "Note value",

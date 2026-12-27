@@ -505,21 +505,29 @@ function installDiagnostics(): void {
  * @param midi MIDI 音高
  * @param duration 时值（只决定试听长度）
  * @param voice 音色：`'synth'`（钢琴，默认）/ `'guitar'` / `'bass'`
+ * @param velocity 力度（0..1 的 Tone velocity）；省略时用试听默认值
+ * @param durationSec 直接给时长（秒，总谱齐奏用真实时值）；省略时按 `duration` 换算
  */
 export function playNote(
   midi: number,
   duration: NoteDuration = 'quarter',
-  voice: Exclude<PreviewVoiceName, 'drum'> = 'synth'
+  voice: Exclude<PreviewVoiceName, 'drum'> = 'synth',
+  velocity = PREVIEW_VELOCITY,
+  durationSec?: number
 ): void {
   installDiagnostics();
   lastPlayedMidi.value = midi;
   const beats = DURATION_BEATS[duration] ?? DURATION_BEATS.quarter;
-  const durationSec = Math.max(0.25, Math.min(beats * (60 / DEFAULT_BPM), 1.2));
+  const seconds =
+    durationSec !== undefined && Number.isFinite(durationSec)
+      ? Math.max(0.05, durationSec)
+      : Math.max(0.25, Math.min(beats * (60 / DEFAULT_BPM), 1.2));
+  const gain = Math.max(0.01, Math.min(1, velocity));
   void (async () => {
     try {
       const player = await ensureVoice(voice);
       await player.Tone.start();
-      player.trigger({ time: 0, midi, durationSec, noteId: '' }, undefined, PREVIEW_VELOCITY);
+      player.trigger({ time: 0, midi, durationSec: seconds, noteId: '' }, undefined, gain);
       // 只有真的发声成功才计数
       previewVoices += 1;
     } catch {

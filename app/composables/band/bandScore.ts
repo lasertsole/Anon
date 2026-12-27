@@ -31,6 +31,7 @@ import {
 import { DURATION_BEATS, type ScoreNote } from '../score.ts';
 import { DRUM_MIDI, type DrumScore } from '../drum/drumModel.ts';
 import { fretToMidi, type TabScore } from '../tab/tabModel.ts';
+import { shapePartDynamics } from './bandDynamics.ts';
 
 /** 乐器 id（人声 + 节奏组 + 电子琴；键盘与钢琴分开记谱）。 */
 export type BandInstrumentId = 'vocal' | 'piano' | 'guitar' | 'bass' | 'keyboard' | 'drum';
@@ -497,6 +498,8 @@ export interface BandScoreInput {
   ticksPerQuarter?: number;
   pickupTicks?: number;
   source?: string;
+  /** 是否补/重塑力度（默认 true；关掉只用于需要原样数据的对比测试）。 */
+  shapeDynamics?: boolean;
 }
 
 /** 取第一小节拍号（没有就 4/4）。 */
@@ -539,6 +542,10 @@ export function buildBandScore(input: BandScoreInput): BandScore {
     ticksPerQuarter
   };
   const aligned = alignBandParts(parts, reference);
+  // 力度层：缺力度 / 恒定力度（AI 扒谱常见）的声部按拍位重音与乐句弧线补出起伏，
+  // 已有真实力度分布的声部原样保留 —— 见 `bandDynamics.shapePartDynamics()`。
+  const shaped =
+    input.shapeDynamics === false ? aligned : aligned.map(part => shapePartDynamics(part, { ticksPerQuarter }));
 
   const tempoMap: TempoEvent[] =
     input.tempoMap && input.tempoMap.length > 0
@@ -568,7 +575,7 @@ export function buildBandScore(input: BandScoreInput): BandScore {
       input.piano?.composer ??
       input.keyboard?.composer ??
       input.guitar?.composer,
-    parts: aligned,
+    parts: shaped,
     tempoMap,
     ticksPerQuarter,
     totalTicks,

@@ -295,7 +295,14 @@
       "floor": "플로어탐",
       "ride": "라이드 심벌",
       "crash": "크래시 심벌"
-    }
+    },
+    "mix": "밸런스",
+    "mixHint": "강약은 각 음의 값(p / mf / f…). 구간을 골라 그 구간의 주종을 조정하세요(구간마다 주연 악기를 바꿀 수 있습니다).",
+    "mixSection": "구간",
+    "mixAll": "전곡(기본)",
+    "mixRange": "{from}–{to}마디",
+    "mixRangeSet": "개별 설정",
+    "mixReset": "구간 초기화"
   },
   "notation": {
     "duration": "음표 길이",
