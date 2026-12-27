@@ -38,7 +38,7 @@
     <g
       v-for="system in systems"
       :key="`sys-${system.index}`"
-      :transform="`translate(0 ${topOffset})`">
+      :transform="`translate(0 ${pageOffsetY})`">
       <!-- 五线谱：N 行谱表（下标 = 全局谱表号） -->
       <template
         v-for="(lines, staff) in system.staves"
@@ -342,7 +342,18 @@ const width = computed(() => layout.value.width);
 const systems = computed(() =>
   layout.value.systems.slice(props.fromSystem, props.fromSystem + Math.max(1, props.systemsPerPage))
 );
+/** 全曲系统数：页面用它判断「还有没有下一页」，避免翻出空白页。 */
+const systemCount = computed(() => layout.value.systems.length);
+defineExpose({ systemCount });
 const topOffset = computed(() => (props.fromSystem === 0 ? lineGap.value * 11 : lineGap.value * 2));
+/**
+ * 本页整体的纵向平移。
+ *
+ * 排版层的 `system.y` 是全曲绝对坐标（第 N 个系统 = N × systemHeight），分页后
+ * 第 2 页的第一个系统 y 早已远大于本页高度；这里以「本页第一个系统」为基准
+ * 平移到 `topOffset`，页内的系统间距保持不变。
+ */
+const pageOffsetY = computed(() => topOffset.value - (systems.value[0]?.y ?? 0));
 const height = computed(() => systems.value.length * layout.value.systemHeight + topOffset.value + lineGap.value * 3);
 const showTitle = computed(() => props.fromSystem === 0);
 const ariaLabel = computed(() => t('band.aria', { count: layout.value.staffCount }));

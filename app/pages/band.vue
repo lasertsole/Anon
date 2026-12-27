@@ -110,6 +110,7 @@
         class="band__paper"
         data-test="band-paper">
         <SvgBandScorePage
+          ref="scorePage"
           :band-score="bandScore"
           :mode="mode"
           :from-system="fromSystem"
@@ -126,6 +127,7 @@
         <button
           class="band__btn"
           data-test="band-next"
+          :disabled="!hasNext"
           @click="fromSystem += SYSTEMS_PER_PAGE">
           {{ t('band.next') }}
         </button>
@@ -185,6 +187,15 @@ const mode = ref<BandShowMode>('concert');
 const fromSystem = ref(0);
 const isEnsemblePlaying = ref(false);
 const timers: number[] = [];
+
+/** 谱面组件句柄：拿全曲系统数，判断还能不能翻页。 */
+const scorePage = ref<{ systemCount?: number } | null>(null);
+
+/** 还有下一页：本页起点 + 每页系统数 < 全曲系统数。 */
+const hasNext = computed(() => {
+  const total = scorePage.value?.systemCount ?? 0;
+  return total > 0 && fromSystem.value + SYSTEMS_PER_PAGE < total;
+});
 
 /**
  * 乐器主次配比：全曲一份 `global`，再按 8 小节一段给 `ranges` 覆盖。

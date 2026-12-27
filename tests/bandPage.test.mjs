@@ -66,6 +66,22 @@ describe('乐队总谱页', () => {
     assert.match(PAGE, /ranges:/);
   });
 
+  it('总谱分页按本页第一个系统平移，第 2 页不会漂到画布外', () => {
+    const SRC = read('../app/components/svg/BandScorePage.vue');
+    // 排版层的 system.y 是全曲绝对坐标，整页必须相对本页首系统平移
+    assert.match(SRC, /pageOffsetY/);
+    assert.match(SRC, /translate\(0 \$\{pageOffsetY\}\)/);
+    assert.doesNotMatch(SRC, /translate\(0 \$\{topOffset\}\)/, '绝对平移会把后几页画到页外');
+    assert.match(SRC, /systems\.value\[0\]\?\.y/);
+  });
+
+  it('翻页到最后一页就禁用「下一页」，翻不出空白页', () => {
+    const SRC = read('../app/components/svg/BandScorePage.vue');
+    assert.match(SRC, /defineExpose\(\{ systemCount \}\)/);
+    assert.match(PAGE, /:disabled="!hasNext"/);
+    assert.match(PAGE, /scorePage\.value\?\.systemCount/);
+  });
+
   it('共享导航有 /band 入口，不必手输 URL 才能进总谱页', () => {
     assert.match(NAV, /data-test="nav-band"/);
     assert.match(NAV, /to="\/band"/);
